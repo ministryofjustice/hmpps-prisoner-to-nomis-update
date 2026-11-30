@@ -7,7 +7,7 @@
       "name" : "Move a prisoner Team",
       "email" : "Moveaprisoner-gg@justice.gov.uk"
     },
-    "version" : "2026-11-19.472.66a2924"
+    "version" : "2026-11-27.486.94b76a5"
   },
   "servers" : [ {
     "url" : "/",
@@ -492,7 +492,7 @@
       "post" : {
         "tags" : [ "Sync with NOMIS" ],
         "summary" : "Create or update a property container from a NOMIS change",
-        "description" : "Used by the NOMIS sync to keep DPS in step with ongoing NOMIS changes. Supply the DPS id to update an existing container, or omit it to create a new one. Requires role ROLE_PRISONER_PROPERTY__SYNC. Re-sending an unchanged snapshot makes no change. Snapshots from another establishment are ignored once the container has been received in DPS.",
+        "description" : "Used by the NOMIS sync to keep DPS in step with ongoing NOMIS changes. Supply the DPS id to update an existing container, or omit it to create a new one. Requires role ROLE_PRISONER_PROPERTY__SYNC. Re-sending an unchanged snapshot makes no change. Updates from an establishment other than the container's current prison are ignored.",
         "operationId" : "upsert",
         "requestBody" : {
           "content" : {
@@ -2465,8 +2465,8 @@
     "/property-containers/incoming" : {
       "get" : {
         "tags" : [ "Property containers" ],
-        "summary" : "Find an incoming property container by seal",
-        "description" : "Requires role ROLE_PRISONER_PROPERTY__RO. Matches the prisoner's property held at another establishment, either still active or transferred out and not yet reconciled. Seal and establishment comparisons ignore case and surrounding whitespace. The recorded transfer destination need not match the receiving prison. Returns basic container details without enrichment. Lookup makes no changes; use the returned id with the receive endpoint, which revalidates eligibility under a lock.",
+        "summary" : "Find incoming property container(s) by seal",
+        "description" : "Requires role ROLE_PRISONER_PROPERTY__RO. Matches the prisoner's property held at another establishment, either still active or transferred out and not yet reconciled. Seal and establishment comparisons ignore case and surrounding whitespace. The recorded transfer destination need not match the receiving prison. Returns basic container details without enrichment. Lookup makes no changes; use the returned id(s) with the receive endpoint, which revalidates eligibility under a lock.",
         "operationId" : "findIncomingContainer",
         "parameters" : [ {
           "name" : "prisonerNumber",
@@ -2502,11 +2502,14 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "One matching incoming container found",
+            "description" : "Matching incoming container(s) found",
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PropertyContainerDto"
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PropertyContainerDto"
+                  }
                 }
               }
             }
@@ -2543,16 +2546,6 @@
           },
           "404" : {
             "description" : "No match (INCOMING_CONTAINER_NOT_FOUND)",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409" : {
-            "description" : "Multiple matches (AMBIGUOUS_INCOMING_CONTAINER)",
             "content" : {
               "application/json" : {
                 "schema" : {
