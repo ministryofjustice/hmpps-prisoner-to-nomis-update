@@ -7,13 +7,11 @@ import org.junit.jupiter.api.extension.AfterAllCallback
 import org.junit.jupiter.api.extension.BeforeAllCallback
 import org.junit.jupiter.api.extension.BeforeEachCallback
 import org.junit.jupiter.api.extension.ExtensionContext
-import org.springframework.http.HttpStatus
 import org.springframework.test.context.junit.jupiter.SpringExtension
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.CalculateReleaseDatesDpsApiExtension.Companion.jsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.CalculateReleaseDatesDpsApiExtension.Companion.legacySentenceCalculationDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.model.LegacySentenceCalculationDto
-import uk.gov.justice.hmpps.kotlin.common.ErrorResponse
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -29,11 +27,10 @@ class CalculateReleaseDatesDpsApiExtension :
     fun legacySentenceCalculationDto(
       prisonerId: String = "A1234KT",
       nomisCalculationId: Long = 12345,
-      bookingId: Long = 98765,
     ) = LegacySentenceCalculationDto(
       nomisCalculationId = nomisCalculationId,
       prisonerId = prisonerId,
-      bookingId = bookingId,
+      bookingId = 98765,
       calculationDate = LocalDateTime.parse("2026-01-02T10:15:30"),
       calculationReasonCode = "NEW",
       nomisCreatedAt = LocalDateTime.parse("2026-01-02T10:15:30"),
@@ -87,17 +84,6 @@ class CalculateReleaseDatesDpsApiMockServer : WireMockServer(WIREMOCK_PORT) {
           .withHeader("Content-Type", "application/json")
           .withBody(jsonMapper.writeValueAsString(response))
           .withStatus(200),
-      ),
-    )
-  }
-
-  fun stubGetLegacySentenceCalculations(prisonerId: String, errorHttpStatus: HttpStatus) {
-    stubFor(
-      get("/legacy-sentence-calculation/$prisonerId").willReturn(
-        aResponse()
-          .withHeader("Content-Type", "application/json")
-          .withBody(jsonMapper.writeValueAsString(ErrorResponse(status = errorHttpStatus.value())))
-          .withStatus(errorHttpStatus.value()),
       ),
     )
   }

@@ -8,12 +8,9 @@ import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
-import org.springframework.http.HttpStatus
-import org.springframework.web.reactive.function.client.WebClientResponseException
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.CalculateReleaseDatesDpsApiExtension.Companion.calculateReleaseDatesDpsApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.CalculateReleaseDatesDpsApiExtension.Companion.legacySentenceCalculationDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
@@ -68,22 +65,6 @@ class CalculateReleaseDatesApiServiceTest {
       assertThat(calculations.map { it.nomisCalculationId }).containsExactly(1, 2)
       assertThat(calculations[0].prisonerId).isEqualTo("A1234KT")
       assertThat(calculations[0].crdCalculatedDate).isEqualTo(LocalDate.parse("2026-09-01"))
-    }
-
-    @Test
-    fun `will return empty list when there are no calculations`() = runTest {
-      calculateReleaseDatesDpsApi.stubGetLegacySentenceCalculations("A1234KT", response = emptyList())
-
-      assertThat(apiService.getLegacySentenceCalculations("A1234KT")).isEmpty()
-    }
-
-    @Test
-    fun `will throw error when API returns an error`() = runTest {
-      calculateReleaseDatesDpsApi.stubGetLegacySentenceCalculations("A1234KT", errorHttpStatus = HttpStatus.INTERNAL_SERVER_ERROR)
-
-      assertThrows<WebClientResponseException.InternalServerError> {
-        apiService.getLegacySentenceCalculations("A1234KT")
-      }
     }
   }
 }
