@@ -289,6 +289,10 @@ reports:
     reconciliation:
       page-size: 100
       thread-count: 15
+  calculate-release-dates:
+    reconciliation:
+      page-size: 100
+      thread-count: 15
   transfer-scheduler:
     reconciliation:
       page-size: 100
