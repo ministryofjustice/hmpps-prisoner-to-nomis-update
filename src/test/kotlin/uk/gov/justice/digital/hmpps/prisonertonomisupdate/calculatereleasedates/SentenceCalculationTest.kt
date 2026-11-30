@@ -1,11 +1,15 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates
 
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.CalculateReleaseDatesDpsApiExtension.Companion.legacySentenceCalculationDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.CalculateReleaseDatesNomisApiMockServer.Companion.offenderSentenceCalculationResponse
 import java.time.LocalDate
+import java.time.LocalDateTime
+import kotlin.reflect.full.memberProperties
 
 class SentenceCalculationTest {
   private val crds = legacySentenceCalculationDto().copy(
@@ -114,6 +118,62 @@ class SentenceCalculationTest {
 
       assertThat(nomis.toSentenceCalculation().differencesFrom(different.toSentenceCalculation()))
         .containsExactly("commentText", "crdCalculatedDate", "tusedOverriddenDate")
+    }
+
+    private val singleFieldDifferences = listOf(
+      "nomisCalculationId" to crds.copy(nomisCalculationId = 99),
+      "bookingId" to crds.copy(bookingId = 99),
+      "calculationDate" to crds.copy(calculationDate = LocalDateTime.parse("2026-01-03T10:15:30")),
+      "calculationReasonCode" to crds.copy(calculationReasonCode = "RECALL"),
+      "commentText" to crds.copy(commentText = "different"),
+      "hdcedCalculatedDate" to crds.copy(hdcedCalculatedDate = LocalDate.parse("2030-01-01")),
+      "hdcedOverriddenDate" to crds.copy(hdcedOverriddenDate = LocalDate.parse("2030-01-01")),
+      "hdcadCalculatedDate" to crds.copy(hdcadCalculatedDate = LocalDate.parse("2030-01-01")),
+      "hdcadOverriddenDate" to crds.copy(hdcadOverriddenDate = LocalDate.parse("2030-01-01")),
+      "etdCalculatedDate" to crds.copy(etdCalculatedDate = LocalDate.parse("2030-01-01")),
+      "etdOverriddenDate" to crds.copy(etdOverriddenDate = LocalDate.parse("2030-01-01")),
+      "mtdCalculatedDate" to crds.copy(mtdCalculatedDate = LocalDate.parse("2030-01-01")),
+      "mtdOverriddenDate" to crds.copy(mtdOverriddenDate = LocalDate.parse("2030-01-01")),
+      "ltdCalculatedDate" to crds.copy(ltdCalculatedDate = LocalDate.parse("2030-01-01")),
+      "ltdOverriddenDate" to crds.copy(ltdOverriddenDate = LocalDate.parse("2030-01-01")),
+      "ardCalculatedDate" to crds.copy(ardCalculatedDate = LocalDate.parse("2030-01-01")),
+      "ardOverriddenDate" to crds.copy(ardOverriddenDate = LocalDate.parse("2030-01-01")),
+      "crdCalculatedDate" to crds.copy(crdCalculatedDate = LocalDate.parse("2030-01-01")),
+      "crdOverriddenDate" to crds.copy(crdOverriddenDate = LocalDate.parse("2030-01-01")),
+      "pedCalculatedDate" to crds.copy(pedCalculatedDate = LocalDate.parse("2030-01-01")),
+      "pedOverriddenDate" to crds.copy(pedOverriddenDate = LocalDate.parse("2030-01-01")),
+      "apdCalculatedDate" to crds.copy(apdCalculatedDate = LocalDate.parse("2030-01-01")),
+      "apdOverriddenDate" to crds.copy(apdOverriddenDate = LocalDate.parse("2030-01-01")),
+      "npdCalculatedDate" to crds.copy(npdCalculatedDate = LocalDate.parse("2030-01-01")),
+      "npdOverriddenDate" to crds.copy(npdOverriddenDate = LocalDate.parse("2030-01-01")),
+      "ledCalculatedDate" to crds.copy(ledCalculatedDate = LocalDate.parse("2030-01-01")),
+      "ledOverriddenDate" to crds.copy(ledOverriddenDate = LocalDate.parse("2030-01-01")),
+      "sedCalculatedDate" to crds.copy(sedCalculatedDate = LocalDate.parse("2030-01-01")),
+      "sedOverriddenDate" to crds.copy(sedOverriddenDate = LocalDate.parse("2030-01-01")),
+      "prrdCalculatedDate" to crds.copy(prrdCalculatedDate = LocalDate.parse("2030-01-01")),
+      "prrdOverriddenDate" to crds.copy(prrdOverriddenDate = LocalDate.parse("2030-01-01")),
+      "tariffCalculatedDate" to crds.copy(tariffCalculatedDate = LocalDate.parse("2030-01-01")),
+      "tariffOverriddenDate" to crds.copy(tariffOverriddenDate = LocalDate.parse("2030-01-01")),
+      "dprrdCalculatedDate" to crds.copy(dprrdCalculatedDate = LocalDate.parse("2030-01-01")),
+      "dprrdOverriddenDate" to crds.copy(dprrdOverriddenDate = LocalDate.parse("2030-01-01")),
+      "ersedOverriddenDate" to crds.copy(ersedOverriddenDate = LocalDate.parse("2030-01-01")),
+      "tersedOverriddenDate" to crds.copy(tersedOverriddenDate = LocalDate.parse("2030-01-01")),
+      "rotlOverriddenDate" to crds.copy(rotlOverriddenDate = LocalDate.parse("2030-01-01")),
+      "tusedCalculatedDate" to crds.copy(tusedCalculatedDate = LocalDate.parse("2030-01-01")),
+      "tusedOverriddenDate" to crds.copy(tusedOverriddenDate = LocalDate.parse("2030-01-01")),
+    )
+
+    @TestFactory
+    fun `will return the field that differs`() = singleFieldDifferences.map { (field, different) ->
+      DynamicTest.dynamicTest(field) {
+        assertThat(nomis.toSentenceCalculation().differencesFrom(different.toSentenceCalculation())).containsExactly(field)
+      }
+    }
+
+    @Test
+    fun `will test a difference in every comparable field`() {
+      assertThat(singleFieldDifferences.map { it.first })
+        .containsExactlyInAnyOrderElementsOf(SentenceCalculation::class.memberProperties.map { it.name })
     }
 
     @Test
