@@ -13,10 +13,10 @@ import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.telemetryOf
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEventOrSuppress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalAddress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonAlias
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonIdentifier
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonRecord
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncReconciliation
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationErrorPageResult
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationPageResult
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationSuccessPageResult
@@ -120,7 +120,7 @@ class CorePersonReconciliationService(
   suspend fun checkCorePersonMatch(prisonerId: PrisonerIds, suppressEvents: Boolean): MismatchCorePerson? = runCatching {
     val (nomisCorePerson, cprCorePerson) = withContext(Dispatchers.Unconfined) {
       async { nomisCorePersonApiService.getPrisonerForReconciliation(prisonerId.offenderNo)?.toPerson() ?: PrisonerPerson() } to
-        async { cprCorePersonApiService.getCorePerson(prisonerId.offenderNo)?.toPerson() ?: PrisonerPerson() }
+        async { cprCorePersonApiService.getReconciliation(prisonerId.offenderNo)?.toPerson() ?: PrisonerPerson() }
     }.awaitBoth()
 
     return findDifferences(prisonerId, nomisCorePerson, cprCorePerson, suppressEvents)
@@ -346,9 +346,9 @@ private val identifierComparator = compareBy<PrisonerIdentifier, String?>(nullsF
   .thenBy(nullsFirst()) { it.comment }
   .thenBy { it.verified }
 
-fun DpsPrisonRecord.toPerson() = PrisonerPerson(
-  religion = religion.code?.name,
-  religions = religionHistory.map {
+fun SyncReconciliation.toPerson() = PrisonerPerson(
+  religion = religions.firstOrNull { it.current }?.religionCode?.value, // TODO get from the top level when implemented in cpr
+  religions = religions.map {
     PrisonerReligion(
       religion = it.religionCode.name,
       startDate = it.startDate,
@@ -360,12 +360,12 @@ fun DpsPrisonRecord.toPerson() = PrisonerPerson(
     )
   }.sortedWith(religionComparator),
   addresses = addresses.map { it.toPrisonerAddress() }.sortedWith(addressComparator),
-  contacts = contacts.map { PrisonerContact(type = it.type.code, value = it.value, extension = it.extension) }.sortedWith(contactComparator),
-  aliases = prisonAliases.map { it.toPrisonerAlias() }.sortedWith(aliasComparator),
-  identifiers = prisonAliases.flatMap { it.identifiers }.map { it.toPrisonerIdentifier() }.sortedWith(identifierComparator),
+  contacts = contacts.map { PrisonerContact(type = it.type.value, value = it.value, extension = it.extension) }.sortedWith(contactComparator),
+  aliases = aliases.map { it.toPrisonerAlias() }.sortedWith(aliasComparator),
+  identifiers = aliases.flatMap { it.identifiers }.map { it.toPrisonerIdentifier() }.sortedWith(identifierComparator),
 )
 
-private fun DpsPrisonAlias.toPrisonerAlias() = PrisonerAlias(
+private fun PrisonAlias.toPrisonerAlias() = PrisonerAlias(
   isPrimary = isPrimary,
   title = titleCode?.value,
   firstName = firstName,
@@ -381,18 +381,17 @@ private fun DpsPrisonAlias.toPrisonerAlias() = PrisonerAlias(
   createdDateTime = createDateTime,
 )
 
-private fun DpsPrisonIdentifier.toPrisonerIdentifier() = PrisonerIdentifier(
+private fun PrisonIdentifier.toPrisonerIdentifier() = PrisonerIdentifier(
   type = type.value,
   value = value,
   comment = comment,
-  // NOMIS always has a verified flag, so treat missing in CPR as not verified
-  verified = verified ?: false,
+  verified = verified,
 )
 
-private fun CanonicalAddress.toPrisonerAddress() = PrisonerAddress(
+private fun PrisonAddress.toPrisonerAddress() = PrisonerAddress(
   noFixedAbode = noFixedAbode,
-  startDate = startDate?.let { LocalDate.parse(it) },
-  endDate = endDate?.let { LocalDate.parse(it) },
+  startDate = startDate,
+  endDate = endDate,
   postcode = postcode,
   subBuildingName = subBuildingName,
   buildingName = buildingName,
@@ -403,8 +402,8 @@ private fun CanonicalAddress.toPrisonerAddress() = PrisonerAddress(
   countryCode = countryCode?.value,
   comment = comment,
   createdDateTime = createDateTime,
-  usages = usages.map { PrisonerAddressUsage(code = it.code?.value, active = it.isActive) }.sortedWith(usageComparator),
-  contacts = contacts.map { PrisonerContact(type = it.type.code, value = it.value, extension = it.extension) }.sortedWith(contactComparator),
+  usages = addressUsage.map { PrisonerAddressUsage(code = it.addressUsageCode.value, active = it.isActive) }.sortedWith(usageComparator),
+  contacts = contacts.map { PrisonerContact(type = it.type.value, value = it.value, extension = it.extension) }.sortedWith(contactComparator),
 )
 
 fun CorePerson.toPerson() = PrisonerPerson(

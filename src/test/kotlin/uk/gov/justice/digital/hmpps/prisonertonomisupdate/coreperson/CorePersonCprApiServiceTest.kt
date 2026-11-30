@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpStatus
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension.Companion.corePersonCprApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion.ReligionCode
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
@@ -25,16 +26,24 @@ class CorePersonCprApiServiceTest {
   private lateinit var apiService: CorePersonCprApiService
 
   @Nested
-  inner class GetCorePerson {
+  inner class GetReconciliation {
     @Test
-    fun `will call the GET core person endpoint`() = runTest {
-      corePersonCprApi.stubGetCorePerson("A1234BC")
+    fun `will call the GET reconciliation endpoint`() = runTest {
+      corePersonCprApi.stubGetReconciliation("A1234BC")
 
-      apiService.getCorePerson("A1234BC")
+      val response = apiService.getReconciliation("A1234BC")
 
+      assertThat(response).isEqualTo(reconciliationDto())
       corePersonCprApi.verify(
-        getRequestedFor(urlPathEqualTo("/person/prison/dps/A1234BC")),
+        getRequestedFor(urlPathEqualTo("/syscon-sync/person/A1234BC/reconciliation")),
       )
+    }
+
+    @Test
+    fun `returns null when the prisoner is not found`() = runTest {
+      corePersonCprApi.stubGetReconciliation("A1234BC", status = HttpStatus.NOT_FOUND)
+
+      assertThat(apiService.getReconciliation("A1234BC")).isNull()
     }
   }
 

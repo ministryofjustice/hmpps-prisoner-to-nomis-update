@@ -12,25 +12,14 @@ import org.springframework.http.HttpStatus
 import org.springframework.test.context.junit.jupiter.SpringExtension
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension.Companion.jsonMapper
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalAddress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalAddressStatus
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalAddressUsage
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalContact
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalContactType
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalEthnicity
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalIdentifiers
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalNationality
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalReligion
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalSex
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalSexualOrientation
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalTitle
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonAlias
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonIdentifier
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonRecord
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddressUsage
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncReconciliation
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ErrorResponse
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -75,9 +64,9 @@ class CorePersonCprApiMockServer : WireMockServer(WIREMOCK_PORT) {
     )
   }
 
-  fun stubGetCorePerson(prisonNumber: String = "AA1234A", response: DpsPrisonRecord = corePersonDto(), status: HttpStatus = HttpStatus.OK, error: ErrorResponse = ErrorResponse(status = status.value())) {
+  fun stubGetReconciliation(prisonNumber: String = "AA1234A", response: SyncReconciliation = reconciliationDto(), status: HttpStatus = HttpStatus.OK, error: ErrorResponse = ErrorResponse(status = status.value())) {
     stubFor(
-      get("/person/prison/dps/$prisonNumber").willReturn(
+      get("/syscon-sync/person/$prisonNumber/reconciliation").willReturn(
         aResponse()
           .withHeader("Content-Type", "application/json")
           .withStatus(status.value())
@@ -191,14 +180,14 @@ fun prisonerContact(prisonNumber: String) = PrisonContact(
   prisonNumber = prisonNumber,
 )
 
-fun canonicalAddress() = CanonicalAddress(
+fun reconciliationAddress() = PrisonAddress(
   cprAddressId = "ec4c7479-218c-4f11-a02d-edd749820679",
-  status = CanonicalAddressStatus(),
-  usages = listOf(),
+  isPrimary = false,
+  addressUsage = listOf(),
   contacts = listOf(),
   noFixedAbode = false,
-  startDate = "2020-02-26",
-  endDate = "2023-07-15",
+  startDate = LocalDate.parse("2020-02-26"),
+  endDate = LocalDate.parse("2023-07-15"),
   postcode = "SW1H 9AJ",
   subBuildingName = "Sub building 2",
   buildingName = "102",
@@ -206,81 +195,55 @@ fun canonicalAddress() = CanonicalAddress(
   dependentLocality = "Westminster",
   postTown = "London",
   county = "Greater London",
-  countryCode = CanonicalAddress.CountryCode.GBR,
+  countryCode = PrisonAddress.CountryCode.GBR,
   comment = "Some comment",
 )
 
-fun canonicalAddressUsage(code: CanonicalAddressUsage.Code = CanonicalAddressUsage.Code.HOME, active: Boolean = true) = CanonicalAddressUsage(
+fun reconciliationAddressUsage(code: PrisonAddressUsage.AddressUsageCode = PrisonAddressUsage.AddressUsageCode.HOME, active: Boolean = true) = PrisonAddressUsage(
   isActive = active,
-  code = code,
-  description = "${code.value} Description",
+  addressUsageCode = code,
 )
 
-fun canonicalContact(value: String = "0114 555 5555", type: String = "HOME", extension: String? = null) = CanonicalContact(
+fun reconciliationContact(value: String = "0114 555 5555", type: String = "HOME", extension: String? = null) = PrisonContact(
   cprContactId = "ef4c7479-218c-4f11-a02d-edd749820679",
-  type = CanonicalContactType(code = type, description = "$type Description"),
+  type = PrisonContact.Type.valueOf(type),
   value = value,
   extension = extension,
 )
 
-fun corePersonDto(nationality: String? = null, religion: String? = null, addresses: List<CanonicalAddress> = listOf()) = DpsPrisonRecord(
+fun reconciliationDto(religion: String? = null, addresses: List<PrisonAddress> = listOf()) = SyncReconciliation(
+  prisonNumber = "A1234BC",
   addresses = addresses,
   aliases = listOf(),
-  dateOfBirth = null,
-  ethnicity = CanonicalEthnicity(),
-  firstName = "John",
-  identifiers = CanonicalIdentifiers(
-    crns = listOf(),
-    prisonNumbers = listOf(),
-    defendantIds = listOf(),
-    cids = listOf(),
-    pncs = listOf(),
-    cros = listOf(),
-    nationalInsuranceNumbers = listOf(),
-    driverLicenseNumbers = listOf(),
-    arrestSummonsNumbers = listOf(),
-    otherIdentifiers = listOf(),
-  ),
-  lastName = "Smith",
-  middleNames = null,
-  nationalities = if (nationality != null) listOf(CanonicalNationality(nationality, "$nationality Description")) else listOf(),
-  religion = if (religion != null) {
-    CanonicalReligion(CanonicalReligion.Code.valueOf(religion), "$religion Description")
-  } else {
-    CanonicalReligion(null, null)
-  },
-  sexualOrientation = CanonicalSexualOrientation(CanonicalSexualOrientation.Code.HET, "Hetrosexual Description"),
-  sex = CanonicalSex(),
-  title = CanonicalTitle(),
-  religionHistory = if (religion != null) {
+  identifiers = listOf(),
+  religions = if (religion != null) {
     listOf(corePersonReligionHistory(religion))
   } else {
     emptyList()
   },
   contacts = emptyList(),
-  prisonAliases = emptyList(),
 )
 
-fun cprPrisonAlias(identifiers: List<DpsPrisonIdentifier> = emptyList()) = DpsPrisonAlias(
+fun cprPrisonAlias(identifiers: List<PrisonIdentifier> = emptyList()) = PrisonAlias(
   cprAliasId = "4f2b1d8a-9f3c-4a1f-8b2d-112233445566",
   isPrimary = true,
-  titleCode = DpsPrisonAlias.TitleCode.MR,
+  titleCode = PrisonAlias.TitleCode.MR,
   firstName = "JOHN",
   middleNames = "FRED JAMES",
   lastName = "SMITH",
   dateOfBirth = LocalDate.parse("1980-01-01"),
-  sexCode = DpsPrisonAlias.SexCode.M,
+  sexCode = PrisonAlias.SexCode.M,
   birthPlace = "LEEDS",
-  birthCountry = DpsPrisonAlias.BirthCountry.GBR,
-  ethnicity = DpsPrisonAlias.Ethnicity.W1,
-  suffix = DpsPrisonAlias.Suffix.Junior,
-  nameType = DpsPrisonAlias.NameType.CN,
+  birthCountry = PrisonAlias.BirthCountry.GBR,
+  ethnicity = PrisonAlias.Ethnicity.W1,
+  suffix = PrisonAlias.Suffix.Junior,
+  nameType = PrisonAlias.NameType.CN,
   identifiers = identifiers,
   createDateTime = LocalDateTime.parse("2025-02-03T10:20:30"),
   createUserId = "ME",
 )
 
-fun cprPrisonIdentifier(type: DpsPrisonIdentifier.Type = DpsPrisonIdentifier.Type.PNC, value: String = "2000/1234567A") = DpsPrisonIdentifier(
+fun cprPrisonIdentifier(type: PrisonIdentifier.Type = PrisonIdentifier.Type.PNC, value: String = "2000/1234567A") = PrisonIdentifier(
   cprIdentifierId = "4f2c1d8a-9e3c-4a1f-8b2d-112233445566",
   type = type,
   value = value,
