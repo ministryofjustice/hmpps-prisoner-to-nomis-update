@@ -241,6 +241,9 @@ fun cprPrisonAlias(identifiers: List<PrisonIdentifier> = emptyList()) = PrisonAl
   identifiers = identifiers,
   createDateTime = LocalDateTime.parse("2025-02-03T10:20:30"),
   createUserId = "ME",
+  nomisOffenderId = null,
+  modifyDateTime = null,
+  modifyUserId = null,
 )
 
 fun cprPrisonIdentifier(type: PrisonIdentifier.Type = PrisonIdentifier.Type.PNC, value: String = "2000/1234567A") = PrisonIdentifier(
