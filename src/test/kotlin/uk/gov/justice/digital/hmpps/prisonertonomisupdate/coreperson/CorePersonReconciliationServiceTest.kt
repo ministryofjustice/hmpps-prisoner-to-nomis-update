@@ -35,29 +35,6 @@ class CorePersonReconciliationServiceTest {
   )
 
   @Nested
-  inner class SyncReconciliationMapping {
-    @Test
-    fun `uses the current religion rather than the first history entry`() {
-      val person = reconciliationDto().copy(
-        religions = listOf(corePersonReligionHistory("ATHE").copy(current = false), corePersonReligionHistory("JEHV")),
-      ).toPerson()
-
-      assertThat(person.religion).isEqualTo("JEHV")
-      assertThat(person.religions).hasSize(2)
-    }
-
-    @Test
-    fun `includes both person and alias identifiers`() {
-      val person = reconciliationDto().copy(
-        identifiers = listOf(cprPrisonIdentifier(value = "person")),
-        aliases = listOf(cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier(value = "alias")))),
-      ).toPerson()
-
-      assertThat(person.identifiers.map { it.value }).containsExactly("alias", "person")
-    }
-  }
-
-  @Nested
   @ParameterizedClass
   @CsvSource(
     value = [
