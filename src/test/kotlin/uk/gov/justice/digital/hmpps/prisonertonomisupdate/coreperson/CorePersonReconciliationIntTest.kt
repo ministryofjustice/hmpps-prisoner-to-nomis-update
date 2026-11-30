@@ -269,7 +269,7 @@ class CorePersonReconciliationIntTest(
       )
       cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        reconciliationDto(religion = "ZORO").copy(
+        reconciliationDto(religion = "DRU").copy(
           religions = listOf(
             PrisonReligion(
               // different religion
