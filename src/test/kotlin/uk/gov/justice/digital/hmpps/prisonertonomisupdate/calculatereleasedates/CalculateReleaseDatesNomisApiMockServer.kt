@@ -3,15 +3,12 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
-import com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder
-import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.OK
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderSentenceCalculationResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.NomisApiExtension.Companion.nomisApi
-import uk.gov.justice.hmpps.kotlin.common.ErrorResponse
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -32,20 +29,6 @@ class CalculateReleaseDatesNomisApiMockServer(private val jsonMapper: JsonMapper
     )
   }
 
-  fun stubGetOffenderSentenceCalculations(
-    status: HttpStatus,
-    error: ErrorResponse = ErrorResponse(status = status.value()),
-  ) {
-    nomisApi.stubFor(
-      get(urlPathMatching("/prisoners/.*/sentence-calculations")).willReturn(
-        aResponse()
-          .withHeader("Content-Type", "application/json")
-          .withStatus(status.value())
-          .withBody(jsonMapper.writeValueAsString(error)),
-      ),
-    )
-  }
-
   fun verify(pattern: RequestPatternBuilder) = nomisApi.verify(pattern)
   fun verify(count: Int, pattern: RequestPatternBuilder) = nomisApi.verify(count, pattern)
 
@@ -53,10 +36,9 @@ class CalculateReleaseDatesNomisApiMockServer(private val jsonMapper: JsonMapper
     fun offenderSentenceCalculationResponse(
       offenderNo: String = "A1234KT",
       id: Long = 12345,
-      bookingId: Long = 98765,
     ) = OffenderSentenceCalculationResponse(
       id = id,
-      bookingId = bookingId,
+      bookingId = 98765,
       offenderNo = offenderNo,
       calculationDate = LocalDateTime.parse("2026-01-02T10:15:30"),
       calculationReasonCode = "NEW",

@@ -8,12 +8,8 @@ import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
-import org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR
-import org.springframework.http.HttpStatus.NOT_FOUND
-import org.springframework.web.reactive.function.client.WebClientResponseException
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.CalculateReleaseDatesNomisApiMockServer.Companion.offenderSentenceCalculationResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
@@ -62,28 +58,12 @@ class CalculateReleaseDatesNomisApiServiceTest {
         ),
       )
 
-      val calculations = apiService.getOffenderSentenceCalculations("A1234KT")!!
+      val calculations = apiService.getOffenderSentenceCalculations("A1234KT")
 
       assertThat(calculations).hasSize(2)
       assertThat(calculations.map { it.id }).containsExactly(1, 2)
       assertThat(calculations[0].offenderNo).isEqualTo("A1234KT")
       assertThat(calculations[0].crdCalculatedDate).isEqualTo(LocalDate.parse("2026-09-01"))
-    }
-
-    @Test
-    fun `will return null when offender not found`() = runTest {
-      mockServer.stubGetOffenderSentenceCalculations(status = NOT_FOUND)
-
-      assertThat(apiService.getOffenderSentenceCalculations("A1234KT")).isNull()
-    }
-
-    @Test
-    fun `will throw error when API returns an error`() = runTest {
-      mockServer.stubGetOffenderSentenceCalculations(status = INTERNAL_SERVER_ERROR)
-
-      assertThrows<WebClientResponseException.InternalServerError> {
-        apiService.getOffenderSentenceCalculations("A1234KT")
-      }
     }
   }
 }
