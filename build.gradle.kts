@@ -159,6 +159,12 @@ val models = listOf(
     url = "https://change-someones-cell-api-dev.hmpps.service.justice.gov.uk/v3/api-docs",
   ),
   ModelConfiguration(
+    name = "calculate-release-dates",
+    packageName = "calculatereleasedates",
+    testPackageName = "calculatereleasedates",
+    url = "https://calculate-release-dates-api-dev.hmpps.service.justice.gov.uk/v3/api-docs",
+  ),
+  ModelConfiguration(
     name = "casenotes",
     packageName = "casenotes",
     url = "https://dev.offender-case-notes.service.justice.gov.uk/v3/api-docs",
