@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-11-27.6527.3bc6dc3"
+    "version" : "2026-11-30.6562.492e48a"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -1984,6 +1984,37 @@
         } ]
       }
     },
+    "/syscon-sync/person/{prisonNumber}/reconciliation" : {
+      "get" : {
+        "tags" : [ "Syscon Sync" ],
+        "description" : "Retrieve the prison data synchronised from NOMIS for a person, by Prison Number, for reconciliation. Role required is **ROLE_CORE_PERSON_RECORD_API__SYSCON_SYNC_RW**. ",
+        "operationId" : "getReconciliation",
+        "parameters" : [ {
+          "name" : "prisonNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "A1234AA"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SyncReconciliation"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
     "/queue-admin/search-dlq-messages/{dlqName}" : {
       "get" : {
         "tags" : [ "hmpps-queue-resource" ],
@@ -2548,13 +2579,13 @@
             "example" : "235"
           },
           "createDateTime" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "The contact create date and time",
             "example" : "2000-01-01T12:00:00"
           },
           "createUserId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The contact create user id",
             "example" : "12345"
           },
@@ -2580,7 +2611,7 @@
             "example" : "12345"
           }
         },
-        "required" : [ "createDateTime", "createUserId", "type" ]
+        "required" : [ "type" ]
       },
       "NomisIdentifierId" : {
         "type" : "object",
@@ -2604,9 +2635,9 @@
         "type" : "object",
         "properties" : {
           "nomisOffenderId" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int64",
-            "description" : "The nomis offender id for this alias",
+            "description" : "The nomis offender id for this alias. Required on requests; not stored by CPR so null on GET responses",
             "example" : 10000
           },
           "cprAliasId" : {
@@ -2668,7 +2699,7 @@
           },
           "identifiers" : {
             "type" : "array",
-            "description" : "List of identifiers associated with this alias",
+            "description" : "List of identifiers associated with this alias. Won't be populated on a GET response.",
             "items" : {
               "$ref" : "#/components/schemas/PrisonIdentifier"
             }
@@ -2684,13 +2715,13 @@
             "enum" : [ "CN", "ALIAS", "MAID", "NICK" ]
           },
           "createDateTime" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "The alias create date and time",
             "example" : "2000-01-01T12:00:00"
           },
           "createUserId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The alias create user id",
             "example" : "12345"
           },
@@ -2706,14 +2737,18 @@
             "example" : "12345"
           }
         },
-        "required" : [ "createDateTime", "createUserId", "identifiers", "isPrimary", "nomisOffenderId" ]
+        "required" : [ "identifiers", "isPrimary", "nomisOffenderId" ]
       },
       "PrisonIdentifier" : {
         "type" : "object",
         "properties" : {
           "nomisIdentifierId" : {
-            "$ref" : "#/components/schemas/NomisIdentifierId",
-            "description" : "The nomis identifier id"
+            "description" : "The nomis identifier id",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/NomisIdentifierId"
+            }, {
+              "type" : "null"
+            } ]
           },
           "cprIdentifierId" : {
             "type" : [ "string", "null" ],
@@ -2741,13 +2776,13 @@
             "description" : "Verified"
           },
           "createDateTime" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "The identifier create date and time",
             "example" : "2000-01-01T12:00:00"
           },
           "createUserId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The identifier create user id",
             "example" : "12345"
           },
@@ -2763,7 +2798,7 @@
             "example" : "12345"
           }
         },
-        "required" : [ "createDateTime", "createUserId", "nomisIdentifierId", "type", "value", "verified" ]
+        "required" : [ "type", "value", "verified" ]
       },
       "PrisonIdentifiersRequest" : {
         "type" : "object",
@@ -2917,13 +2952,13 @@
             }
           },
           "createDateTime" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "The address create date and time",
             "example" : "2000-01-01T12:00:00"
           },
           "createUserId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The address create user id",
             "example" : "12345"
           },
@@ -2939,7 +2974,7 @@
             "example" : "12345"
           }
         },
-        "required" : [ "addressUsage", "contacts", "createDateTime", "createUserId", "isPrimary" ]
+        "required" : [ "addressUsage", "contacts", "isPrimary" ]
       },
       "PrisonAddressUsage" : {
         "type" : "object",
@@ -2966,13 +3001,13 @@
             "example" : true
           },
           "createDateTime" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "The address usage create date and time",
             "example" : "2000-01-01T12:00:00"
           },
           "createUserId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "description" : "The address usage create user id",
             "example" : "12345"
           },
@@ -2988,7 +3023,7 @@
             "example" : "12345"
           }
         },
-        "required" : [ "addressUsageCode", "createDateTime", "createUserId", "isActive" ]
+        "required" : [ "addressUsageCode", "isActive" ]
       },
       "RetryDlqResult" : {
         "type" : "object",
@@ -4684,6 +4719,52 @@
           }
         },
         "required" : [ "prisonNumber", "religion" ]
+      },
+      "SyncReconciliation" : {
+        "type" : "object",
+        "properties" : {
+          "prisonNumber" : {
+            "type" : "string",
+            "description" : "The prison number",
+            "example" : "A1234AA"
+          },
+          "aliases" : {
+            "type" : "array",
+            "description" : "The primary name and aliases, each with their associated identifiers",
+            "items" : {
+              "$ref" : "#/components/schemas/PrisonAlias"
+            }
+          },
+          "identifiers" : {
+            "type" : "array",
+            "description" : "The identifiers associated with the person",
+            "items" : {
+              "$ref" : "#/components/schemas/PrisonIdentifier"
+            }
+          },
+          "addresses" : {
+            "type" : "array",
+            "description" : "The addresses, each with their address usages and address contacts",
+            "items" : {
+              "$ref" : "#/components/schemas/PrisonAddress"
+            }
+          },
+          "contacts" : {
+            "type" : "array",
+            "description" : "The contacts owned by the person rather than an address",
+            "items" : {
+              "$ref" : "#/components/schemas/PrisonContact"
+            }
+          },
+          "religions" : {
+            "type" : "array",
+            "description" : "The prison religion history",
+            "items" : {
+              "$ref" : "#/components/schemas/PrisonReligion"
+            }
+          }
+        },
+        "required" : [ "addresses", "aliases", "contacts", "identifiers", "prisonNumber", "religions" ]
       },
       "DlqMessage" : {
         "type" : "object",

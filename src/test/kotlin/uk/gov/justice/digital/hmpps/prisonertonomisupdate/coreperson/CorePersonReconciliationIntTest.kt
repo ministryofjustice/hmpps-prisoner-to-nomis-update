@@ -32,9 +32,9 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.BAD_GATEWAY
 import org.springframework.http.HttpStatus.NOT_FOUND
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalAddressUsage
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonAlias
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonIdentifier
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddressUsage
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion.ReligionCode
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.IntegrationTestBase
@@ -69,21 +69,21 @@ class CorePersonReconciliationIntTest(
     @Test
     fun `should do nothing if no differences`() = runTest {
       stubGetCorePerson(prisonNumber = "A1234BC", religion = "ZORO")
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto(religion = "ZORO"))
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ZORO"))
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it).isNull()
       }
 
       corePersonNomisApi.verify(getRequestedFor(urlPathMatching("/core-person/A1234BC/reconciliation")))
-      cprApi.verify(getRequestedFor(urlPathEqualTo("/person/prison/dps/A1234BC")))
+      cprApi.verify(getRequestedFor(urlPathEqualTo("/syscon-sync/person/A1234BC/reconciliation")))
       verify(telemetryClient, never()).trackEvent(anyString(), anyMap(), isNull())
     }
 
     @Test
     fun `should report null differences`() = runTest {
       stubGetCorePerson(religion = null)
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto(religion = "ATHE"))
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ATHE"))
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
@@ -110,7 +110,7 @@ class CorePersonReconciliationIntTest(
     @Test
     fun `should report null differences when not found`() = runTest {
       corePersonNomisApi.stubGetCorePersonReligions("A1234BC", status = NOT_FOUND)
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto(religion = "ATHE"))
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ATHE"))
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
@@ -137,7 +137,7 @@ class CorePersonReconciliationIntTest(
     @Test
     fun `should do nothing if both systems have null values`() = runTest {
       stubGetCorePerson(religion = null)
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto(religion = null))
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = null))
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it).isNull()
@@ -149,7 +149,7 @@ class CorePersonReconciliationIntTest(
     @Test
     fun `should report errors from NOMIS`() = runTest {
       corePersonNomisApi.stubGetCorePersonReligions("A1234BC", status = HttpStatus.INTERNAL_SERVER_ERROR)
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto(religion = "ATHE"))
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ATHE"))
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it).isNull()
@@ -172,7 +172,7 @@ class CorePersonReconciliationIntTest(
     @Test
     fun `should report errors from DPS`() = runTest {
       stubGetCorePerson(religion = null)
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", status = BAD_GATEWAY)
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", status = BAD_GATEWAY)
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it).isNull()
@@ -195,7 +195,7 @@ class CorePersonReconciliationIntTest(
     @Test
     fun `should suppress events when flag set`() = runTest {
       corePersonNomisApi.stubGetCorePersonReligions("A1234BC", status = NOT_FOUND)
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto(religion = "ATHE"))
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ATHE"))
 
       service.checkCorePersonMatch("A1234BC", suppressEvents = true).also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
@@ -214,7 +214,7 @@ class CorePersonReconciliationIntTest(
     @Test
     fun `should report religion differences`() = runTest {
       stubGetCorePerson(prisonNumber = "A1234BC")
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto(religion = "ZORO"))
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ZORO"))
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
@@ -267,10 +267,10 @@ class CorePersonReconciliationIntTest(
           ),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        corePersonDto(religion = "ZORO").copy(
-          religionHistory = listOf(
+        reconciliationDto(religion = "ZORO").copy(
+          religions = listOf(
             PrisonReligion(
               // different religion
               religionCode = ReligionCode.DRU,
@@ -304,6 +304,7 @@ class CorePersonReconciliationIntTest(
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
         assertThat(it?.differences).containsExactly(
+          entry("religion", "nomis=ZORO, cpr=DRU"),
           entry("religions", "0-code:nomis=ZORO, cpr=DRU,1-startDate:nomis=2025-01-01, cpr=2024-01-01"),
         )
       }
@@ -318,7 +319,7 @@ class CorePersonReconciliationIntTest(
         prisonNumber = "A1234BC",
         response = corePerson(prisonNumber = "A1234BC", addresses = listOf(corePersonAddress())),
       )
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto(addresses = listOf(canonicalAddress())))
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(addresses = listOf(reconciliationAddress())))
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it).isNull()
@@ -339,13 +340,13 @@ class CorePersonReconciliationIntTest(
           ),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        corePersonDto(
+        reconciliationDto(
           addresses = listOf(
-            canonicalAddress().copy(
-              usages = listOf(canonicalAddressUsage(), canonicalAddressUsage(code = CanonicalAddressUsage.Code.RELEASE)),
-              contacts = listOf(canonicalContact(), canonicalContact(type = "MOBILE", value = "07700 900000")),
+            reconciliationAddress().copy(
+              addressUsage = listOf(reconciliationAddressUsage(), reconciliationAddressUsage(code = PrisonAddressUsage.AddressUsageCode.RELEASE)),
+              contacts = listOf(reconciliationContact(), reconciliationContact(type = "MOBILE", value = "07700 900000")),
             ),
           ),
         ),
@@ -365,9 +366,9 @@ class CorePersonReconciliationIntTest(
           addresses = listOf(corePersonAddress().copy(usages = listOf(corePersonAddressUsage(code = "HOME", active = false)))),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        corePersonDto(addresses = listOf(canonicalAddress().copy(usages = listOf(canonicalAddressUsage(code = CanonicalAddressUsage.Code.DBA, active = true))))),
+        reconciliationDto(addresses = listOf(reconciliationAddress().copy(addressUsage = listOf(reconciliationAddressUsage(code = PrisonAddressUsage.AddressUsageCode.DBA, active = true))))),
       )
 
       service.checkCorePersonMatch("A1234BC").also {
@@ -386,9 +387,9 @@ class CorePersonReconciliationIntTest(
           addresses = listOf(corePersonAddress().copy(phoneNumbers = listOf(corePersonAddressPhone(extension = "123")))),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        corePersonDto(addresses = listOf(canonicalAddress().copy(contacts = listOf(canonicalContact())))),
+        reconciliationDto(addresses = listOf(reconciliationAddress().copy(contacts = listOf(reconciliationContact())))),
       )
 
       service.checkCorePersonMatch("A1234BC").also {
@@ -410,12 +411,12 @@ class CorePersonReconciliationIntTest(
           ),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        corePersonDto(
+        reconciliationDto(
           addresses = listOf(
-            canonicalAddress().copy(postcode = "S2 2BB"),
-            canonicalAddress().copy(postcode = "S1 1AA"),
+            reconciliationAddress().copy(postcode = "S2 2BB"),
+            reconciliationAddress().copy(postcode = "S1 1AA"),
           ),
         ),
       )
@@ -431,9 +432,9 @@ class CorePersonReconciliationIntTest(
         prisonNumber = "A1234BC",
         response = corePerson(prisonNumber = "A1234BC", addresses = listOf(corePersonAddress())),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        corePersonDto(addresses = listOf(canonicalAddress().copy(postcode = "S1 1AA"))),
+        reconciliationDto(addresses = listOf(reconciliationAddress().copy(postcode = "S1 1AA"))),
       )
 
       service.checkCorePersonMatch("A1234BC").also {
@@ -450,7 +451,7 @@ class CorePersonReconciliationIntTest(
         prisonNumber = "A1234BC",
         response = corePerson(prisonNumber = "A1234BC", addresses = listOf(corePersonAddress())),
       )
-      cprApi.stubGetCorePerson(prisonNumber = "A1234BC", corePersonDto())
+      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto())
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.differences).containsExactly(entry("addresses", "nomis=1, cpr=0"))
@@ -478,13 +479,13 @@ class CorePersonReconciliationIntTest(
           ),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(
+        response = reconciliationDto().copy(
           contacts = listOf(
-            canonicalContact(type = "EMAIL", value = "test@justice.gov.uk"),
-            canonicalContact(extension = "123"),
-            canonicalContact(type = "MOBILE", value = "07700 900000"),
+            reconciliationContact(type = "EMAIL", value = "test@justice.gov.uk"),
+            reconciliationContact(extension = "123"),
+            reconciliationContact(type = "MOBILE", value = "07700 900000"),
           ),
         ),
       )
@@ -501,9 +502,9 @@ class CorePersonReconciliationIntTest(
           phoneNumbers = listOf(corePersonAddressPhone(extension = "123")),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(contacts = listOf(canonicalContact())),
+        response = reconciliationDto().copy(contacts = listOf(reconciliationContact())),
       )
 
       val mismatch = service.checkCorePersonMatch("A1234BC")
@@ -524,9 +525,9 @@ class CorePersonReconciliationIntTest(
         prisonNumber = "A1234BC",
         response = corePerson(prisonNumber = "A1234BC"),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(contacts = listOf(canonicalContact(type = "EMAIL", value = "test@justice.gov.uk"))),
+        response = reconciliationDto().copy(contacts = listOf(reconciliationContact(type = "EMAIL", value = "test@justice.gov.uk"))),
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
@@ -543,9 +544,9 @@ class CorePersonReconciliationIntTest(
         prisonNumber = "A1234BC",
         response = corePerson(prisonNumber = "A1234BC").copy(offenders = listOf(nomisCoreOffender())),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(prisonAliases = listOf(cprPrisonAlias())),
+        response = reconciliationDto().copy(aliases = listOf(cprPrisonAlias())),
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")).isNull()
@@ -570,17 +571,17 @@ class CorePersonReconciliationIntTest(
           ),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(
-          prisonAliases = listOf(
+        response = reconciliationDto().copy(
+          aliases = listOf(
             cprPrisonAlias().copy(
-              titleCode = DpsPrisonAlias.TitleCode.DME,
-              sexCode = DpsPrisonAlias.SexCode.N,
-              birthCountry = DpsPrisonAlias.BirthCountry.IMN,
-              ethnicity = DpsPrisonAlias.Ethnicity.W5,
-              suffix = DpsPrisonAlias.Suffix.Senior,
-              nameType = DpsPrisonAlias.NameType.ALIAS,
+              titleCode = PrisonAlias.TitleCode.DME,
+              sexCode = PrisonAlias.SexCode.N,
+              birthCountry = PrisonAlias.BirthCountry.IMN,
+              ethnicity = PrisonAlias.Ethnicity.W5,
+              suffix = PrisonAlias.Suffix.Senior,
+              nameType = PrisonAlias.NameType.ALIAS,
               middleNames = "FRED",
             ),
           ),
@@ -602,10 +603,10 @@ class CorePersonReconciliationIntTest(
           ),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(
-          prisonAliases = listOf(
+        response = reconciliationDto().copy(
+          aliases = listOf(
             cprPrisonAlias().copy(isPrimary = false, lastName = "BROWN"),
             cprPrisonAlias().copy(isPrimary = false, lastName = "JONES"),
             cprPrisonAlias(),
@@ -622,9 +623,9 @@ class CorePersonReconciliationIntTest(
         prisonNumber = "A1234BC",
         response = corePerson(prisonNumber = "A1234BC").copy(offenders = listOf(nomisCoreOffender())),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(prisonAliases = listOf(cprPrisonAlias().copy(dateOfBirth = LocalDate.parse("1981-01-01")))),
+        response = reconciliationDto().copy(aliases = listOf(cprPrisonAlias().copy(dateOfBirth = LocalDate.parse("1981-01-01")))),
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
@@ -645,9 +646,9 @@ class CorePersonReconciliationIntTest(
           offenders = listOf(nomisCoreOffender(offenderId = 1), nomisCoreOffender(offenderId = 2).copy(workingName = false)),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(prisonAliases = listOf(cprPrisonAlias())),
+        response = reconciliationDto().copy(aliases = listOf(cprPrisonAlias())),
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
@@ -675,12 +676,12 @@ class CorePersonReconciliationIntTest(
           ),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(
-          prisonAliases = listOf(
-            cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier(type = DpsPrisonIdentifier.Type.CRO, value = "123456/99A"), cprPrisonIdentifier())),
-            cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier(type = DpsPrisonIdentifier.Type.PORT_REF, value = "PR123"))).copy(isPrimary = false, lastName = "JONES"),
+        response = reconciliationDto().copy(
+          aliases = listOf(
+            cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier(type = PrisonIdentifier.Type.CRO, value = "123456/99A"), cprPrisonIdentifier())),
+            cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier(type = PrisonIdentifier.Type.PORT_REF, value = "PR123"))).copy(isPrimary = false, lastName = "JONES"),
           ),
         ),
       )
@@ -704,14 +705,14 @@ class CorePersonReconciliationIntTest(
           ),
         ),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(
-          prisonAliases = listOf(
+        response = reconciliationDto().copy(
+          aliases = listOf(
             cprPrisonAlias(
               identifiers = listOf(
-                cprPrisonIdentifier(type = DpsPrisonIdentifier.Type.PNC, value = "2000/1234567V"),
-                cprPrisonIdentifier(type = DpsPrisonIdentifier.Type.CRO, value = "000123/99D"),
+                cprPrisonIdentifier(type = PrisonIdentifier.Type.PNC, value = "2000/1234567V"),
+                cprPrisonIdentifier(type = PrisonIdentifier.Type.CRO, value = "000123/99D"),
               ),
             ),
           ),
@@ -727,9 +728,9 @@ class CorePersonReconciliationIntTest(
         prisonNumber = "A1234BC",
         response = corePerson(prisonNumber = "A1234BC").copy(offenders = listOf(nomisCoreOffender(identifiers = listOf(nomisIdentifier())))),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(prisonAliases = listOf(cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier().copy(comment = "Court"))))),
+        response = reconciliationDto().copy(aliases = listOf(cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier().copy(comment = "Court"))))),
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
@@ -748,9 +749,9 @@ class CorePersonReconciliationIntTest(
         prisonNumber = "A1234BC",
         response = corePerson(prisonNumber = "A1234BC").copy(offenders = listOf(nomisCoreOffender(identifiers = listOf(nomisIdentifier())))),
       )
-      cprApi.stubGetCorePerson(
+      cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        response = corePersonDto().copy(prisonAliases = listOf(cprPrisonAlias())),
+        response = reconciliationDto().copy(aliases = listOf(cprPrisonAlias())),
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
@@ -796,19 +797,19 @@ class CorePersonReconciliationIntTest(
 
       // mock non-matching for first, second and last prisoners
       corePersonNomisApi.stubGetCorePersonReligions("A0001TZ", corePersonReligions(religion = "JEHV"))
-      cprApi.stubGetCorePerson("A0001TZ", corePersonDto(religion = "ATHE"))
+      cprApi.stubGetReconciliation("A0001TZ", reconciliationDto(religion = "ATHE"))
 
       corePersonNomisApi.stubGetCorePersonReligions("A0002TZ", corePersonReligions(religion = "US"))
-      cprApi.stubGetCorePerson("A0002TZ", corePersonDto(religion = "BAHA"))
+      cprApi.stubGetReconciliation("A0002TZ", reconciliationDto(religion = "BAHA"))
 
       corePersonNomisApi.stubGetCorePersonReligions("A0034TZ", corePersonReligions(religion = "IS"))
-      cprApi.stubGetCorePerson("A0034TZ", corePersonDto(religion = "BUDD"))
+      cprApi.stubGetReconciliation("A0034TZ", reconciliationDto(religion = "BUDD"))
 
       // all others are ok
       (3L..<34L).forEach {
         val offenderNo = generateOffenderNo(sequence = it)
         corePersonNomisApi.stubGetCorePersonReligions(offenderNo, corePersonReligions(religion = "AGNO"))
-        cprApi.stubGetCorePerson(offenderNo, corePersonDto(religion = "AGNO"))
+        cprApi.stubGetReconciliation(offenderNo, reconciliationDto(religion = "AGNO"))
       }
     }
 
@@ -943,7 +944,7 @@ class CorePersonReconciliationIntTest(
 
     @Test
     fun `will attempt to complete a report even if some of the checks fail`() = runTest {
-      cprApi.stubGetCorePerson("A0002TZ", status = HttpStatus.INTERNAL_SERVER_ERROR)
+      cprApi.stubGetReconciliation("A0002TZ", status = HttpStatus.INTERNAL_SERVER_ERROR)
 
       service.generateReconciliationReport(true)
 
@@ -989,7 +990,7 @@ class CorePersonReconciliationIntTest(
 
     @Test
     fun `will complete a report even if a core person from dps does not exist`() = runTest {
-      cprApi.stubGetCorePerson("A0002TZ", status = NOT_FOUND)
+      cprApi.stubGetReconciliation("A0002TZ", status = NOT_FOUND)
 
       service.generateReconciliationReport(true)
 
@@ -1013,7 +1014,7 @@ class CorePersonReconciliationIntTest(
     @Test
     fun `will complete a report even if a core person from both nomis and dps do not exist`() = runTest {
       corePersonNomisApi.stubGetCorePersonReligions("A0002TZ", status = NOT_FOUND)
-      cprApi.stubGetCorePerson("A0002TZ", status = NOT_FOUND)
+      cprApi.stubGetReconciliation("A0002TZ", status = NOT_FOUND)
 
       service.generateReconciliationReport(true)
 

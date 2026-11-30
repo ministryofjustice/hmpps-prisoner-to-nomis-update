@@ -86,7 +86,7 @@ class CorePersonResourceIntTest(
       @BeforeEach
       fun setup() {
         corePersonNomisApi.stubGetCorePersonReligions()
-        corePersonCprApi.stubGetCorePerson()
+        corePersonCprApi.stubGetReconciliation()
       }
 
       @Test

@@ -6,11 +6,11 @@ import org.springframework.web.reactive.function.client.WebClient
 import reactor.util.context.Context
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.api.PrisonApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.api.SysconSyncApi
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.DpsPrisonRecord
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncReconciliation
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyOrNullForNotFound
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyWithRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
@@ -27,8 +27,8 @@ class CorePersonCprApiService(
   private val personApi = PrisonApi(corePersonApiWebClient)
   private val syncApi = SysconSyncApi(corePersonApiWebClient)
 
-  suspend fun getCorePerson(prisonNumber: String): DpsPrisonRecord? = personApi
-    .prepare(personApi.getByPrisonNumberDpsRequestConfig(prisonNumber))
+  suspend fun getReconciliation(prisonNumber: String): SyncReconciliation? = syncApi
+    .prepare(syncApi.getReconciliationRequestConfig(prisonNumber))
     .retrieve()
     .awaitBodyOrNullForNotFound(backoffSpec)
 
