@@ -5,6 +5,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.adjudications.Adjudica
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.agency.AgencyRegistersDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.alerts.AlertsDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.bedassignment.BedAssignmentDpsApiExtension
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.calculatereleasedates.CalculateReleaseDatesDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.casenotes.CaseNotesDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.courtsentencing.CourtSentencingApiExtension
@@ -76,6 +77,7 @@ class HealthCheckTest : IntegrationTestBase() {
       .jsonPath("components.agencyApi.status").isEqualTo("UP")
       .jsonPath("components.transferSchedulerApi.status").isEqualTo("UP")
       .jsonPath("components.personLocationApi.status").isEqualTo("UP")
+      .jsonPath("components.calculateReleaseDatesApi.status").isEqualTo("UP")
   }
 
   @Test
@@ -127,6 +129,7 @@ class HealthCheckTest : IntegrationTestBase() {
     AlertsDpsApiExtension.alertsDpsApi.stubHealthPing(status)
     AdjudicationsApiExtension.adjudicationsApiServer.stubHealthPing(status)
     AppointmentsApiExtension.appointmentsApi.stubHealthPing(status)
+    CalculateReleaseDatesDpsApiExtension.calculateReleaseDatesDpsApi.stubHealthPing(status)
     CaseNotesDpsApiExtension.caseNotesDpsApi.stubHealthPing(status)
     ContactPersonDpsApiExtension.dpsContactPersonServer.stubHealthPing(status)
     CorePersonCprApiExtension.corePersonCprApi.stubHealthPing(status)
