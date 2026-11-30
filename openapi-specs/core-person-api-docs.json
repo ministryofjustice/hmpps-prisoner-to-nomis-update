@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-11-30"
+    "version" : "2026-11-30.6562.492e48a"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -2637,7 +2637,7 @@
           "nomisOffenderId" : {
             "type" : [ "integer", "null" ],
             "format" : "int64",
-            "description" : "The nomis offender id for this alias.",
+            "description" : "The nomis offender id for this alias. Required on requests; not stored by CPR so null on GET responses",
             "example" : 10000
           },
           "cprAliasId" : {
@@ -2699,7 +2699,7 @@
           },
           "identifiers" : {
             "type" : "array",
-            "description" : "List of identifiers associated with this alias",
+            "description" : "List of identifiers associated with this alias. Won't be populated on a GET response.",
             "items" : {
               "$ref" : "#/components/schemas/PrisonIdentifier"
             }
@@ -2737,7 +2737,7 @@
             "example" : "12345"
           }
         },
-        "required" : [ "identifiers", "isPrimary" ]
+        "required" : [ "identifiers", "isPrimary", "nomisOffenderId" ]
       },
       "PrisonIdentifier" : {
         "type" : "object",
