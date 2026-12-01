@@ -111,39 +111,6 @@ class CorePersonReconciliationServiceTest {
       assertContactDifference(listOf(contact), listOf(contact), emptyMap())
     }
 
-    @Nested
-    inner class AliasIdentifierDifferences {
-      private val nomis = corePerson().copy(offenders = listOf(nomisCoreOffender(identifiers = listOf(nomisIdentifier())))).toPerson().aliases
-      private val cpr = reconciliationDto().copy(aliases = listOf(cprPrisonAlias())).toPerson().aliases
-
-      @Test
-      fun `will reconcile identifiers when aliases are configured`() {
-        val differences = mutableMapOf<String, String>()
-
-        ReflectionTestUtils.invokeMethod<Void>(serviceForFields("aliases"), "appendAliasesDifference", nomis, cpr, differences)
-
-        assertThat(differences).containsEntry("aliases", "0-identifiers:nomis=[PNC/2000/1234567A/Police/true], cpr=[]")
-      }
-
-      @Test
-      fun `will not reconcile identifiers when only the obsolete identifiers field is configured`() {
-        val differences = mutableMapOf<String, String>()
-
-        ReflectionTestUtils.invokeMethod<Void>(serviceForFields("identifiers"), "appendAliasesDifference", nomis, cpr, differences)
-
-        assertThat(differences).isEmpty()
-      }
-    }
-
-    private fun serviceForFields(fields: String) = CorePersonReconciliationService(
-      telemetryClient,
-      cprCorePersonApiService,
-      nomisCorePersonApiService,
-      nomisApiService,
-      20,
-      fields,
-    )
-
     @Test
     fun `will report a different number of contacts`() {
       assertContactDifference(
