@@ -32,6 +32,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.BAD_GATEWAY
 import org.springframework.http.HttpStatus.NOT_FOUND
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddressUsage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
@@ -212,6 +213,32 @@ class CorePersonReconciliationIntTest(
   @Nested
   inner class ReligionDifferences {
     @Test
+    fun `should use top level religion rather than current religion history`() = runTest {
+      stubGetCorePerson(prisonNumber = "A1234BC", religion = "ZORO")
+      cprApi.stubGetReconciliation(
+        prisonNumber = "A1234BC",
+        reconciliationDto(religion = "ZORO").copy(religion = CanonicalReligion(code = CanonicalReligion.Code.DRU)),
+      )
+
+      assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
+        entry("religion", "nomis=ZORO, cpr=DRU"),
+      )
+    }
+
+    @Test
+    fun `should use null top level religion even when history has a current religion`() = runTest {
+      stubGetCorePerson(prisonNumber = "A1234BC", religion = "ZORO")
+      cprApi.stubGetReconciliation(
+        prisonNumber = "A1234BC",
+        reconciliationDto(religion = "ZORO").copy(religion = CanonicalReligion()),
+      )
+
+      assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
+        entry("religion", "nomis=ZORO, cpr=null"),
+      )
+    }
+
+    @Test
     fun `should report religion differences`() = runTest {
       stubGetCorePerson(prisonNumber = "A1234BC")
       cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ZORO"))
@@ -304,7 +331,6 @@ class CorePersonReconciliationIntTest(
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
         assertThat(it?.differences).containsExactly(
-          entry("religion", "nomis=ZORO, cpr=DRU"),
           entry("religions", "0-code:nomis=ZORO, cpr=DRU,1-startDate:nomis=2025-01-01, cpr=2024-01-01"),
         )
       }

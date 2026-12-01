@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.test.context.junit.jupiter.SpringExtension
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension.Companion.jsonMapper
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddressUsage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
@@ -216,6 +217,7 @@ fun reconciliationDto(religion: String? = null, addresses: List<PrisonAddress> =
   addresses = addresses,
   aliases = listOf(),
   identifiers = listOf(),
+  religion = CanonicalReligion(code = religion?.let { CanonicalReligion.Code.valueOf(it) }),
   religions = if (religion != null) {
     listOf(corePersonReligionHistory(religion))
   } else {
