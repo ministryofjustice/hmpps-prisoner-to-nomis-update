@@ -583,7 +583,7 @@ reports:
   core-person:
     reconciliation:
       page-size: 10
-      fields: religion,religions,addresses,contacts,aliases,identifiers
+      fields: religion,religions,addresses,contacts,aliases
   official-visits:
     all-missing-nomis-visits:
       reconciliation:
