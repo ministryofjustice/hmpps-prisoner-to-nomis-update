@@ -734,11 +734,11 @@ class CorePersonReconciliationIntTest(
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("identifiers", "0-comment:nomis=Police, cpr=Court"),
+        entry("aliases", "0-identifiers:nomis=[PNC/2000/1234567A/Police/true], cpr=[PNC/2000/1234567A/Court/true]"),
       )
       verify(telemetryClient).trackEvent(
         eq("$TELEMETRY_PREFIX-mismatch"),
-        check { assertThat(it).containsEntry("differences5", "identifiers") },
+        check { assertThat(it).containsEntry("differences5", "aliases") },
         isNull(),
       )
     }
@@ -755,7 +755,54 @@ class CorePersonReconciliationIntTest(
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("identifiers", "nomis=1, cpr=0"),
+        entry("aliases", "0-identifiers:nomis=[PNC/2000/1234567A/Police/true], cpr=[]"),
+      )
+    }
+
+    @Test
+    fun `should report identifiers missing from NOMIS`() = runTest {
+      corePersonNomisApi.stubGetCorePersonForReconciliation(
+        prisonNumber = "A1234BC",
+        response = corePerson(prisonNumber = "A1234BC").copy(offenders = listOf(nomisCoreOffender())),
+      )
+      cprApi.stubGetReconciliation(
+        prisonNumber = "A1234BC",
+        response = reconciliationDto().copy(aliases = listOf(cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier())))),
+      )
+
+      assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
+        entry("aliases", "0-identifiers:nomis=[], cpr=[PNC/2000/1234567A/Police/true]"),
+      )
+    }
+
+    @Test
+    fun `should report identifiers attached to the wrong aliases`() = runTest {
+      corePersonNomisApi.stubGetCorePersonForReconciliation(
+        prisonNumber = "A1234BC",
+        response = corePerson(prisonNumber = "A1234BC").copy(
+          offenders = listOf(
+            nomisCoreOffender(offenderId = 1, identifiers = listOf(nomisIdentifier(offenderId = 1))),
+            nomisCoreOffender(offenderId = 2, identifiers = listOf(nomisIdentifier(offenderId = 2, type = "PORT REF", identifier = "PR123")))
+              .copy(workingName = false, lastName = "JONES"),
+          ),
+        ),
+      )
+      cprApi.stubGetReconciliation(
+        prisonNumber = "A1234BC",
+        response = reconciliationDto().copy(
+          aliases = listOf(
+            cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier())).copy(isPrimary = false, lastName = "JONES"),
+            cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier(type = PrisonIdentifier.Type.PORT_REF, value = "PR123"))),
+          ),
+        ),
+      )
+
+      assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
+        entry(
+          "aliases",
+          "0-identifiers:nomis=[PNC/2000/1234567A/Police/true], cpr=[PORT_REF/PR123/Police/true]," +
+            "1-identifiers:nomis=[PORT_REF/PR123/Police/true], cpr=[PNC/2000/1234567A/Police/true]",
+        ),
       )
     }
   }
@@ -819,7 +866,7 @@ class CorePersonReconciliationIntTest(
 
       verify(telemetryClient).trackEvent(
         eq("coreperson-reports-reconciliation-requested"),
-        check { assertThat(it).containsExactlyEntriesOf(mapOf("activeOnly" to "false", "fields" to "religion, religions, addresses, contacts, aliases, identifiers")) },
+        check { assertThat(it).containsExactlyEntriesOf(mapOf("activeOnly" to "false", "fields" to "religion, religions, addresses, contacts, aliases")) },
         isNull(),
       )
 
@@ -832,7 +879,7 @@ class CorePersonReconciliationIntTest(
 
       verify(telemetryClient).trackEvent(
         eq("coreperson-reports-reconciliation-requested"),
-        check { assertThat(it).containsExactlyEntriesOf(mapOf("activeOnly" to "true", "fields" to "religion, religions, addresses, contacts, aliases, identifiers")) },
+        check { assertThat(it).containsExactlyEntriesOf(mapOf("activeOnly" to "true", "fields" to "religion, religions, addresses, contacts, aliases")) },
         isNull(),
       )
 
