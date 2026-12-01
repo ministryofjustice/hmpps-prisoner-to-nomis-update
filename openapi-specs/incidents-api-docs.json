@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-26.1034.42b6d39"
+    "version" : "2026-11-30.1044.82eac8c"
   },
   "servers" : [ {
     "url" : "/",
@@ -3854,15 +3854,15 @@
             "type" : "boolean",
             "description" : "Internal flag which, if false, is used to indicate that addition of prisoner involvements is unfinished"
           },
-          "nomisType" : {
-            "type" : "string",
-            "description" : "NOMIS incident report type code, which may be null for newer incident types",
-            "nullable" : true,
-            "deprecated" : true
-          },
           "nomisStatus" : {
             "type" : "string",
             "description" : "Previous NOMIS incident report status code, which may be null for statuses that cannot be mapped",
+            "nullable" : true,
+            "deprecated" : true
+          },
+          "nomisType" : {
+            "type" : "string",
+            "description" : "NOMIS incident report type code, which may be null for newer incident types",
             "nullable" : true,
             "deprecated" : true
           }
