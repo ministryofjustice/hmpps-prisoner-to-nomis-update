@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-11-30.6562.492e48a"
+    "version" : "2026-12-01.6583.b38ddf7"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -2758,7 +2758,7 @@
           "type" : {
             "type" : "string",
             "description" : "The identifier type",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NATIONAL_INSURANCE_NUMBER", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "NINO", "PASS", "UNKNOWN" ],
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "PASS", "NATIONAL_INSURANCE_NUMBER", "UNKNOWN" ],
             "example" : "PNC"
           },
           "value" : {
@@ -4272,7 +4272,7 @@
           "identifierType" : {
             "type" : "string",
             "description" : "Type of identifier",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NATIONAL_INSURANCE_NUMBER", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "NINO", "PASS", "UNKNOWN" ],
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "PASS", "NATIONAL_INSURANCE_NUMBER", "UNKNOWN" ],
             "example" : "PNC"
           },
           "identifier" : {
@@ -4720,6 +4720,22 @@
         },
         "required" : [ "prisonNumber", "religion" ]
       },
+      "CanonicalReligion" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ],
+            "description" : "Person religion code",
+            "enum" : [ "ADV", "AGNO", "APO", "ATHE", "BAHA", "BAPT", "BLAC", "BUDD", "CALV", "CCOG", "CE", "CHJCLDS", "CHRODX", "CHRST", "CHSC", "CINW", "COFE", "COFI", "COFN", "COFS", "CONG", "COPT", "CSW", "DRU", "EODX", "EORTH", "EPIS", "ETHO", "EVAN", "GOSP", "GROX", "HARE", "HIND", "HNDHAR", "HUM", "JAIN", "JEHV", "JEW", "LUTH", "METH", "MORM", "MOS", "MUSOTH", "NIL", "NONC", "NONP", "OORTH", "ORTH", "OTH", "PAG", "PAGDRU", "PENT", "PRES", "PROT", "QUAK", "RAST", "RC", "RUSS", "SALV", "SATN", "SCIE", "SDAY", "SHIA", "SHIN", "SHNTAO", "SIKH", "SPIR", "SUNI", "TAO", "TPRNTS", "UNIF", "UNIT", "UNKN", "UR", "WELS", "ZORO" ],
+            "example" : "Christianity"
+          },
+          "description" : {
+            "type" : [ "string", "null" ],
+            "description" : "Person religion description",
+            "example" : "Christianity"
+          }
+        }
+      },
       "SyncReconciliation" : {
         "type" : "object",
         "properties" : {
@@ -4756,6 +4772,10 @@
               "$ref" : "#/components/schemas/PrisonContact"
             }
           },
+          "religion" : {
+            "$ref" : "#/components/schemas/CanonicalReligion",
+            "description" : "The person's current religion"
+          },
           "religions" : {
             "type" : "array",
             "description" : "The prison religion history",
@@ -4764,7 +4784,7 @@
             }
           }
         },
-        "required" : [ "addresses", "aliases", "contacts", "identifiers", "prisonNumber", "religions" ]
+        "required" : [ "addresses", "aliases", "contacts", "identifiers", "prisonNumber", "religion", "religions" ]
       },
       "DlqMessage" : {
         "type" : "object",
@@ -5045,22 +5065,6 @@
         },
         "required" : [ "addresses", "aliases", "contacts", "ethnicity", "identifiers", "nationalities", "religion", "sex", "sexualOrientation", "title" ]
       },
-      "CanonicalReligion" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : [ "string", "null" ],
-            "description" : "Person religion code",
-            "enum" : [ "ADV", "AGNO", "APO", "ATHE", "BAHA", "BAPT", "BLAC", "BUDD", "CALV", "CCOG", "CE", "CHJCLDS", "CHRODX", "CHRST", "CHSC", "CINW", "COFE", "COFI", "COFN", "COFS", "CONG", "COPT", "CSW", "DRU", "EODX", "EORTH", "EPIS", "ETHO", "EVAN", "GOSP", "GROX", "HARE", "HIND", "HNDHAR", "HUM", "JAIN", "JEHV", "JEW", "LUTH", "METH", "MORM", "MOS", "MUSOTH", "NIL", "NONC", "NONP", "OORTH", "ORTH", "OTH", "PAG", "PAGDRU", "PENT", "PRES", "PROT", "QUAK", "RAST", "RC", "RUSS", "SALV", "SATN", "SCIE", "SDAY", "SHIA", "SHIN", "SHNTAO", "SIKH", "SPIR", "SUNI", "TAO", "TPRNTS", "UNIF", "UNIT", "UNKN", "UR", "WELS", "ZORO" ],
-            "example" : "Christianity"
-          },
-          "description" : {
-            "type" : [ "string", "null" ],
-            "description" : "Person religion description",
-            "example" : "Christianity"
-          }
-        }
-      },
       "CanonicalSexualOrientation" : {
         "type" : "object",
         "properties" : {
@@ -5121,7 +5125,7 @@
           "type" : {
             "type" : "string",
             "description" : "Type of identifier",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NATIONAL_INSURANCE_NUMBER", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "NINO", "PASS", "UNKNOWN" ],
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "PASS", "NATIONAL_INSURANCE_NUMBER", "UNKNOWN" ],
             "example" : "PNC"
           },
           "value" : {
@@ -5276,7 +5280,7 @@
           "type" : {
             "type" : "string",
             "description" : "The identifier type",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NATIONAL_INSURANCE_NUMBER", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "NINO", "PASS", "UNKNOWN" ],
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "PASS", "NATIONAL_INSURANCE_NUMBER", "UNKNOWN" ],
             "example" : "PNC"
           },
           "value" : {
