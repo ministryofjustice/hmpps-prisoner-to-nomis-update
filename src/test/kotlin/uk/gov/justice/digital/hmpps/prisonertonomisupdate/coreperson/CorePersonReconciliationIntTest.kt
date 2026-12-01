@@ -269,7 +269,7 @@ class CorePersonReconciliationIntTest(
       )
       cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        reconciliationDto(religion = "ZORO").copy(
+        reconciliationDto(religion = "DRU").copy(
           religions = listOf(
             PrisonReligion(
               // different religion
@@ -734,7 +734,7 @@ class CorePersonReconciliationIntTest(
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("identifiers", "0-comment:nomis=Police, cpr=Court"),
+        entry("identifiers", "0-0-comment:nomis=Police, cpr=Court"),
       )
       verify(telemetryClient).trackEvent(
         eq("$TELEMETRY_PREFIX-mismatch"),
@@ -755,8 +755,53 @@ class CorePersonReconciliationIntTest(
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("identifiers", "nomis=1, cpr=0"),
+        entry("identifiers", "0-count:nomis=1, cpr=0"),
       )
+    }
+
+    @Test
+    fun `should report identifiers on the wrong alias`() = runTest {
+      corePersonNomisApi.stubGetCorePersonForReconciliation(
+        prisonNumber = "A1234BC",
+        response = corePerson(prisonNumber = "A1234BC").copy(
+          offenders = listOf(
+            nomisCoreOffender(offenderId = 1, identifiers = listOf(nomisIdentifier(offenderId = 1))),
+            nomisCoreOffender(offenderId = 2).copy(workingName = false, lastName = "JONES"),
+          ),
+        ),
+      )
+      cprApi.stubGetReconciliation(
+        prisonNumber = "A1234BC",
+        response = reconciliationDto().copy(
+          aliases = listOf(
+            cprPrisonAlias(),
+            cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier())).copy(isPrimary = false, lastName = "JONES"),
+          ),
+        ),
+      )
+
+      assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
+        entry("identifiers", "0-count:nomis=1, cpr=0,1-count:nomis=0, cpr=1"),
+      )
+    }
+
+    @Test
+    fun `should not report identifiers when there are a different number of aliases`() = runTest {
+      corePersonNomisApi.stubGetCorePersonForReconciliation(
+        prisonNumber = "A1234BC",
+        response = corePerson(prisonNumber = "A1234BC").copy(
+          offenders = listOf(
+            nomisCoreOffender(offenderId = 1),
+            nomisCoreOffender(offenderId = 2).copy(workingName = false, lastName = "JONES"),
+          ),
+        ),
+      )
+      cprApi.stubGetReconciliation(
+        prisonNumber = "A1234BC",
+        response = reconciliationDto().copy(aliases = listOf(cprPrisonAlias())),
+      )
+
+      assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(entry("aliases", "nomis=2, cpr=1"))
     }
   }
 

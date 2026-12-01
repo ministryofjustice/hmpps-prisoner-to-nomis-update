@@ -151,7 +151,7 @@ class CorePersonReconciliationService(
     appendAddressesDifference(nomisCorePerson.addresses, cprCorePerson.addresses, differences)
     appendDifference(nomisCorePerson.contacts, cprCorePerson.contacts, differences, "contacts")
     appendAliasesDifference(nomisCorePerson.aliases, cprCorePerson.aliases, differences)
-    appendIdentifiersDifference(nomisCorePerson.identifiers, cprCorePerson.identifiers, differences)
+    appendIdentifiersDifference(nomisCorePerson.aliases, cprCorePerson.aliases, differences)
 
     return differences.takeIf { it.isNotEmpty() }
       ?.let { MismatchCorePerson(prisonNumber = prisonerId.offenderNo, differences = it) }?.also { mismatch ->
@@ -271,30 +271,40 @@ class CorePersonReconciliationService(
     }
   }
 
+  // Identifiers are compared per alias (in the same sorted alias order) to ensure each identifier is on the correct alias
   private fun appendIdentifiersDifference(
-    nomisIdentifiers: List<PrisonerIdentifier>,
-    cprIdentifiers: List<PrisonerIdentifier>,
+    nomisAliases: List<PrisonerAlias>,
+    cprAliases: List<PrisonerAlias>,
     differences: MutableMap<String, String>,
   ) {
     val fieldName = "identifiers"
     if (shouldNotReconcile(fieldName)) return
-    if (nomisIdentifiers.size != cprIdentifiers.size) {
-      differences[fieldName] = "nomis=${nomisIdentifiers.size}, cpr=${cprIdentifiers.size}"
-    } else {
-      nomisIdentifiers.mapIndexedNotNull { i, n ->
-        val cpr = cprIdentifiers[i]
-        when {
-          n.type != cpr.type -> "$i-type:nomis=${n.type}, cpr=${cpr.type}"
-          n.value != cpr.value -> "$i-value:nomis=${n.value}, cpr=${cpr.value}"
-          n.comment != cpr.comment -> "$i-comment:nomis=${n.comment}, cpr=${cpr.comment}"
-          n.verified != cpr.verified -> "$i-verified:nomis=${n.verified}, cpr=${cpr.verified}"
-          else -> null
+    if (nomisAliases.size != cprAliases.size) {
+      // can't match identifiers to aliases, and the alias count mismatch is already reported if aliases are being reconciled
+      if (shouldNotReconcile("aliases")) differences[fieldName] = "aliases:nomis=${nomisAliases.size}, cpr=${cprAliases.size}"
+      return
+    }
+    nomisAliases.flatMapIndexed { a, nomisAlias ->
+      val nomisIdentifiers = nomisAlias.identifiers
+      val cprIdentifiers = cprAliases[a].identifiers
+      if (nomisIdentifiers.size != cprIdentifiers.size) {
+        listOf("$a-count:nomis=${nomisIdentifiers.size}, cpr=${cprIdentifiers.size}")
+      } else {
+        nomisIdentifiers.mapIndexedNotNull { i, n ->
+          val cpr = cprIdentifiers[i]
+          when {
+            n.type != cpr.type -> "$a-$i-type:nomis=${n.type}, cpr=${cpr.type}"
+            n.value != cpr.value -> "$a-$i-value:nomis=${n.value}, cpr=${cpr.value}"
+            n.comment != cpr.comment -> "$a-$i-comment:nomis=${n.comment}, cpr=${cpr.comment}"
+            n.verified != cpr.verified -> "$a-$i-verified:nomis=${n.verified}, cpr=${cpr.verified}"
+            else -> null
+          }
         }
       }
-        .takeIf { it.isNotEmpty() }
-        ?.joinToString(separator = ",")
-        ?.apply { differences[fieldName] = this }
     }
+      .takeIf { it.isNotEmpty() }
+      ?.joinToString(separator = ",")
+      ?.apply { differences[fieldName] = this }
   }
 
   private fun <T> appendDifference(
@@ -347,7 +357,7 @@ private val identifierComparator = compareBy<PrisonerIdentifier, String?>(nullsF
   .thenBy { it.verified }
 
 fun SyncReconciliation.toPerson() = PrisonerPerson(
-  religion = religions.firstOrNull { it.current }?.religionCode?.value, // TODO get from the top level when implemented in cpr
+  religion = religion.code?.value,
   religions = religions.map {
     PrisonerReligion(
       religion = it.religionCode.name,
@@ -362,7 +372,6 @@ fun SyncReconciliation.toPerson() = PrisonerPerson(
   addresses = addresses.map { it.toPrisonerAddress() }.sortedWith(addressComparator),
   contacts = contacts.map { PrisonerContact(type = it.type.value, value = it.value, extension = it.extension) }.sortedWith(contactComparator),
   aliases = aliases.map { it.toPrisonerAlias() }.sortedWith(aliasComparator),
-  identifiers = aliases.flatMap { it.identifiers }.map { it.toPrisonerIdentifier() }.sortedWith(identifierComparator),
 )
 
 private fun PrisonAlias.toPrisonerAlias() = PrisonerAlias(
@@ -379,6 +388,7 @@ private fun PrisonAlias.toPrisonerAlias() = PrisonerAlias(
   suffix = suffix?.value,
   nameType = nameType?.value,
   createdDateTime = createDateTime,
+  identifiers = identifiers.map { it.toPrisonerIdentifier() }.sortedWith(identifierComparator),
 )
 
 private fun PrisonIdentifier.toPrisonerIdentifier() = PrisonerIdentifier(
@@ -425,7 +435,6 @@ fun CorePerson.toPerson() = PrisonerPerson(
       emailAddresses.orEmpty().map { PrisonerContact(type = "EMAIL", value = it.email, extension = null) }
     ).sortedWith(contactComparator),
   aliases = offenders.orEmpty().map { it.toPrisonerAlias() }.sortedWith(aliasComparator),
-  identifiers = offenders.orEmpty().flatMap { it.identifiers }.map { it.toPrisonerIdentifier() }.sortedWith(identifierComparator),
 )
 
 private fun CoreOffender.toPrisonerAlias() = PrisonerAlias(
@@ -442,6 +451,7 @@ private fun CoreOffender.toPrisonerAlias() = PrisonerAlias(
   suffix = suffix?.code?.toCprSuffixCode(),
   nameType = nameType?.code?.toCprNameTypeCode(),
   createdDateTime = createdDateTime,
+  identifiers = identifiers.map { it.toPrisonerIdentifier() }.sortedWith(identifierComparator),
 )
 
 // CPR stores valid PNC and CRO identifiers in canonical form, so convert the NOMIS values to match
@@ -517,7 +527,6 @@ data class PrisonerPerson(
   val addresses: List<PrisonerAddress> = emptyList(),
   val contacts: List<PrisonerContact> = emptyList(),
   val aliases: List<PrisonerAlias> = emptyList(),
-  val identifiers: List<PrisonerIdentifier> = emptyList(),
 )
 
 data class PrisonerAlias(
@@ -534,6 +543,7 @@ data class PrisonerAlias(
   val suffix: String?,
   val nameType: String?,
   val createdDateTime: LocalDateTime?,
+  val identifiers: List<PrisonerIdentifier> = emptyList(),
 )
 
 data class PrisonerIdentifier(
