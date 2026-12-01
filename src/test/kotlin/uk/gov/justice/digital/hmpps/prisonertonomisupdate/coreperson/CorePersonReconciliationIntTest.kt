@@ -215,7 +215,7 @@ class CorePersonReconciliationIntTest(
 
     @Test
     fun `should report religion differences`() = runTest {
-      stubGetCorePerson(prisonNumber = "A1234BC")
+      stubGetCorePerson(prisonNumber = "A1234BC", religion = "ZORO")
       cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
         reconciliationDto(religion = "ZORO").copy(religion = CanonicalReligion(code = CanonicalReligion.Code.DRU)),
@@ -224,8 +224,7 @@ class CorePersonReconciliationIntTest(
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
         assertThat(it?.differences).containsExactly(
-          entry("religion", "nomis=null, cpr=DRU"),
-          entry("religions", "nomis=0, cpr=1"),
+          entry("religion", "nomis=ZORO, cpr=DRU"),
         )
       }
 
@@ -235,7 +234,7 @@ class CorePersonReconciliationIntTest(
           assertThat(it).containsExactlyInAnyOrderEntriesOf(
             mapOf(
               "prisonNumber" to "A1234BC",
-              "differences5" to "religion, religions",
+              "differences5" to "religion",
             ),
           )
         },
