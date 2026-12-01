@@ -273,7 +273,7 @@ class CorePersonReconciliationIntTest(
       )
       cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        reconciliationDto(religion = "ZORO").copy(
+        reconciliationDto(religion = "DRU").copy(
           religions = listOf(
             PrisonReligion(
               // different religion
@@ -308,6 +308,7 @@ class CorePersonReconciliationIntTest(
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
         assertThat(it?.differences).containsExactly(
+          entry("religion", "nomis=ZORO, cpr=DRU"),
           entry("religions", "0-code:nomis=ZORO, cpr=DRU,1-startDate:nomis=2025-01-01, cpr=2024-01-01"),
         )
       }
