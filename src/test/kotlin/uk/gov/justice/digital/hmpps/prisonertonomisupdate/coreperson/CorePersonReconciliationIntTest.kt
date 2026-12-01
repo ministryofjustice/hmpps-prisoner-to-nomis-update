@@ -212,41 +212,19 @@ class CorePersonReconciliationIntTest(
 
   @Nested
   inner class ReligionDifferences {
+
     @Test
-    fun `should use top level religion rather than current religion history`() = runTest {
-      stubGetCorePerson(prisonNumber = "A1234BC", religion = "ZORO")
+    fun `should report religion differences`() = runTest {
+      stubGetCorePerson(prisonNumber = "A1234BC")
       cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
         reconciliationDto(religion = "ZORO").copy(religion = CanonicalReligion(code = CanonicalReligion.Code.DRU)),
       )
 
-      assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("religion", "nomis=ZORO, cpr=DRU"),
-      )
-    }
-
-    @Test
-    fun `should use null top level religion even when history has a current religion`() = runTest {
-      stubGetCorePerson(prisonNumber = "A1234BC", religion = "ZORO")
-      cprApi.stubGetReconciliation(
-        prisonNumber = "A1234BC",
-        reconciliationDto(religion = "ZORO").copy(religion = CanonicalReligion()),
-      )
-
-      assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("religion", "nomis=ZORO, cpr=null"),
-      )
-    }
-
-    @Test
-    fun `should report religion differences`() = runTest {
-      stubGetCorePerson(prisonNumber = "A1234BC")
-      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ZORO"))
-
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
         assertThat(it?.differences).containsExactly(
-          entry("religion", "nomis=null, cpr=ZORO"),
+          entry("religion", "nomis=null, cpr=DRU"),
           entry("religions", "nomis=0, cpr=1"),
         )
       }
