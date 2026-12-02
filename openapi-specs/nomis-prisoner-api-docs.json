@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-30.2435.d27f13e"
+    "version" : "2026-12-01.2441.4100f7a"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -11412,6 +11412,68 @@
           },
           "409" : {
             "description" : "visit already exists exist. The moreInfo contains the NOMIS visitId for the existing visit",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prisoners/{offenderNo}/sentencing/reorder-sentences/repair" : {
+      "post" : {
+        "tags" : [ "court-sentencing-resource" ],
+        "summary" : "Removes reorder sentence records that have no associated sentence",
+        "description" : "Required role NOMIS_PRISONER_API__SYNCHRONISATION__RW. Deletes any OFFENDER_REORDER_SENTENCES records across all of the prisoner's bookings that do not have a matching OFFENDER_SENTENCES record (same booking, sentence sequence and case). These orphaned records can block deletion of court orders.",
+        "operationId" : "repairReorderSentencesWithoutSentence",
+        "parameters" : [ {
+          "name" : "offenderNo",
+          "in" : "path",
+          "description" : "Offender No",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Offender No",
+            "example" : "AK1234B"
+          },
+          "example" : "AK1234B"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Any orphaned reorder sentence records removed",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepairReorderSentencesResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint when role NOMIS_PRISONER_API__SYNCHRONISATION__RW not present",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Offender does not exist",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -37251,6 +37313,39 @@
         },
         "required" : [ "visitId" ]
       },
+      "ReorderSentenceId" : {
+        "type" : "object",
+        "description" : "Reorder sentence identifier",
+        "properties" : {
+          "bookingId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Booking id",
+            "example" : 12345
+          },
+          "sentenceSequence" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Sentence sequence",
+            "example" : 2
+          }
+        },
+        "required" : [ "bookingId", "sentenceSequence" ]
+      },
+      "RepairReorderSentencesResponse" : {
+        "type" : "object",
+        "description" : "Result of removing reorder sentence records with no associated sentence",
+        "properties" : {
+          "deletedReorderSentences" : {
+            "type" : "array",
+            "description" : "The reorder sentence records that were deleted",
+            "items" : {
+              "$ref" : "#/components/schemas/ReorderSentenceId"
+            }
+          }
+        },
+        "required" : [ "deletedReorderSentences" ]
+      },
       "CaseIdentifier" : {
         "type" : "object",
         "description" : "Court case associated reference",
@@ -48743,13 +48838,20 @@
       "PrisonerHoldProjection" : {
         "type" : "object",
         "properties" : {
-          "txnId" : {
-            "type" : "integer",
+          "clientUniqueRef" : {
+            "type" : [ "string", "null" ]
+          },
+          "holdNumber" : {
+            "type" : [ "integer", "null" ],
             "format" : "int64"
           },
           "txnEntrySeq" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "txnId" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "txnEntryDate" : {
             "type" : "string",
@@ -48763,13 +48865,6 @@
           },
           "txnEntryAmount" : {
             "type" : "number"
-          },
-          "clientUniqueRef" : {
-            "type" : [ "string", "null" ]
-          },
-          "holdNumber" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
           }
         },
         "required" : [ "txnEntryAmount", "txnEntryDate", "txnEntrySeq", "txnId" ]
