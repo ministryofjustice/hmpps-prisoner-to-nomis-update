@@ -154,10 +154,10 @@ class LocationsApiMockServer : WireMockServer(WIREMOCK_PORT) {
     )
   }
 
-  fun stubPatchNonResidentialLocation(id: UUID) {
+  fun stubPatchNonResidentialLocation(id: UUID, response: String) {
     stubFor(
       patch(urlPathEqualTo("/locations/non-residential/$id"))
-        .willReturn(okJson("""{ "dummy": "value" }""")),
+        .willReturn(okJson(response)),
     )
   }
 

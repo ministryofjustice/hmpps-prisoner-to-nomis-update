@@ -101,10 +101,10 @@ class LocationsReconciliationService(
   }
 
   internal suspend fun checkForMissingDpsRecords(allDpsIdsInNomis: Set<String>): List<MismatchLocation> {
-    val allDpsIds = locationsApiService.getLocations(0, 1).totalElements
+    val allDpsIds = locationsApiService.getLocations(0, 1, includeDraft = false).totalElements!!.toInt()
 
     val validNomisTotal = nomisTotal - invalidPrisonsTotal
-    if (allDpsIds.toInt() == validNomisTotal) {
+    if (allDpsIds == validNomisTotal) {
       log.info("Total no of locations matches: DPS=$allDpsIds, Nomis=$validNomisTotal, (nomis invalidPrisonsTotal = $invalidPrisonsTotal)")
       return emptyList()
     }
@@ -113,7 +113,7 @@ class LocationsReconciliationService(
       "locations-reports-reconciliation-mismatch-missing-dps-records",
       mapOf("dps-total" to allDpsIds.toString(), "nomis-total" to validNomisTotal.toString()),
     )
-    return allDpsIds.asPages(pageSize).flatMap { page ->
+    return allDpsIds.asPages(pageSize.toInt()).flatMap { page ->
       getDpsLocationsForPage(page)
         .filterNot {
           allDpsIdsInNomis.contains((it.id.toString()))
@@ -165,8 +165,8 @@ class LocationsReconciliationService(
     .getOrElse { emptyList() }
     .also { log.info("Nomis Page requested: $page, with ${it.size} locations") }
 
-  internal suspend fun getDpsLocationsForPage(page: Pair<Long, Long>): List<LegacyLocation> = runCatching {
-    locationsApiService.getLocations(page.first, page.second).content
+  internal suspend fun getDpsLocationsForPage(page: Pair<Int, Int>): List<LegacyLocation> = runCatching {
+    locationsApiService.getLocations(page.first, page.second, includeDraft = false).content!!
   }
     .onFailure {
       telemetryClient.trackEvent(

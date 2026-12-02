@@ -4,6 +4,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.patchRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -30,7 +31,7 @@ internal class LocationsApiServiceTest {
   @Autowired
   private lateinit var locationsApiService: LocationsApiService
 
-  val response = """
+  val responseLegacyLocation = """
     {
       "id": "$LOCATION_ID",
       "prisonId": "MDI",
@@ -59,12 +60,34 @@ internal class LocationsApiServiceTest {
     }
   """.trimIndent()
 
+  val responseLocation = """
+    {
+      "id": "$LOCATION_ID",
+      "prisonId": "SWI",
+      "code": "004",
+      "pathHierarchy": "C-2-004",
+      "locationType": "CELL",
+      "permanentlyInactive": "false",
+      "status": "ACTIVE",
+      "locked": "false",
+      "active": "true",
+      "deactivatedByParent": "false",
+      "level": 4,
+      "leafLevel": "false",
+      "lastModifiedBy": "me",
+      "lastModifiedDate": "2026-01-01T03:04:05",
+      "key": "SWI-C-2-004",
+      "topLevelId": "$DPS_ID",
+      "isResidential": "true"
+    }
+  """.trimIndent()
+
   @Nested
   @DisplayName("GET /sync/id/{id}")
   inner class GetLocation {
     @BeforeEach
     internal fun setUp() {
-      locationsApi.stubGetLocationSync(LOCATION_ID, false, response)
+      locationsApi.stubGetLocationSync(LOCATION_ID, false, responseLegacyLocation)
     }
 
     @Test
@@ -105,11 +128,68 @@ internal class LocationsApiServiceTest {
 
     @Test
     fun `when a timeout occurs the call is retried`() = runTest {
-      locationsApi.stubGetLocationSlowThenQuick(LOCATION_ID, response)
+      locationsApi.stubGetLocationSlowThenQuick(LOCATION_ID, responseLegacyLocation)
 
       val location = locationsApiService.getLocation(LOCATION_ID)
 
       assertThat(location.pathHierarchy).isEqualTo("A-1-001")
+    }
+  }
+
+  @Nested
+  @DisplayName("GET /locations/{id}")
+  inner class GetLocationDPS {
+    @Test
+    fun `should request the location with children and parse the response`(): Unit = runTest {
+      locationsApi.stubGetLocationDPS(LOCATION_ID, includeChildren = true, responseLocation)
+
+      val location = locationsApiService.getLocationDPS(LOCATION_ID)
+
+      assertThat(location.id).isEqualTo(UUID.fromString(LOCATION_ID))
+      assertThat(location.pathHierarchy).isEqualTo("C-2-004")
+      locationsApi.verify(
+        getRequestedFor(urlPathEqualTo("/locations/$LOCATION_ID"))
+          .withQueryParam("includeChildren", equalTo("true"))
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+      )
+    }
+  }
+
+  @Nested
+  @DisplayName("GET /locations")
+  inner class GetLocations {
+    @Test
+    fun `should request the requested page and parse locations`(): Unit = runTest {
+      locationsApi.stubGetLocationsPage(
+        pageNumber = 1,
+        pageSize = 10,
+        response = """
+          {
+            "totalPages": 2,
+            "totalElements": 11,
+            "size": 10,
+            "content": [$responseLegacyLocation],
+            "number": 1,
+            "numberOfElements": 1,
+            "first": false,
+            "last": false,
+            "empty": false
+          }
+        """.trimIndent(),
+      )
+
+      val page = locationsApiService.getLocations(1, 10, includeDraft = false)
+
+      assertThat(page.number).isEqualTo(1)
+      assertThat(page.content).hasSize(1)
+      assertThat(page.content!![0].pathHierarchy).isEqualTo("A-1-001")
+      locationsApi.verify(
+        getRequestedFor(urlPathEqualTo("/locations"))
+          .withQueryParam("page", equalTo("1"))
+          .withQueryParam("size", equalTo("10"))
+          .withQueryParam("includeDraft", equalTo("false"))
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+      )
     }
   }
 
@@ -124,7 +204,7 @@ internal class LocationsApiServiceTest {
 
     @BeforeEach
     internal fun setUp() {
-      locationsApi.stubPatchNonResidentialLocation(uuid)
+      locationsApi.stubPatchNonResidentialLocation(uuid, responseLocation)
     }
 
     @Test

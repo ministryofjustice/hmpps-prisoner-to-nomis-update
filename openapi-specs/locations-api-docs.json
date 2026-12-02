@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-08-21.1050.417e025"
+    "version" : "2026-12-01.1353.fbd4587"
   },
   "servers" : [ {
     "url" : "/",
@@ -86,6 +86,42 @@
         }
       }
     },
+    "/queue-admin/retry-dlq-messages/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "retryDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RetryDlqMessagesBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RetryDlqMessagesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/queue-admin/retry-all-dlqs" : {
       "put" : {
         "tags" : [ "hmpps-queue-resource" ],
@@ -126,6 +162,42 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PurgeQueueResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/queue-admin/delete-dlq-messages/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "deleteDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteDlqMessagesBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeleteDlqMessagesResult"
                 }
               }
             }
@@ -232,6 +304,18 @@
             "example" : "CERT_ADMIN"
           },
           "example" : "CERT_ADMIN"
+        }, {
+          "name" : "includeDefault",
+          "in" : "query",
+          "description" : "Include default mailbox when no prison-specific mailbox exists",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true,
+            "description" : "Include default mailbox when no prison-specific mailbox exists",
+            "example" : true
+          },
+          "example" : true
         } ],
         "responses" : {
           "200" : {
@@ -430,73 +514,6 @@
         }
       }
     },
-    "/prison-configuration/{prisonId}/non-resi-service/{status}" : {
-      "put" : {
-        "tags" : [ "Prison Configuration" ],
-        "summary" : "Update the status of the service for a prison",
-        "description" : "Requires role LOCATION_CONFIG_ADMIN",
-        "operationId" : "updateNonResiLocationServiceActiveStatus",
-        "parameters" : [ {
-          "name" : "prisonId",
-          "in" : "path",
-          "description" : "Prison ID",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "description" : "Prison ID",
-            "example" : "MDI",
-            "maxLength" : 5,
-            "minLength" : 3,
-            "pattern" : "^[A-Z]{2}I|ZZGHI$"
-          },
-          "example" : "MDI"
-        }, {
-          "name" : "status",
-          "in" : "path",
-          "description" : "Status of the non-resi service to change",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "description" : "Status of the non-resi service to change",
-            "enum" : [ "ACTIVE", "INACTIVE" ],
-            "example" : "ACTIVE"
-          },
-          "example" : "ACTIVE"
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Returns configuration",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PrisonConfigurationDto"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Unauthorized to access this endpoint",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN role",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/prison-configuration/{prisonId}/include-seg-in-roll-count/{includeSegInRollCountStatus}" : {
       "put" : {
         "tags" : [ "Prison Configuration" ],
@@ -620,6 +637,184 @@
           },
           "403" : {
             "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prison-configuration/notification-mailboxes/defaults/{notificationGroup}" : {
+      "get" : {
+        "tags" : [ "Prison Configuration" ],
+        "summary" : "Get default notification mailbox email addresses",
+        "description" : "Requires role LOCATION_CONFIG_ADMIN",
+        "operationId" : "getDefaultNotificationMailbox",
+        "parameters" : [ {
+          "name" : "notificationGroup",
+          "in" : "path",
+          "description" : "Notification group",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Notification group",
+            "enum" : [ "CERT_ADMIN", "CERT_VIEWER", "CERT_REVIEWER" ],
+            "example" : "CERT_VIEWER"
+          },
+          "example" : "CERT_VIEWER"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Returns default notification mailbox",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrisonNotificationMailboxDto"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No default notification mailbox found for this notification group",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Prison Configuration" ],
+        "summary" : "Replace all default notification mailbox email addresses",
+        "description" : "Overwrites any existing default email addresses for this notification group. Requires role LOCATION_CONFIG_ADMIN",
+        "operationId" : "replaceDefaultNotificationMailbox",
+        "parameters" : [ {
+          "name" : "notificationGroup",
+          "in" : "path",
+          "description" : "Notification group",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Notification group",
+            "enum" : [ "CERT_ADMIN", "CERT_VIEWER", "CERT_REVIEWER" ],
+            "example" : "CERT_VIEWER"
+          },
+          "example" : "CERT_VIEWER"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateNotificationMailboxRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Returns updated default notification mailbox",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrisonNotificationMailboxDto"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Prison Configuration" ],
+        "summary" : "Delete all default notification mailbox email addresses",
+        "description" : "Requires role LOCATION_CONFIG_ADMIN",
+        "operationId" : "deleteDefaultNotificationMailbox",
+        "parameters" : [ {
+          "name" : "notificationGroup",
+          "in" : "path",
+          "description" : "Notification group",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Notification group",
+            "enum" : [ "CERT_ADMIN", "CERT_VIEWER", "CERT_REVIEWER" ],
+            "example" : "CERT_VIEWER"
+          },
+          "example" : "CERT_VIEWER"
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Default notification mailbox deleted"
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No default notification mailbox found for this notification group",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -3889,12 +4084,12 @@
         }
       }
     },
-    "/locations/non-residential/prison/{prisonId}/generate-missing-children" : {
+    "/locations/non-residential/prison/{prisonId}/tidy-local-names" : {
       "post" : {
         "tags" : [ "Non-residential functions" ],
-        "summary" : "Generates missing child locations for services with parent",
-        "description" : "Requires role MAINTAIN_LOCATIONS and write scope",
-        "operationId" : "generateMissingChildren",
+        "summary" : "Removes spaces from the start and end of non-residential location names in a prison",
+        "description" : "Tidies names such as ' Gym' or 'Gym ' to 'Gym'. A location is skipped when another location in the prison already has the tidied name. Runs as a dry run unless dryRun is false. Requires role MAINTAIN_LOCATIONS and write scope",
+        "operationId" : "tidyLocalNames",
         "parameters" : [ {
           "name" : "prisonId",
           "in" : "path",
@@ -3910,16 +4105,88 @@
           },
           "example" : "MDI"
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TidyLocalNamesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
-          "201" : {
-            "description" : "Returns created locations",
+          "200" : {
+            "description" : "Returns a report of what was done, or would be done on a dry run, for each location",
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Location"
-                  }
+                  "$ref" : "#/components/schemas/TidyLocalNamesReport"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the MAINTAIN_LOCATIONS role with write scope.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/locations/non-residential/prison/{prisonId}/align-children-to-parent-name" : {
+      "post" : {
+        "tags" : [ "Non-residential functions" ],
+        "summary" : "Gives each parent non-residential location one child with the same name",
+        "description" : "Runs in two steps. Step 1 (ALIGN): for each parent used by a service that has live child locations, creates a child with the parent's name and services where none can be kept, or adds the parent's missing services to the child kept with that name. An active parent only keeps an active child. Step 2 (ARCHIVE_DUPLICATES): archives the other children with the parent's name, except those used by a service the kept child is not used by (other than Appointments and Activities) or with child locations of their own, which are reported. Runs as a dry run unless dryRun is false. Requires role MAINTAIN_LOCATIONS and write scope",
+        "operationId" : "alignChildrenToParentName",
+        "parameters" : [ {
+          "name" : "prisonId",
+          "in" : "path",
+          "description" : "Prison Id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prison Id",
+            "example" : "MDI",
+            "maxLength" : 5,
+            "minLength" : 3,
+            "pattern" : "^[A-Z]{2}I|ZZGHI$"
+          },
+          "example" : "MDI"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlignChildrenToParentNameRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Returns a report of what was done, or would be done on a dry run, for each parent",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AlignChildrenToParentNameReport"
                 }
               }
             }
@@ -4376,6 +4643,171 @@
           },
           "409" : {
             "description" : "A cell certificate upload is already in progress for this prison",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/locations/bulk/update-cell-certificate/{prisonId}/preview" : {
+      "post" : {
+        "tags" : [ "Bulk Location Operations" ],
+        "summary" : "Preview a cell certificate upload for a prison without changing anything",
+        "description" : "Stores the supplied cell capacities, cell marks and sanitation as a preview and queues it for background processing. The preview is processed exactly as an upload would be, but every change is undone, so it reports what the upload would do - per-cell results, cells not on the upload and certificate totals - without changing any location or creating a certificate. Continue it with POST /locations/bulk/update-cell-certificate/upload/{previewId}/import. Requires role MAINTAIN_LOCATIONS and write scope.",
+        "operationId" : "previewCellCertificate",
+        "parameters" : [ {
+          "name" : "prisonId",
+          "in" : "path",
+          "description" : "Prison ID",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prison ID",
+            "example" : "MDI"
+          },
+          "example" : "MDI"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateCapacityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Preview accepted and queued for processing",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CellCertificateUploadDto"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the MAINTAIN_LOCATIONS role with write scope.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Prison not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/locations/bulk/update-cell-certificate/upload/{previewId}/import" : {
+      "post" : {
+        "tags" : [ "Bulk Location Operations" ],
+        "summary" : "Continue a finished cell certificate preview as a real upload",
+        "description" : "Copies the preview's uploaded rows into a new upload and queues it for background processing. The upload works everything out again against the locations as they are when it runs, so its results can differ from the preview's if anything has changed since. Requires role MAINTAIN_LOCATIONS and write scope.",
+        "operationId" : "continueCellCertificatePreview",
+        "parameters" : [ {
+          "name" : "previewId",
+          "in" : "path",
+          "description" : "ID of the finished preview",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID of the finished preview",
+            "example" : "01912e1e-0000-7000-8000-000000000000"
+          },
+          "example" : "01912e1e-0000-7000-8000-000000000000"
+        } ],
+        "responses" : {
+          "202" : {
+            "description" : "Upload created from the preview and queued for processing",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CellCertificateUploadDto"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The preview has not finished",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the MAINTAIN_LOCATIONS role with write scope.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Preview not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "The preview has already been continued, an upload is already in progress for the prison, or an upload has finished for the prison since the preview was run",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -4930,6 +5362,48 @@
         }
       }
     },
+    "/queue-admin/search-dlq-messages/{dlqName}" : {
+      "get" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "searchDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "filter",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "maxMessages",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchDlqResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/queue-admin/get-dlq-messages/{dlqName}" : {
       "get" : {
         "tags" : [ "hmpps-queue-resource" ],
@@ -5261,6 +5735,49 @@
         }
       }
     },
+    "/prison-configuration" : {
+      "get" : {
+        "tags" : [ "Prison Configuration" ],
+        "summary" : "Get the configuration of every prison",
+        "description" : "Returns every prison that has a configuration, with its name, sorted by prison name. Requires role LOCATION_CONFIG_ADMIN",
+        "operationId" : "getAllPrisonConfigurations",
+        "responses" : {
+          "200" : {
+            "description" : "Returns configurations",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PrisonConfigurationDto"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/prison-configuration/{prisonId}" : {
       "get" : {
         "tags" : [ "Prison Configuration" ],
@@ -5316,11 +5833,54 @@
         }
       }
     },
+    "/prison-configuration/notification-mailboxes" : {
+      "get" : {
+        "tags" : [ "Prison Configuration" ],
+        "summary" : "Get all notification mailbox email addresses for all prisons",
+        "description" : "Returns only prison-specific mailboxes, not default mailboxes. Requires role LOCATION_CONFIG_ADMIN",
+        "operationId" : "getAllNotificationMailboxes",
+        "responses" : {
+          "200" : {
+            "description" : "Returns all notification mailboxes",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PrisonNotificationMailboxDto"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/locations" : {
       "get" : {
         "tags" : [ "Locations" ],
         "summary" : "Get locations, filtered and paged",
-        "description" : "Requires VIEW_LOCATIONS role, max of 200 records per request",
+        "description" : "Draft locations are included by default. Requires VIEW_LOCATIONS role, max of 200 records per request",
         "operationId" : "getLocations",
         "parameters" : [ {
           "name" : "page",
@@ -5353,6 +5913,14 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }, {
+          "name" : "includeDraft",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
           }
         } ],
         "responses" : {
@@ -5528,7 +6096,7 @@
             "type" : "string",
             "description" : "Cell mark / cell door number",
             "example" : "DR-01",
-            "maxLength" : 12,
+            "maxLength" : 30,
             "minLength" : 0
           },
           "example" : "DR-01"
@@ -6862,7 +7430,7 @@
     "/locations/non-residential/summary/{prisonId}" : {
       "get" : {
         "tags" : [ "Non-residential functions" ],
-        "summary" : "Get a paged list of non-residential locations for a prison (excluding RTU and property-only locations)",
+        "summary" : "Get a paged list of non-residential locations for a prison (excluding RTU and property storage)",
         "description" : "Requires role VIEW_LOCATIONS",
         "operationId" : "getPaginatedNonResidentialList",
         "parameters" : [ {
@@ -6919,12 +7487,12 @@
         }, {
           "name" : "includeProperty",
           "in" : "query",
-          "description" : "Include property-only locations",
+          "description" : "Include property storage",
           "required" : false,
           "schema" : {
             "type" : "boolean",
             "default" : false,
-            "description" : "Include locations that can only store property (sole usage of PROPERTY). Locations used for property alongside another service are always returned.",
+            "description" : "Include property storage: locations that can only store property (sole usage of PROPERTY), and boxes and shelves with no usage or service at all, which are property stores that have lost their PROPERTY usage. Locations used for property alongside another service are always returned.",
             "example" : false
           },
           "example" : false
@@ -7456,6 +8024,124 @@
           },
           "404" : {
             "description" : "Cell certificate upload not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/locations/bulk/update-cell-certificate/by-approval-request/{approvalRequestId}" : {
+      "get" : {
+        "tags" : [ "Bulk Location Operations" ],
+        "summary" : "Get the cell certificate upload behind an approval request, with its per-cell results",
+        "description" : "Returns the upload that raised the given certification approval request, plus each cell's result, so an approved initial cell certificate import can show what the ingestion did. Requires role MAINTAIN_LOCATIONS or LOCATION_CERTIFICATION.",
+        "operationId" : "getCellCertificateUploadByApprovalRequest",
+        "parameters" : [ {
+          "name" : "approvalRequestId",
+          "in" : "path",
+          "description" : "Approval request ID",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Approval request ID",
+            "example" : "01912e1e-0000-7000-8000-000000000000"
+          },
+          "example" : "01912e1e-0000-7000-8000-000000000000"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Returns the upload and its per-cell results",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CellCertificateUploadDto"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the MAINTAIN_LOCATIONS or LOCATION_CERTIFICATION role.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No cell certificate upload was raised by this approval request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/location-occupancy/reception/{prisonId}" : {
+      "get" : {
+        "tags" : [ "Location Occupancy" ],
+        "summary" : "Whether reception at a prison has space, and who is in reception.",
+        "description" : "Capacity, occupancy and space are for the RECP location only. The list of prisoners covers everyone\n      currently in the prison at RECP, COURT or TAP. CSWAP is not included. A prison without a RECP location\n      reports zero capacity and no space, as does an inactive RECP. Requires role VIEW_LOCATIONS",
+        "operationId" : "getReceptionOccupancy",
+        "parameters" : [ {
+          "name" : "prisonId",
+          "in" : "path",
+          "description" : "Prison Id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prison Id",
+            "example" : "MDI",
+            "maxLength" : 5,
+            "minLength" : 3,
+            "pattern" : "^[A-Z]{2}I|ZZGHI$"
+          },
+          "example" : "MDI"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Returns reception capacity, occupancy and the prisoners in reception",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReceptionOccupancy"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the VIEW_LOCATIONS role",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -8644,6 +9330,44 @@
         },
         "required" : [ "messagesFoundCount" ]
       },
+      "RetryDlqMessagesBody" : {
+        "type" : "object",
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messageIds" ]
+      },
+      "RetryDlqMessagesResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesRetriedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "retriedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notFoundMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messagesFoundCount", "messagesRetriedCount", "notFoundMessageIds", "retriedMessageIds" ]
+      },
       "PurgeQueueResult" : {
         "type" : "object",
         "properties" : {
@@ -8653,6 +9377,50 @@
           }
         },
         "required" : [ "messagesFoundCount" ]
+      },
+      "DeleteDlqMessagesBody" : {
+        "type" : "object",
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messageIds" ]
+      },
+      "DeleteDlqMessagesResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesDeletedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "deletedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notFoundMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "failedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "deletedMessageIds", "failedMessageIds", "messagesDeletedCount", "messagesFoundCount", "notFoundMessageIds" ]
       },
       "ErrorResponse" : {
         "type" : "object",
@@ -8697,6 +9465,11 @@
             "description" : "Prison ID",
             "example" : "MDI"
           },
+          "prisonName" : {
+            "type" : [ "string", "null" ],
+            "description" : "Prison name from the prison register, or the prison ID if it has none. Only returned when listing all prisons",
+            "example" : "Moorland (HMP & YOI)"
+          },
           "resiLocationServiceActive" : {
             "type" : "string",
             "description" : "Indicates that the residential service is active",
@@ -8705,7 +9478,8 @@
           },
           "nonResiServiceActive" : {
             "type" : "string",
-            "description" : "Indicates that the non-resi service is active",
+            "deprecated" : true,
+            "description" : "Always ACTIVE: non-residential locations are active in every prison",
             "enum" : [ "ACTIVE", "INACTIVE" ],
             "example" : "ACTIVE"
           },
@@ -8745,8 +9519,8 @@
         "description" : "Prison notification mailbox",
         "properties" : {
           "prisonId" : {
-            "type" : "string",
-            "description" : "Prison ID",
+            "type" : [ "string", "null" ],
+            "description" : "Prison ID, omitted for default notification mailboxes",
             "example" : "MDI"
           },
           "notificationGroup" : {
@@ -8761,9 +9535,15 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "source" : {
+            "type" : "string",
+            "description" : "Indicates whether the response came from a prison-specific or default mailbox",
+            "enum" : [ "PRISON", "DEFAULT" ],
+            "example" : "PRISON"
           }
         },
-        "required" : [ "emailAddresses", "notificationGroup", "prisonId" ]
+        "required" : [ "emailAddresses", "notificationGroup", "source" ]
       },
       "Capacity" : {
         "type" : "object",
@@ -9620,7 +10400,7 @@
             "type" : [ "string", "null" ],
             "description" : "Cell mark (door number) to apply to the converted cell",
             "example" : "A1",
-            "maxLength" : 12,
+            "maxLength" : 30,
             "minLength" : 1
           },
           "inCellSanitation" : {
@@ -9677,6 +10457,11 @@
         "type" : "object",
         "description" : "Capacity change request",
         "properties" : {
+          "reasonForChange" : {
+            "type" : [ "string", "null" ],
+            "description" : "The reason for the capacity change",
+            "example" : "The cell capacity has changed"
+          },
           "temporaryWorkingCapacityChange" : {
             "type" : "boolean",
             "default" : false,
@@ -9735,6 +10520,7 @@
             "type" : "string",
             "description" : "Cell mark of the location",
             "example" : "A1",
+            "maxLength" : 30,
             "minLength" : 1
           },
           "reasonForChange" : {
@@ -10083,6 +10869,7 @@
             "type" : [ "string", "null" ],
             "description" : "Cell mark of the location",
             "example" : "A1",
+            "maxLength" : 30,
             "minLength" : 1
           },
           "certifiedNormalAccommodation" : {
@@ -10323,9 +11110,9 @@
           },
           "cellMark" : {
             "type" : [ "string", "null" ],
-            "description" : "Working capacity of the location",
+            "description" : "Cell mark of the location",
             "example" : "A1-03",
-            "maxLength" : 12,
+            "maxLength" : 30,
             "minLength" : 0
           },
           "inCellSanitation" : {
@@ -10455,6 +11242,12 @@
             "type" : [ "string", "null" ],
             "description" : "Location key",
             "example" : "MDI-A-1-001"
+          },
+          "locationType" : {
+            "type" : [ "string", "null" ],
+            "description" : "Type of the location this request is for",
+            "enum" : [ "WING", "SPUR", "LANDING", "CELL", "ROOM", "HOLDING_AREA", "MOVEMENT_AREA", "RESIDENTIAL_UNIT", "EXTERNAL_GROUNDS", "HOLDING_CELL", "MEDICAL", "GROUP", "OFFICE", "ADMINISTRATION_AREA", "BOOTH", "BOX", "RETURN_TO_UNIT", "CLASSROOM", "TRAINING_AREA", "TRAINING_ROOM", "EXERCISE_AREA", "AREA", "SPORTS", "WORKSHOP", "INSIDE_PARTY", "OUTSIDE_PARTY", "FAITH_AREA", "ADJUDICATION_ROOM", "APPOINTMENTS", "VISITS", "VIDEO_LINK", "ASSOCIATION", "INTERNAL_GROUNDS", "INTERVIEW", "LOCATION", "POSITION", "SHELF", "STORE", "TABLE" ],
+            "example" : "CELL"
           },
           "status" : {
             "type" : "string",
@@ -11409,6 +12202,7 @@
             "type" : [ "string", "null" ],
             "description" : "Cell mark of the location",
             "example" : "A1",
+            "maxLength" : 30,
             "minLength" : 1
           },
           "accommodationType" : {
@@ -11561,6 +12355,284 @@
         },
         "required" : [ "code", "locationType", "prisonId" ]
       },
+      "TidyLocalNamesRequest" : {
+        "type" : "object",
+        "description" : "Request to remove spaces from the start and end of non-residential location names in a prison",
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean",
+            "description" : "When true (the default), nothing is changed and the report shows what would be done",
+            "example" : true
+          },
+          "locationIds" : {
+            "type" : [ "array", "null" ],
+            "description" : "Limit the run to these location IDs. When omitted, every location in the prison is considered",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "dryRun" ]
+      },
+      "LocalNameTidyResult" : {
+        "type" : "object",
+        "description" : "What was done, or would be done on a dry run, for one location",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "key" : {
+            "type" : [ "string", "null" ]
+          },
+          "oldName" : {
+            "type" : [ "string", "null" ]
+          },
+          "newName" : {
+            "type" : [ "string", "null" ]
+          },
+          "action" : {
+            "type" : "string",
+            "enum" : [ "TIDIED", "SKIPPED" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "id" ]
+      },
+      "TidyLocalNamesReport" : {
+        "type" : "object",
+        "description" : "Report of removing spaces from the start and end of location names in a prison",
+        "properties" : {
+          "prisonId" : {
+            "type" : "string"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "locations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LocalNameTidyResult"
+            }
+          },
+          "summary" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            },
+            "description" : "Number of locations for each action"
+          }
+        },
+        "required" : [ "dryRun", "locations", "prisonId", "summary" ]
+      },
+      "AlignChildrenToParentNameRequest" : {
+        "type" : "object",
+        "description" : "Request to give each parent non-residential location one child with the same name",
+        "properties" : {
+          "step" : {
+            "type" : "string",
+            "description" : "ALIGN (step 1) creates or prepares the child with the parent's name. ARCHIVE_DUPLICATES (step 2) archives the other children with that name where allowed",
+            "enum" : [ "ALIGN", "ARCHIVE_DUPLICATES" ],
+            "example" : "ALIGN"
+          },
+          "dryRun" : {
+            "type" : "boolean",
+            "description" : "When true (the default), nothing is changed and the report shows what would be done",
+            "example" : true
+          },
+          "parentLocationIds" : {
+            "type" : [ "array", "null" ],
+            "description" : "Limit the run to these parent location IDs. When omitted, every parent in the prison is considered",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "dryRun", "step" ]
+      },
+      "AlignChildrenToParentNameReport" : {
+        "type" : "object",
+        "description" : "Report of aligning child locations to their parent's name in a prison",
+        "properties" : {
+          "prisonId" : {
+            "type" : "string"
+          },
+          "step" : {
+            "type" : "string",
+            "enum" : [ "ALIGN", "ARCHIVE_DUPLICATES" ]
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "parents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ParentAlignmentResult"
+            }
+          },
+          "duplicatesThatCanBeArchived" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Number of duplicate children that step 2 can archive"
+          },
+          "duplicatesThatCannotBeArchived" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Number of duplicate children that step 2 cannot archive"
+          },
+          "summary" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            },
+            "description" : "Number of parents for each action"
+          }
+        },
+        "required" : [ "dryRun", "duplicatesThatCanBeArchived", "duplicatesThatCannotBeArchived", "parents", "prisonId", "step", "summary" ]
+      },
+      "ChildSummary" : {
+        "type" : "object",
+        "description" : "The existing child with the parent's name that is kept, with its services before this run",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "APPOINTMENT", "PROGRAMMES_AND_ACTIVITIES", "VIDEO_LINK", "HEARING_LOCATION", "LOCATION_OF_INCIDENT", "INTERNAL_MOVEMENTS", "OFFICIAL_VISITS", "USE_OF_FORCE", "VIDEO_ENABLED" ]
+            }
+          }
+        },
+        "required" : [ "id", "key", "name", "services" ]
+      },
+      "CreatedChild" : {
+        "type" : "object",
+        "description" : "The child location created with the parent's name. Id and key are empty on a dry run",
+        "properties" : {
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "key" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "APPOINTMENT", "PROGRAMMES_AND_ACTIVITIES", "VIDEO_LINK", "HEARING_LOCATION", "LOCATION_OF_INCIDENT", "INTERNAL_MOVEMENTS", "OFFICIAL_VISITS", "USE_OF_FORCE", "VIDEO_ENABLED" ]
+            }
+          }
+        },
+        "required" : [ "name", "services" ]
+      },
+      "DuplicateChild" : {
+        "type" : "object",
+        "description" : "Another child with the parent's name, which step 2 archives where allowed",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "APPOINTMENT", "PROGRAMMES_AND_ACTIVITIES", "VIDEO_LINK", "HEARING_LOCATION", "LOCATION_OF_INCIDENT", "INTERNAL_MOVEMENTS", "OFFICIAL_VISITS", "USE_OF_FORCE", "VIDEO_ENABLED" ]
+            }
+          },
+          "canBeArchived" : {
+            "type" : "boolean",
+            "description" : "False when it is used by a service other than Appointments or Activities that the kept child is not used by, or has child locations of its own"
+          },
+          "reasonCannotArchive" : {
+            "type" : [ "string", "null" ]
+          },
+          "archived" : {
+            "type" : "boolean",
+            "description" : "True when this run archived it"
+          }
+        },
+        "required" : [ "archived", "canBeArchived", "id", "key", "name", "services" ]
+      },
+      "ParentAlignmentResult" : {
+        "type" : "object",
+        "description" : "What was done, or would be done on a dry run, for one parent location",
+        "properties" : {
+          "parentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "parentKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "parentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "action" : {
+            "type" : "string",
+            "enum" : [ "CREATE_CHILD", "ADD_SERVICES_TO_CHILD", "ARCHIVE_DUPLICATES", "ARCHIVE_SOME_DUPLICATES", "CANNOT_ARCHIVE_DUPLICATES", "NO_ACTION", "SKIPPED" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdChild" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CreatedChild"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "keptChild" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ChildSummary"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "servicesAddedToChild" : {
+            "type" : "array",
+            "description" : "The parent's services added to the kept child",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "APPOINTMENT", "PROGRAMMES_AND_ACTIVITIES", "VIDEO_LINK", "HEARING_LOCATION", "LOCATION_OF_INCIDENT", "INTERNAL_MOVEMENTS", "OFFICIAL_VISITS", "USE_OF_FORCE", "VIDEO_ENABLED" ]
+            }
+          },
+          "duplicateChildren" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DuplicateChild"
+            }
+          }
+        },
+        "required" : [ "action", "duplicateChildren", "parentId", "servicesAddedToChild" ]
+      },
       "CreateWingAndStructureRequest" : {
         "type" : "object",
         "description" : "Request to create a wing",
@@ -11679,6 +12751,31 @@
         },
         "required" : [ "levelCode" ]
       },
+      "CellCertificateTotalsDto" : {
+        "type" : "object",
+        "description" : "Capacity totals across a whole cell certificate",
+        "properties" : {
+          "maxCapacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Total max capacity",
+            "example" : 240
+          },
+          "workingCapacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Total working capacity",
+            "example" : 230
+          },
+          "certifiedNormalAccommodation" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Total certified normal accommodation",
+            "example" : 220
+          }
+        },
+        "required" : [ "certifiedNormalAccommodation", "maxCapacity", "workingCapacity" ]
+      },
       "CellCertificateUploadDto" : {
         "type" : "object",
         "description" : "Cell certificate upload summary",
@@ -11699,6 +12796,38 @@
             "description" : "Current status of the upload",
             "enum" : [ "PENDING", "STARTED", "FINISHED" ],
             "example" : "PENDING"
+          },
+          "mode" : {
+            "type" : "string",
+            "description" : "PREVIEW works out what the import would do without changing anything; IMPORT changes the locations and creates a new cell certificate",
+            "enum" : [ "PREVIEW", "IMPORT" ],
+            "example" : "PREVIEW"
+          },
+          "previewUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "On an import, the preview it was continued from"
+          },
+          "continuedAsUploadId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "On a preview, the import it was continued as, once the user has continued it"
+          },
+          "currentCertificateTotals" : {
+            "description" : "On a finished preview, the totals of the prison's current cell certificate, if it has one",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CellCertificateTotalsDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "projectedCertificateTotals" : {
+            "description" : "On a finished preview, the totals the new cell certificate would have if the import went ahead",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CellCertificateTotalsDto"
+            }, {
+              "type" : "null"
+            } ]
           },
           "totalRecords" : {
             "type" : "integer",
@@ -11722,6 +12851,24 @@
             "type" : "integer",
             "format" : "int32",
             "description" : "Number of records that failed",
+            "example" : 0
+          },
+          "discrepancyRecords" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Number of cells whose certified capacity does not match the capacity the location kept, needing review",
+            "example" : 0
+          },
+          "notOnCertificateRecords" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Number of certifiable cells with no row in the upload, carried onto the new certificate at their current values",
+            "example" : 0
+          },
+          "carriedForwardRecords" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Of notOnCertificateRecords, the cells already on the current certificate, carried forward unchanged. The rest are added to the certificate.",
             "example" : 0
           },
           "requestedBy" : {
@@ -11749,6 +12896,11 @@
             "format" : "uuid",
             "description" : "ID of the cell certificate generated from this upload, set once complete"
           },
+          "certificationApprovalRequestId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "ID of the approval request this upload raised, set once complete"
+          },
           "reasonForChange" : {
             "type" : [ "string", "null" ],
             "description" : "Reason supplied for the change, where required"
@@ -11759,9 +12911,16 @@
             "items" : {
               "$ref" : "#/components/schemas/CellCertificateUploadLocationDto"
             }
+          },
+          "locationsNotOnCertificate" : {
+            "type" : [ "array", "null" ],
+            "description" : "Certifiable cells with no row in the upload, only populated when drilling into a single upload",
+            "items" : {
+              "$ref" : "#/components/schemas/CellCertificateUploadOmittedLocationDto"
+            }
           }
         },
-        "required" : [ "failedRecords", "id", "prisonId", "processedRecords", "requestedBy", "requestedDate", "skippedRecords", "status", "totalRecords" ]
+        "required" : [ "carriedForwardRecords", "discrepancyRecords", "failedRecords", "id", "mode", "notOnCertificateRecords", "prisonId", "processedRecords", "requestedBy", "requestedDate", "skippedRecords", "status", "totalRecords" ]
       },
       "CellCertificateUploadLocationDto" : {
         "type" : "object",
@@ -11820,10 +12979,22 @@
             "description" : "Max capacity before the change",
             "example" : 3
           },
+          "appliedMaxCapacity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Max capacity the location ended up with, which can differ from the certified value",
+            "example" : 1
+          },
           "previousWorkingCapacity" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
             "description" : "Working capacity before the change",
+            "example" : 2
+          },
+          "appliedWorkingCapacity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Working capacity the location ended up with, which can differ from the certified value",
             "example" : 2
           },
           "previousCertifiedNormalAccommodation" : {
@@ -11840,9 +13011,150 @@
           "previousInCellSanitation" : {
             "type" : [ "boolean", "null" ],
             "description" : "In-cell sanitation before the change"
+          },
+          "workingCapacityMismatch" : {
+            "type" : "boolean",
+            "description" : "The certificate holds the uploaded working capacity but the location kept its own, so the two do not match",
+            "example" : false
+          },
+          "maxCapacityMismatch" : {
+            "type" : "boolean",
+            "description" : "The certificate holds the uploaded max capacity but the location kept its own, so the two do not match",
+            "example" : false
+          },
+          "certifiedNormalAccommodationMismatch" : {
+            "type" : "boolean",
+            "description" : "The certificate holds the uploaded certified normal accommodation but the location kept its own, so the two do not match",
+            "example" : false
+          },
+          "currentCertifiedMaxCapacity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Max capacity the prison's current certificate records for this cell; absent when the cell is not on it",
+            "example" : 2
+          },
+          "currentCertifiedWorkingCapacity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Working capacity the prison's current certificate records for this cell; absent when the cell is not on it",
+            "example" : 2
+          },
+          "currentCertifiedNormalAccommodation" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "CNA the prison's current certificate records for this cell; absent when the cell is not on it",
+            "example" : 2
+          },
+          "suggestedLocationKey" : {
+            "type" : [ "string", "null" ],
+            "description" : "For a row whose location was not found: the cell it most likely meant, when the name differs from exactly one cell not in the upload only by dropped leading zeros. A suggestion only.",
+            "example" : "MDI-A-1-005"
+          },
+          "convertedCellType" : {
+            "type" : [ "string", "null" ],
+            "description" : "Set when the cell is converted to another use; it holds no capacity, so the import changes none and the certificate records 0",
+            "example" : "Office"
+          },
+          "inactive" : {
+            "type" : "boolean",
+            "description" : "The cell was inactive (temporarily deactivated, itself or through a location above it) when the import ran",
+            "example" : false
+          },
+          "deactivatedReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Why the cell was inactive when the import ran, taken from the cell or the location above it that was deactivated",
+            "enum" : [ "DAMAGED", "DAMP", "MAINTENANCE", "MOTHBALLED", "PEST", "REFURBISHMENT", "SECURITY_SEALED", "STAFF_SHORTAGE", "NEW_BUILD", "CONVERT_CELL_TO_ROOM", "OTHER" ],
+            "example" : "REFURBISHMENT"
+          },
+          "deactivationReasonDescription" : {
+            "type" : [ "string", "null" ],
+            "description" : "Free text expanding on the deactivation reason, and the only detail when the reason is OTHER",
+            "example" : "Window repairs"
+          },
+          "specialistCellTypes" : {
+            "type" : [ "array", "null" ],
+            "description" : "The cell's specialist cell types when the import ran",
+            "example" : [ "DRY" ],
+            "items" : {
+              "type" : "string",
+              "description" : "Specialist Cell Types",
+              "enum" : [ "ACCESSIBLE_CELL", "BIOHAZARD_DIRTY_PROTEST", "CSU", "CAT_A", "CONSTANT_SUPERVISION", "DRY", "ESCAPE_LIST", "ISOLATION_DISEASES", "LISTENER_CRISIS", "LOCATE_FLAT_CELL", "MEDICAL", "MOTHER_AND_BABY", "SAFE_CELL", "UNFURNISHED" ]
+            }
           }
         },
-        "required" : [ "locationKey", "maxCapacity", "status", "workingCapacity" ]
+        "required" : [ "certifiedNormalAccommodationMismatch", "inactive", "locationKey", "maxCapacity", "maxCapacityMismatch", "status", "workingCapacity", "workingCapacityMismatch" ]
+      },
+      "CellCertificateUploadOmittedLocationDto" : {
+        "type" : "object",
+        "description" : "A certifiable cell that had no row in the upload, carried onto the new certificate at its current values",
+        "properties" : {
+          "locationId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "ID of the cell, so the report can link to it",
+            "example" : "01912e1e-0000-7000-8000-000000000000"
+          },
+          "locationKey" : {
+            "type" : "string",
+            "description" : "Cell location key",
+            "example" : "MDI-A-1-001"
+          },
+          "maxCapacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Max capacity the cell was carried onto the new certificate at",
+            "example" : 2
+          },
+          "workingCapacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Working capacity the cell was carried onto the new certificate at",
+            "example" : 2
+          },
+          "certifiedNormalAccommodation" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Certified normal accommodation the cell was carried onto the new certificate at",
+            "example" : 2
+          },
+          "onCurrentCertificate" : {
+            "type" : "boolean",
+            "description" : "True when the cell is on the current certificate and is carried forward unchanged; false when it is added to the certificate",
+            "example" : true
+          },
+          "uploadedAsKey" : {
+            "type" : [ "string", "null" ],
+            "description" : "The name a failed row most likely used for this cell, when it differs only by dropped leading zeros",
+            "example" : "MDI-A-1-5"
+          },
+          "inactive" : {
+            "type" : "boolean",
+            "description" : "The cell was inactive (temporarily deactivated, itself or through a location above it) when the import ran",
+            "example" : false
+          },
+          "deactivatedReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Why the cell was inactive when the import ran, taken from the cell or the location above it that was deactivated",
+            "enum" : [ "DAMAGED", "DAMP", "MAINTENANCE", "MOTHBALLED", "PEST", "REFURBISHMENT", "SECURITY_SEALED", "STAFF_SHORTAGE", "NEW_BUILD", "CONVERT_CELL_TO_ROOM", "OTHER" ],
+            "example" : "REFURBISHMENT"
+          },
+          "deactivationReasonDescription" : {
+            "type" : [ "string", "null" ],
+            "description" : "Free text expanding on the deactivation reason, and the only detail when the reason is OTHER",
+            "example" : "Window repairs"
+          },
+          "specialistCellTypes" : {
+            "type" : [ "array", "null" ],
+            "description" : "The cell's specialist cell types when the import ran",
+            "example" : [ "DRY" ],
+            "items" : {
+              "type" : "string",
+              "description" : "Specialist Cell Types",
+              "enum" : [ "ACCESSIBLE_CELL", "BIOHAZARD_DIRTY_PROTEST", "CSU", "CAT_A", "CONSTANT_SUPERVISION", "DRY", "ESCAPE_LIST", "ISOLATION_DISEASES", "LISTENER_CRISIS", "LOCATE_FLAT_CELL", "MEDICAL", "MOTHER_AND_BABY", "SAFE_CELL", "UNFURNISHED" ]
+            }
+          }
+        },
+        "required" : [ "certifiedNormalAccommodation", "inactive", "locationId", "locationKey", "maxCapacity", "onCurrentCertificate", "workingCapacity" ]
       },
       "PatchResidentialLocationRequest" : {
         "type" : "object",
@@ -11910,6 +13222,7 @@
             "type" : [ "string", "null" ],
             "description" : "Cell mark of the location, this can only be used in Draft or a prison that does not require approval to change the certificate",
             "example" : "A1",
+            "maxLength" : 30,
             "minLength" : 1
           },
           "inCellSanitation" : {
@@ -11983,9 +13296,33 @@
           },
           "messageId" : {
             "type" : "string"
+          },
+          "approximateReceiveCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
         "required" : [ "body", "messageId" ]
+      },
+      "SearchDlqResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesReturnedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DlqMessage"
+            }
+          }
+        },
+        "required" : [ "messages", "messagesFoundCount", "messagesReturnedCount" ]
       },
       "GetDlqResult" : {
         "type" : "object",
@@ -12389,19 +13726,19 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
-          },
-          "pageSize" : {
-            "type" : "integer",
-            "format" : "int32"
+          "paged" : {
+            "type" : "boolean"
           },
           "pageNumber" : {
             "type" : "integer",
             "format" : "int32"
           },
-          "paged" : {
-            "type" : "boolean"
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortObject"
           },
           "unpaged" : {
             "type" : "boolean"
@@ -12750,6 +14087,68 @@
             "type" : "boolean"
           }
         }
+      },
+      "ReceptionOccupancy" : {
+        "type" : "object",
+        "description" : "Reception capacity and occupancy, with the prisoners currently in reception",
+        "properties" : {
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "example" : "de91dfa7-821f-4552-a427-bf2f32eafeb0",
+            "title" : "RECP location identifier. Absent when the prison has no RECP location."
+          },
+          "prisonId" : {
+            "type" : "string",
+            "description" : "Prison ID",
+            "example" : "MDI"
+          },
+          "pathHierarchy" : {
+            "type" : "string",
+            "description" : "Path hierarchy of the reception location",
+            "example" : "RECP"
+          },
+          "maxCapacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 40,
+            "title" : "Max capacity of RECP."
+          },
+          "workingCapacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 0,
+            "title" : "Working capacity of RECP. Zero means max capacity applies."
+          },
+          "active" : {
+            "type" : "boolean",
+            "example" : true,
+            "title" : "Whether RECP and all its parents are active. An inactive reception never has space."
+          },
+          "noOfOccupants" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 12,
+            "title" : "Number of prisoners currently in RECP."
+          },
+          "prisoners" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Prisoner"
+            },
+            "title" : "Prisoners currently in reception: those at RECP, COURT or TAP and in the prison"
+          },
+          "key" : {
+            "type" : "string",
+            "description" : "Business Key for the reception location",
+            "example" : "MDI-RECP"
+          },
+          "hasSpace" : {
+            "type" : "boolean",
+            "description" : "True when RECP is active and has fewer occupants than its capacity (working capacity, or max capacity when working capacity is zero)"
+          }
+        },
+        "required" : [ "active", "hasSpace", "key", "maxCapacity", "noOfOccupants", "pathHierarchy", "prisonId", "prisoners", "workingCapacity" ]
       },
       "CellType" : {
         "type" : "object",

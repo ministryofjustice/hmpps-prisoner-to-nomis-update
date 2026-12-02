@@ -18,6 +18,8 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.model.Capaci
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.model.ChangeHistory
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.model.LegacyLocation
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.model.NonResidentialUsageDto
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.model.PageLegacyLocation
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.model.PageableObject
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.LocationMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.AmendmentResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.LocationIdResponse
@@ -202,11 +204,11 @@ class LocationsReconciliationServiceTest {
     whenever(locationsApiService.getLocation(DPS_LOCATION_ID, false)).thenReturn(dpsResponse(DPS_LOCATION_ID))
 
     // Total of 2 => no missing dps records
-    whenever(locationsApiService.getLocations(0, 1)).thenReturn(
-      PageImpl(
-        listOf(dpsResponse(DPS_LOCATION_ID), dpsResponse(DPS_LOCATION_ID)),
-        Pageable.ofSize(10),
-        2,
+    whenever(locationsApiService.getLocations(0, 1, includeDraft = false)).thenReturn(
+      PageLegacyLocation(
+        content = listOf(dpsResponse(DPS_LOCATION_ID), dpsResponse(DPS_LOCATION_ID)),
+        pageable = PageableObject(pageSize = 10),
+        totalElements = 2,
       ),
     )
 
