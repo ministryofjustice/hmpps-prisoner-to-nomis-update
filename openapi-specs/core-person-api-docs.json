@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-12-01.6583.b38ddf7"
+    "version" : "2026-12-01.6619.1825bb6"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -3645,6 +3645,59 @@
           }
         }
       },
+      "DpsPrisonIdentifier" : {
+        "type" : "object",
+        "properties" : {
+          "cprIdentifierId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The cpr identifier id",
+            "example" : "4f2c1d8a-9e3c-4a1f-8b2d-112233445566"
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "The identifier type",
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "PASS", "NATIONAL_INSURANCE_NUMBER", "UNKNOWN" ],
+            "example" : "PNC"
+          },
+          "value" : {
+            "type" : [ "string", "null" ],
+            "description" : "The identifier value",
+            "example" : "2000/1234567A"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ],
+            "description" : "The identifier comment",
+            "example" : "Some comment"
+          },
+          "verified" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "Verified"
+          },
+          "createDateTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The identifier create date and time",
+            "example" : "2000-01-01T12:00:00"
+          },
+          "createUserId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The identifier create user id",
+            "example" : "12345"
+          },
+          "modifyDateTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The identifier modify date and time",
+            "example" : "2000-01-01T12:00:00"
+          },
+          "modifyUserId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The identifier modify user id",
+            "example" : "12345"
+          }
+        },
+        "required" : [ "type" ]
+      },
       "PrisonAliasResponse" : {
         "type" : "object",
         "description" : "A prisoner alias",
@@ -3659,10 +3712,11 @@
             "description" : "The alias id",
             "example" : "4f2b1d8a-9f3c-4a1f-8b2d-112233445566"
           },
-          "isPrimary" : {
-            "type" : "boolean",
-            "description" : "Boolean flag to indicate if the alias is the primary name",
-            "example" : true
+          "nameType" : {
+            "type" : "string",
+            "description" : "Type of name, will be either the primary or an alias",
+            "enum" : [ "ALIAS", "PRIMARY" ],
+            "example" : "PRIMARY"
           },
           "firstName" : {
             "type" : "string",
@@ -3685,9 +3739,9 @@
             "description" : "Date of birth",
             "example" : "1980-02-28"
           },
-          "nameType" : {
+          "aliasNameType" : {
             "type" : [ "string", "null" ],
-            "description" : "Name type",
+            "description" : "Alias name type",
             "enum" : [ "CN", "ALIAS", "MAID", "NICK" ],
             "example" : "CN"
           },
@@ -3714,9 +3768,54 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "birthPlace" : {
+            "type" : [ "string", "null" ],
+            "description" : "Birth place",
+            "example" : "London"
+          },
+          "birthCountry" : {
+            "type" : [ "string", "null" ],
+            "description" : "Birth country",
+            "enum" : [ "ABW", "AFG", "AGO", "AIA", "AKR", "ALA", "ALB", "AND", "ANT", "ARE", "ARG", "ARM", "ASM", "ATA", "ATF", "ATG", "AUS", "AUT", "AZE", "BDI", "BEL", "BEN", "BES", "BFA", "BGD", "BGR", "BHR", "BHS", "BIH", "BLM", "BLR", "BLZ", "BMU", "BOL", "BRA", "BRB", "BRN", "BTN", "BVT", "BWA", "CAF", "CAN", "CCK", "CHE", "CHL", "CHN", "CI", "CIV", "CMR", "COD", "COG", "COK", "COL", "COM", "CPV", "CRI", "CUB", "CUW", "CXR", "CYM", "CYP", "CZE", "DEU", "DJI", "DKL", "DMA", "DNK", "DOM", "DZA", "ECU", "EGY", "ENG", "ERI", "ESH", "ESP", "EST", "ETH", "FIN", "FJI", "FLK", "FRA", "FRO", "FSM", "FXX", "GAB", "GBR", "GEO", "GGY", "GHA", "GIB", "GIN", "GLP", "GMB", "GNB", "GNQ", "GRC", "GRD", "GRL", "GTM", "GUF", "GUM", "GUY", "HKG", "HMD", "HND", "HRV", "HTI", "HUN", "IDN", "IMN", "IND", "IOT", "IRL", "IRN", "IRQ", "ISL", "ISR", "ITA", "JAM", "JEY", "JOR", "JPN", "KAZ", "KEN", "KGZ", "KHM", "KIR", "KNA", "KOR", "KOS", "KWT", "LAO", "LBN", "LBR", "LBY", "LCA", "LIE", "LKA", "LSO", "LTU", "LUX", "LVA", "MAC", "MAF", "MAR", "MCO", "MDA", "MDG", "MDV", "MEX", "MHL", "MKD", "MLI", "MLT", "MMR", "MNE", "MNG", "MNP", "MOZ", "MRT", "MSR", "MTQ", "MUS", "MWI", "MYS", "MYT", "NAM", "NCL", "NER", "NFK", "NGA", "NI", "NIC", "NIU", "NLD", "NOR", "NPL", "NRU", "NZL", "OMN", "PAK", "PAN", "PCN", "PER", "PHL", "PLW", "PNG", "POL", "PRI", "PRK", "PRT", "PRY", "PSE", "PYF", "QAT", "REU", "ROU", "RUS", "RWA", "SAU", "SCG", "SCOT", "SDN", "SEN", "SGP", "SGS", "SHN", "SJM", "SLB", "SLE", "SLV", "SMR", "SOM", "SPM", "SRB", "SSD", "STP", "SU", "SUR", "SVK", "SVN", "SWE", "SWZ", "SXM", "SYC", "SYR", "TCA", "TCD", "TGO", "THA", "TJK", "TKL", "TKM", "TLS", "TON", "TTO", "TUN", "TUR", "TUV", "TWN", "TZA", "UGA", "UKR", "UMI", "URY", "USA", "UZB", "VAT", "VCT", "VEN", "VGB", "VIR", "VNM", "VUT", "WALES", "WLF", "WSM", "XRK", "XX", "XZ", "YEM", "YU", "ZAF", "ZMB", "ZWE" ],
+            "example" : "GBR"
+          },
+          "suffix" : {
+            "type" : [ "string", "null" ],
+            "description" : "Suffix",
+            "enum" : [ "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "Junior", "Senior" ]
+          },
+          "identifiers" : {
+            "type" : "array",
+            "description" : "List of identifiers associated with this alias",
+            "items" : {
+              "$ref" : "#/components/schemas/DpsPrisonIdentifier"
+            }
+          },
+          "createDateTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The alias create date and time",
+            "example" : "2000-01-01T12:00:00"
+          },
+          "createUserId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The alias create user id",
+            "example" : "jdoe"
+          },
+          "modifyDateTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The alias modify date and time",
+            "example" : "2000-01-01T12:00:00"
+          },
+          "modifyUserId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The alias modify user id",
+            "example" : "jdoe"
           }
         },
-        "required" : [ "cprAliasId", "dateOfBirth", "firstName", "isPrimary", "lastName", "prisonNumber" ]
+        "required" : [ "cprAliasId", "dateOfBirth", "firstName", "identifiers", "lastName", "nameType", "prisonNumber" ]
       },
       "PrisonIdentifierUpdateRequest" : {
         "type" : "object",
@@ -5268,59 +5367,6 @@
           }
         },
         "required" : [ "identifiers", "isPrimary" ]
-      },
-      "DpsPrisonIdentifier" : {
-        "type" : "object",
-        "properties" : {
-          "cprIdentifierId" : {
-            "type" : [ "string", "null" ],
-            "description" : "The cpr identifier id",
-            "example" : "4f2c1d8a-9e3c-4a1f-8b2d-112233445566"
-          },
-          "type" : {
-            "type" : "string",
-            "description" : "The identifier type",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DRIVER_LICENSE_NUMBER", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PST", "PNC", "PORT_REF", "AI02", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "DRL", "NOMS", "DL", "PASS", "NATIONAL_INSURANCE_NUMBER", "UNKNOWN" ],
-            "example" : "PNC"
-          },
-          "value" : {
-            "type" : [ "string", "null" ],
-            "description" : "The identifier value",
-            "example" : "2000/1234567A"
-          },
-          "comment" : {
-            "type" : [ "string", "null" ],
-            "description" : "The identifier comment",
-            "example" : "Some comment"
-          },
-          "verified" : {
-            "type" : [ "boolean", "null" ],
-            "description" : "Verified"
-          },
-          "createDateTime" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time",
-            "description" : "The identifier create date and time",
-            "example" : "2000-01-01T12:00:00"
-          },
-          "createUserId" : {
-            "type" : [ "string", "null" ],
-            "description" : "The identifier create user id",
-            "example" : "12345"
-          },
-          "modifyDateTime" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time",
-            "description" : "The identifier modify date and time",
-            "example" : "2000-01-01T12:00:00"
-          },
-          "modifyUserId" : {
-            "type" : [ "string", "null" ],
-            "description" : "The identifier modify user id",
-            "example" : "12345"
-          }
-        },
-        "required" : [ "type" ]
       },
       "DpsPrisonRecord" : {
         "type" : "object",
