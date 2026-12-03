@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-02.2447.76d5799"
+    "version" : "2026-12-03.2451.10b2387"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -31517,6 +31517,10 @@
           },
           "forcePreventClone" : {
             "type" : [ "boolean", "null" ]
+          },
+          "nextEventRequestFlag" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "Sets the next event request flag. If not supplied, defaults to false on create and is left unchanged on update"
           }
         },
         "required" : [ "courtEventChargesWithOutcomes", "courtEventType", "courtId", "eventDateTime" ]
@@ -37234,6 +37238,10 @@
           },
           "comment" : {
             "type" : [ "string", "null" ]
+          },
+          "nextEventRequestFlag" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "Sets the next event request flag. If not supplied, defaults to false on create and is left unchanged on update"
           }
         },
         "required" : [ "courtEventCharges", "courtEventType", "courtId", "eventDateTime" ]
@@ -47351,6 +47359,10 @@
           "audit" : {
             "$ref" : "#/components/schemas/NomisAudit",
             "description" : "Audit data"
+          },
+          "userActiveCaseloadId" : {
+            "type" : [ "string", "null" ],
+            "description" : "Audit user's active caseload ID (modified user else create user)"
           }
         },
         "required" : [ "audit", "bookingId", "statusCode", "verified" ]

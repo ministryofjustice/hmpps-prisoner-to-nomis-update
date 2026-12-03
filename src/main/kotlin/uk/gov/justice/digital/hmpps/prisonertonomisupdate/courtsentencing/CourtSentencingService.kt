@@ -1817,6 +1817,7 @@ fun LegacyCourtAppearance.toNomisCourtAppearance(
   futureAppearance = isOnFutureCourtAppearance,
   forceClone = forceClone,
   forcePreventClone = forcePreventClone,
+  nextEventRequestFlag = this.dateToBeFixed,
 )
 
 fun LegacyCharge.toNomisCourtCharge(isOnFutureCourtAppearance: Boolean, isBreach: Boolean): OffenderChargeRequest = OffenderChargeRequest(

@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-02.3080.ca25322"
+    "version" : "2026-12-03.3085.0d5c5af"
   },
   "servers" : [ {
     "url" : "https://remand-and-sentencing-api.hmpps.service.justice.gov.uk",
@@ -8585,7 +8585,7 @@
             "type" : [ "boolean", "null" ]
           }
         },
-        "required" : [ "eventType", "isBreach", "prisonerId" ]
+        "required" : [ "eventType", "prisonerId" ]
       },
       "LegacyLinkCase" : {
         "type" : "object",
@@ -8687,7 +8687,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:51.279853934"
+            "example" : "09:11:20.110412808"
           },
           "outcomeDispositionCode" : {
             "type" : [ "string", "null" ]
@@ -9159,7 +9159,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:51.279853934"
+            "example" : "09:11:20.110412808"
           },
           "courtCode" : {
             "type" : "string"
@@ -12334,7 +12334,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:51.279853934"
+            "example" : "09:11:20.110412808"
           },
           "courtCode" : {
             "type" : "string"
@@ -13228,7 +13228,7 @@
           },
           "appearanceTime" : {
             "type" : "string",
-            "example" : "06:44:51.279853934"
+            "example" : "09:11:20.110412808"
           },
           "nomisOutcomeCode" : {
             "type" : [ "string", "null" ]
@@ -13307,7 +13307,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:51.279853934"
+            "example" : "09:11:20.110412808"
           },
           "courtId" : {
             "type" : "string"
@@ -13462,7 +13462,7 @@
           },
           "appearanceTime" : {
             "type" : "string",
-            "example" : "06:44:51.279853934"
+            "example" : "09:11:20.110412808"
           },
           "charges" : {
             "type" : "array",
@@ -13486,9 +13486,12 @@
           },
           "comments" : {
             "type" : [ "string", "null" ]
+          },
+          "dateToBeFixed" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "appearanceDate", "appearanceTime", "charges", "courtCaseUuid", "courtCode", "lifetimeUuid", "nomisAppearanceTypeCode", "prisonerId" ]
+        "required" : [ "appearanceDate", "appearanceTime", "charges", "courtCaseUuid", "courtCode", "dateToBeFixed", "lifetimeUuid", "nomisAppearanceTypeCode", "prisonerId" ]
       },
       "LegacyNextCourtAppearance" : {
         "type" : "object",
@@ -13499,7 +13502,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:51.279853934"
+            "example" : "09:11:20.110412808"
           },
           "courtId" : {
             "type" : "string"
@@ -14153,7 +14156,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:51.279853934"
+            "example" : "09:11:20.110412808"
           },
           "courtCode" : {
             "type" : [ "string", "null" ]
@@ -14325,11 +14328,11 @@
             "type" : "integer",
             "format" : "int32"
           },
-          "sort" : {
-            "$ref" : "#/components/schemas/SortObject"
-          },
           "first" : {
             "type" : "boolean"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortObject"
           },
           "numberOfElements" : {
             "type" : "integer",
