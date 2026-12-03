@@ -6,7 +6,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-19.117.780a15e"
+    "version" : "2026-12-02.133.98dfd4e"
   },
   "servers" : [ {
     "url" : "https://change-someones-cell-api-dev.hmpps.service.justice.gov.uk",
@@ -107,7 +107,7 @@
         "tags" : [ "NOMIS migration and sync" ],
         "summary" : "Synchronise a prisoner's bed assignment history from NOMIS",
         "description" : "Receives every bed assignment NOMIS now holds for the prisoner and makes DPS match it: new rows are created, known rows updated in place, and rows NOMIS no longer holds against the prisoner deleted. Send the whole history, not only what changed. Returns what changed so the NOMIS mappings can follow. Requires role ROLE_CELL_MOVEMENTS__SYNC__RW",
-        "operationId" : "sync",
+        "operationId" : "syncAll",
         "parameters" : [ {
           "name" : "prisonerNumber",
           "in" : "path",
@@ -149,6 +149,171 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing a required role.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nomis-sync/bed-assignments/sync/{prisonerNumber}/assignment/{id}" : {
+      "put" : {
+        "tags" : [ "NOMIS migration and sync" ],
+        "summary" : "Synchronise a single bed assignment from NOMIS",
+        "description" : "Updates the assignment identified by its UUID, Requires role ROLE_CELL_MOVEMENTS__SYNC__RW",
+        "operationId" : "update",
+        "parameters" : [ {
+          "name" : "prisonerNumber",
+          "in" : "path",
+          "description" : "The prisoner number",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Z][0-9]{4}[A-Z]{2}$"
+          },
+          "example" : "A1234AA"
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "description" : "The bed-assignment id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "example" : "0199e3c0-0000-7000-8000-000000000001"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NomisBedAssignment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Bed assignment synchronised"
+          },
+          "400" : {
+            "description" : "Invalid prisoner number or assignment",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Bed assignment not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing a required role.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nomis-sync/bed-assignments/sync/{prisonerNumber}/assignment" : {
+      "post" : {
+        "tags" : [ "NOMIS migration and sync" ],
+        "summary" : "Synchronise a single bed assignment created in NOMIS",
+        "description" : "Creates the assignment and returns its DPS id. Requires role ROLE_CELL_MOVEMENTS__SYNC__RW",
+        "operationId" : "create",
+        "parameters" : [ {
+          "name" : "prisonerNumber",
+          "in" : "path",
+          "description" : "The prisoner number",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Z][0-9]{4}[A-Z]{2}$"
+          },
+          "example" : "A1234AA"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NomisBedAssignment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Bed assignment created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BedAssignmentNomisMapping"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid prisoner number or assignment",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict: duplicate bed assignment; this booking and sequence already exists",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DuplicateBedAssignmentErrorResponse"
                 }
               }
             }
@@ -896,6 +1061,29 @@
           }
         },
         "required" : [ "created", "deleted", "updated" ]
+      },
+      "DuplicateBedAssignmentErrorResponse" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "errorCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "userMessage" : {
+            "type" : [ "string", "null" ]
+          },
+          "developerMessage" : {
+            "type" : [ "string", "null" ]
+          },
+          "moreInfo" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          }
+        },
+        "required" : [ "moreInfo", "status" ]
       },
       "CellMovement" : {
         "type" : "object",
