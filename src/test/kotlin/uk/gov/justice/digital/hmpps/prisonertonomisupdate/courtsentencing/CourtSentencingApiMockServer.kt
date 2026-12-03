@@ -227,6 +227,7 @@ class CourtSentencingApiMockServer : WireMockServer(WIREMOCK_PORT) {
     offenderNo: String = "A6160DZ",
     appearanceType: String = APPEARANCE_TYPE_CRT,
     nextCourtAppearance: LegacyNextCourtAppearance? = null,
+    dateToBeFixed: Boolean = false,
   ) {
     val courtAppearance = LegacyCourtAppearance(
       lifetimeUuid = UUID.fromString(courtAppearanceId),
@@ -236,6 +237,7 @@ class CourtSentencingApiMockServer : WireMockServer(WIREMOCK_PORT) {
       appearanceDate = LocalDate.parse("2024-09-23"),
       appearanceTime = "10:00",
       nextCourtAppearance = nextCourtAppearance,
+      dateToBeFixed = dateToBeFixed,
       comments = "a comment",
       charges = listOf(
         LegacyCharge(
@@ -294,6 +296,7 @@ class CourtSentencingApiMockServer : WireMockServer(WIREMOCK_PORT) {
     courtAppearanceId: String,
     courtCharge1Id: String,
     offenderNo: String = "A6160DZ",
+    dateToBeFixed: Boolean = false,
   ) {
     val courtAppearance = LegacyCourtAppearance(
       lifetimeUuid = UUID.fromString(courtAppearanceId),
@@ -302,6 +305,7 @@ class CourtSentencingApiMockServer : WireMockServer(WIREMOCK_PORT) {
       courtCode = "DDOC",
       appearanceDate = LocalDate.parse("2024-09-23"),
       appearanceTime = "10:00:00",
+      dateToBeFixed = dateToBeFixed,
       charges = listOf(
         LegacyCharge(
           lifetimeUuid = UUID.fromString(courtCharge1Id),

@@ -1795,6 +1795,7 @@ class CourtSentencingResourceIntTest : SqsIntegrationTestBase() {
           offenderNo = OFFENDER_NO,
           courtCaseId = DPS_COURT_CASE_ID,
           courtCharge1Id = DPS_COURT_CHARGE_ID,
+          dateToBeFixed = true,
         )
         courtSentencingNomisApi.stubCourtAppearanceUpdate(
           offenderNo = OFFENDER_NO,
@@ -1847,7 +1848,10 @@ class CourtSentencingResourceIntTest : SqsIntegrationTestBase() {
 
       @Test
       fun `will call nomis api to update the appearance`() {
-        nomisApi.verify(putRequestedFor(urlEqualTo("/prisoners/$OFFENDER_NO/sentencing/court-cases/$NOMIS_COURT_CASE_ID/court-appearances/$NOMIS_COURT_APPEARANCE_ID")))
+        nomisApi.verify(
+          putRequestedFor(urlEqualTo("/prisoners/$OFFENDER_NO/sentencing/court-cases/$NOMIS_COURT_CASE_ID/court-appearances/$NOMIS_COURT_APPEARANCE_ID"))
+            .withRequestBody(matchingJsonPath("nextEventRequestFlag", equalTo("true"))),
+        )
       }
     }
   }
@@ -1958,7 +1962,8 @@ class CourtSentencingResourceIntTest : SqsIntegrationTestBase() {
         nomisApi.verify(
           postRequestedFor(urlEqualTo("/prisoners/$OFFENDER_NO/sentencing/court-cases/$NOMIS_COURT_CASE_ID/court-appearances"))
             .withRequestBody(matchingJsonPath("forcePreventClone", equalTo("true")))
-            .withRequestBody(matchingJsonPath("futureAppearance", equalTo("false"))),
+            .withRequestBody(matchingJsonPath("futureAppearance", equalTo("false")))
+            .withRequestBody(matchingJsonPath("nextEventRequestFlag", equalTo("false"))),
         )
       }
     }
