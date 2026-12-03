@@ -27,7 +27,7 @@ class BedAssignmentDpsApiService(
     .withRetryContext(Context.of("api", "BedAssignmentDpsApiService"))
 
   suspend fun syncBedAssignments(prisonerNumber: String, bedAssignments: List<NomisBedAssignment>): BedAssignmentSyncResponse = syncApi
-    .sync(prisonerNumber, bedAssignments)
+    .syncAll(prisonerNumber, bedAssignments)
     .awaitBodyWithRetry(retrySpec)
 
   suspend fun migrateBedAssignments(prisonerNumber: String, bedAssignments: List<NomisBedAssignment>): List<BedAssignmentNomisMapping> = syncApi
