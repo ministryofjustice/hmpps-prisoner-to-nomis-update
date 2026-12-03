@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-16.1007.42e398e"
+    "version" : "2026-12-02.1026.38731cd"
   },
   "servers" : [ {
     "url" : "https://nomis-sync-prisoner-mapping.hmpps.service.justice.gov.uk",
@@ -577,6 +577,60 @@
           },
           "403" : {
             "description" : "Access forbidden for this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mapping/release-schedule" : {
+      "put" : {
+        "tags" : [ "release-details-mapping-resource" ],
+        "summary" : "Creates a release details mapping, or replaces the existing mapping for the booking",
+        "description" : "Creates or updates the release details mapping for a booking. If the booking is already mapped then the DPS ID and mapping type are replaced. If the DPS ID is already mapped to a different booking the request is rejected. Requires ROLE_NOMIS_MAPPING_API__SYNCHRONISATION__RW",
+        "operationId" : "upsertReleaseDetailsMapping",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReleaseDetailsMappingDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Release details mapping upserted or exists",
+            "content" : { }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Access forbidden for this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "The DPS ID is already mapped to a different booking.",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -6005,13 +6059,13 @@
       "post" : {
         "tags" : [ "core-person-merge-mapping-resource" ],
         "summary" : "Replaces mappings for a merge",
-        "description" : "Replaces mappings for a merge with the provided mappings on the to person. The mappings of the from person will be deleted \n      Requires ROLE_NOMIS_MAPPING_API__SYNCHRONISATION__RW",
+        "description" : "Replaces address, contact, address usage, alias and identifier mappings for a merge with the provided mappings on the to person.\n      The corresponding mappings of the from person will be deleted.\n      Requires ROLE_NOMIS_MAPPING_API__SYNCHRONISATION__RW",
         "operationId" : "merge",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CorePersonAddressContactMergeMappingsDto"
+                "$ref" : "#/components/schemas/CorePersonMergeMappingsDto"
               }
             }
           },
@@ -6021,6 +6075,16 @@
           "200" : {
             "description" : "Mappings replaced",
             "content" : { }
+          },
+          "400" : {
+            "description" : "Invalid request, e.g. to and from prison numbers are the same or child mappings are not for the to person",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "401" : {
             "description" : "Unauthorized to access this endpoint",
@@ -11874,6 +11938,65 @@
           },
           "403" : {
             "description" : "Forbidden to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mapping/release-schedule/nomis-id/{nomisBookingId}" : {
+      "get" : {
+        "tags" : [ "release-details-mapping-resource" ],
+        "summary" : "Gets the release details mapping for a booking by NOMIS booking ID",
+        "description" : "Gets the release details mapping for a booking by NOMIS booking ID. Requires ROLE_NOMIS_MAPPING_API__SYNCHRONISATION__RW",
+        "operationId" : "getReleaseDetailsMappingByNomisBookingId",
+        "parameters" : [ {
+          "name" : "nomisBookingId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Release details mapping returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReleaseDetailsMappingDto"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Access forbidden for this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "The mapping does not exist.",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -25308,6 +25431,31 @@
         },
         "required" : [ "dpsAddressText", "dpsOccurrenceId", "eventTime", "nomisEventId" ]
       },
+      "ReleaseDetailsMappingDto" : {
+        "type" : "object",
+        "description" : "Mapping for the release details of a single booking",
+        "properties" : {
+          "nomisBookingId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The NOMIS ID of the booking",
+            "example" : 12345
+          },
+          "dpsId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The DPS release details id",
+            "example" : "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+          },
+          "mappingType" : {
+            "type" : "string",
+            "description" : "The source of the mapping",
+            "enum" : [ "MIGRATED", "NOMIS_CREATED", "DPS_CREATED" ],
+            "example" : "NOMIS_CREATED"
+          }
+        },
+        "required" : [ "dpsId", "mappingType", "nomisBookingId" ]
+      },
       "AdjudicationPunishmentBatchUpdateMappingDto" : {
         "type" : "object",
         "description" : "Batch of Adjudication punishment (aka award) mappings to create and delete",
@@ -28515,7 +28663,7 @@
         },
         "required" : [ "cprId", "mappingType", "nomisIdentifierSequence", "nomisOffenderId", "nomisPrisonNumber" ]
       },
-      "CorePersonAddressContactMergeMappingsDto" : {
+      "CorePersonMergeMappingsDto" : {
         "type" : "object",
         "description" : "Mappings for a Core Person and its associated child entities after it has been merged to.",
         "properties" : {
@@ -28547,9 +28695,23 @@
             "items" : {
               "$ref" : "#/components/schemas/CorePersonAddressUsageMappingDto"
             }
+          },
+          "aliases" : {
+            "type" : "array",
+            "description" : "Offender alias mappings of the person being merged to",
+            "items" : {
+              "$ref" : "#/components/schemas/OffenderAliasMappingDto"
+            }
+          },
+          "identifiers" : {
+            "type" : "array",
+            "description" : "Offender identifier mappings of the person being merged to",
+            "items" : {
+              "$ref" : "#/components/schemas/OffenderIdentifierMappingDto"
+            }
           }
         },
-        "required" : [ "addressUsages", "addresses", "contacts", "fromNomisPrisonNumber", "toNomisPrisonNumber" ]
+        "required" : [ "addressUsages", "addresses", "aliases", "contacts", "fromNomisPrisonNumber", "identifiers", "toNomisPrisonNumber" ]
       },
       "CorePersonAliasIdentifierMappingsDto" : {
         "type" : "object",
