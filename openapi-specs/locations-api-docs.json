@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-01.1353.fbd4587"
+    "version" : "2026-12-02.1369.9b6ee09"
   },
   "servers" : [ {
     "url" : "/",
@@ -7615,6 +7615,83 @@
         }
       }
     },
+    "/locations/non-residential/summary/{prisonId}/counts" : {
+      "get" : {
+        "tags" : [ "Non-residential functions" ],
+        "summary" : "Get the number of non-residential locations in a prison's list by status and by service",
+        "description" : "Each number is the total that /locations/non-residential/summary/{prisonId} returns for that one status, or for that one service with the ACTIVE, INACTIVE and ARCHIVED statuses together. RTU and property storage are left out. Requires role VIEW_LOCATIONS",
+        "operationId" : "getNonResidentialCounts",
+        "parameters" : [ {
+          "name" : "prisonId",
+          "in" : "path",
+          "description" : "Prison Id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prison Id",
+            "example" : "MDI",
+            "maxLength" : 5,
+            "minLength" : 3,
+            "pattern" : "^[A-Z]{2}I|ZZGHI$"
+          },
+          "example" : "MDI"
+        }, {
+          "name" : "filterParents",
+          "in" : "query",
+          "description" : "Count only leaf locations",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false,
+            "description" : "Count only leaf locations, as the summary does with filterParents",
+            "example" : false
+          },
+          "example" : false
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Returns the number of locations for each status and each service",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NonResidentialCounts"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "When input parameters are not valid",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the VIEW_LOCATIONS role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/locations/non-residential/prison/{prisonId}/service/{serviceType}" : {
       "get" : {
         "tags" : [ "Non-residential functions" ],
@@ -10149,7 +10226,7 @@
           "attributeCode" : {
             "type" : "string",
             "description" : "Attribute Code",
-            "enum" : [ "STATUS", "LOCATION_CREATED", "CERTIFICATION", "ACCOMMODATION_TYPE", "USED_FOR", "SPECIALIST_CELL_TYPE", "CONVERTED_CELL_TYPE", "WORKING_CAPACITY", "MAX_CAPACITY", "CERTIFIED_CAPACITY", "DEACTIVATION_REASON", "PROPOSED_REACTIVATION_DATE", "PLANET_FM_NUMBER", "LOCAL_NAME", "CELL_MARK", "IN_CELL_SANITATION", "USAGE", "NON_RESIDENTIAL_CAPACITY", "INTERNAL_MOVEMENT_ALLOWED", "USED_BY_SERVICE", "HIDDEN_FROM_LIST", "CODE", "LOCATION_TYPE", "RESIDENTIAL_HOUSING_TYPE", "PARENT_LOCATION", "ORDER_WITHIN_PARENT_LOCATION", "COMMENTS", "ATTRIBUTES", "PERMANENT_DEACTIVATION", "ACTIVE", "DEACTIVATED_DATE", "DEACTIVATED_REASON", "DEACTIVATED_REASON_DESCRIPTION" ]
+            "enum" : [ "STATUS", "LOCATION_CREATED", "LOCATION_PATH", "LOCATION_TYPE", "CERTIFICATION", "ACCOMMODATION_TYPE", "USED_FOR", "SPECIALIST_CELL_TYPE", "CONVERTED_CELL_TYPE", "WORKING_CAPACITY", "MAX_CAPACITY", "CERTIFIED_CAPACITY", "DEACTIVATION_REASON", "PROPOSED_REACTIVATION_DATE", "PLANET_FM_NUMBER", "LOCAL_NAME", "CELL_MARK", "IN_CELL_SANITATION", "USAGE", "NON_RESIDENTIAL_CAPACITY", "INTERNAL_MOVEMENT_ALLOWED", "USED_BY_SERVICE", "HIDDEN_FROM_LIST", "CODE", "RESIDENTIAL_HOUSING_TYPE", "PARENT_LOCATION", "ORDER_WITHIN_PARENT_LOCATION", "COMMENTS", "ATTRIBUTES", "PERMANENT_DEACTIVATION", "ACTIVE", "DEACTIVATED_DATE", "DEACTIVATED_REASON", "DEACTIVATED_REASON_DESCRIPTION" ]
           },
           "attribute" : {
             "type" : "string",
@@ -14087,6 +14164,44 @@
             "type" : "boolean"
           }
         }
+      },
+      "NonResidentialCounts" : {
+        "type" : "object",
+        "description" : "Numbers of locations in a prison's non-residential locations list, by status and by service",
+        "properties" : {
+          "prisonId" : {
+            "type" : "string",
+            "description" : "Prison Id",
+            "example" : "MDI"
+          },
+          "statuses" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "description" : "Number of locations with each status. A location hidden from the list counts as ARCHIVED, as it does when the list is filtered by status.",
+            "example" : {
+              "ACTIVE" : 120,
+              "INACTIVE" : 8,
+              "ARCHIVED" : 15,
+              "DRAFT" : 0
+            }
+          },
+          "serviceTypes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "description" : "Number of active, inactive and archived locations used by each service. A parent location is counted only for services that can be edited on a parent (activities and appointments, and video link).",
+            "example" : {
+              "APPOINTMENT" : 40,
+              "USE_OF_FORCE" : 35
+            }
+          }
+        },
+        "required" : [ "prisonId", "serviceTypes", "statuses" ]
       },
       "ReceptionOccupancy" : {
         "type" : "object",

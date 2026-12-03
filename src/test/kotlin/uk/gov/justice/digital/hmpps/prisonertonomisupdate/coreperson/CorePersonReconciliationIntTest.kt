@@ -32,6 +32,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.BAD_GATEWAY
 import org.springframework.http.HttpStatus.NOT_FOUND
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddressUsage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
@@ -211,16 +212,19 @@ class CorePersonReconciliationIntTest(
 
   @Nested
   inner class ReligionDifferences {
+
     @Test
     fun `should report religion differences`() = runTest {
-      stubGetCorePerson(prisonNumber = "A1234BC")
-      cprApi.stubGetReconciliation(prisonNumber = "A1234BC", reconciliationDto(religion = "ZORO"))
+      stubGetCorePerson(prisonNumber = "A1234BC", religion = "ZORO")
+      cprApi.stubGetReconciliation(
+        prisonNumber = "A1234BC",
+        reconciliationDto(religion = "ZORO").copy(religion = CanonicalReligion(code = CanonicalReligion.Code.DRU)),
+      )
 
       service.checkCorePersonMatch("A1234BC").also {
         assertThat(it?.prisonNumber).isEqualTo("A1234BC")
         assertThat(it?.differences).containsExactly(
-          entry("religion", "nomis=null, cpr=ZORO"),
-          entry("religions", "nomis=0, cpr=1"),
+          entry("religion", "nomis=ZORO, cpr=DRU"),
         )
       }
 
@@ -230,7 +234,7 @@ class CorePersonReconciliationIntTest(
           assertThat(it).containsExactlyInAnyOrderEntriesOf(
             mapOf(
               "prisonNumber" to "A1234BC",
-              "differences5" to "religion, religions",
+              "differences5" to "religion",
             ),
           )
         },
@@ -269,7 +273,7 @@ class CorePersonReconciliationIntTest(
       )
       cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        reconciliationDto(religion = "ZORO").copy(
+        reconciliationDto(religion = "DRU").copy(
           religions = listOf(
             PrisonReligion(
               // different religion

@@ -321,7 +321,7 @@ private val identifierComparator = compareBy<PrisonerIdentifier, String?>(nullsF
   .thenBy { it.verified }
 
 fun SyncReconciliation.toPerson() = PrisonerPerson(
-  religion = religions.firstOrNull { it.current }?.religionCode?.value, // TODO get from the top level when implemented in cpr
+  religion = religion.code?.value,
   religions = religions.map {
     PrisonerReligion(
       religion = it.religionCode.name,
