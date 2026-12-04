@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-09-22.1231.7b40caa"
+    "version" : "2026-12-03.1350.1f9564a"
   },
   "servers" : [ {
     "url" : "https://hmpps-visit-allocation-api-dev.prison.service.justice.gov.uk",
@@ -198,6 +198,43 @@
         }
       }
     },
+    "/queue-admin/retry-dlq-messages/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "description" : "\n\nRequires one of the following roles:\n* ROLE_VISIT_ALLOCATION_EVENTS_QUEUE_ADMIN",
+        "operationId" : "retryDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RetryDlqMessagesBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RetryDlqMessagesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/queue-admin/retry-all-dlqs" : {
       "put" : {
         "tags" : [ "hmpps-queue-resource" ],
@@ -239,6 +276,43 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PurgeQueueResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/queue-admin/delete-dlq-messages/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "description" : "\n\nRequires one of the following roles:\n* ROLE_VISIT_ALLOCATION_EVENTS_QUEUE_ADMIN",
+        "operationId" : "deleteDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteDlqMessagesBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeleteDlqMessagesResult"
                 }
               }
             }
@@ -615,6 +689,49 @@
         }
       }
     },
+    "/queue-admin/search-dlq-messages/{dlqName}" : {
+      "get" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "description" : "\n\nRequires one of the following roles:\n* ROLE_VISIT_ALLOCATION_EVENTS_QUEUE_ADMIN",
+        "operationId" : "searchDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "filter",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "maxMessages",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchDlqResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/queue-admin/get-dlq-messages/{dlqName}" : {
       "get" : {
         "tags" : [ "hmpps-queue-resource" ],
@@ -808,6 +925,44 @@
         },
         "required" : [ "messagesFoundCount" ]
       },
+      "RetryDlqMessagesBody" : {
+        "type" : "object",
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messageIds" ]
+      },
+      "RetryDlqMessagesResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesRetriedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "retriedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notFoundMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messagesFoundCount", "messagesRetriedCount", "notFoundMessageIds", "retriedMessageIds" ]
+      },
       "PurgeQueueResult" : {
         "type" : "object",
         "properties" : {
@@ -817,6 +972,50 @@
           }
         },
         "required" : [ "messagesFoundCount" ]
+      },
+      "DeleteDlqMessagesBody" : {
+        "type" : "object",
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messageIds" ]
+      },
+      "DeleteDlqMessagesResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesDeletedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "deletedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notFoundMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "failedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "deletedMessageIds", "failedMessageIds", "messagesDeletedCount", "messagesFoundCount", "notFoundMessageIds" ]
       },
       "VisitAllocationPrisonerSyncDto" : {
         "type" : "object",
@@ -951,7 +1150,7 @@
           "visitOrderHistoryType" : {
             "type" : "string",
             "description" : "Visit Order History Type",
-            "enum" : [ "MIGRATION", "VO_ACCUMULATION", "VO_ALLOCATION", "VO_AND_PVO_ALLOCATION", "PVO_ALLOCATION", "VO_EXPIRATION", "VO_AND_PVO_EXPIRATION", "PVO_EXPIRATION", "ALLOCATION_USED_BY_VISIT", "ALLOCATION_REFUNDED_BY_VISIT_CANCELLED", "PRISONER_BALANCE_RESET", "SYNC_FROM_NOMIS", "ALLOCATION_ADDED_AFTER_PRISONER_MERGE", "ADMIN_RESET_NEGATIVE_BALANCE", "MANUAL_PRISONER_BALANCE_ADJUSTMENT" ],
+            "enum" : [ "MIGRATION", "VO_ACCUMULATION", "VO_ALLOCATION", "VO_AND_PVO_ALLOCATION", "PVO_ALLOCATION", "VO_EXPIRATION", "VO_AND_PVO_EXPIRATION", "PVO_EXPIRATION", "ALLOCATION_USED_BY_VISIT", "ALLOCATION_REFUNDED_BY_VISIT_CANCELLED", "ALLOCATION_REFUNDED_BY_VISIT_COMPLETED", "PRISONER_BALANCE_RESET", "SYNC_FROM_NOMIS", "ALLOCATION_ADDED_AFTER_PRISONER_MERGE", "ADMIN_RESET_NEGATIVE_BALANCE", "MANUAL_PRISONER_BALANCE_ADJUSTMENT" ],
             "example" : "VO_ALLOCATION"
           },
           "createdTimeStamp" : {
@@ -1103,7 +1302,7 @@
           "changeLogType" : {
             "type" : "string",
             "description" : "type of change applied",
-            "enum" : [ "MIGRATION", "SYNC", "PRISONER_REMOVED", "BATCH_PROCESS", "ALLOCATION_USED_BY_VISIT", "ALLOCATION_REFUNDED_BY_VISIT_CANCELLED", "ALLOCATION_ADDED_AFTER_PRISONER_MERGE", "PRISONER_BALANCE_RESET", "ADMIN_RESET_NEGATIVE_BALANCE", "MANUAL_PRISONER_BALANCE_ADJUSTMENT" ],
+            "enum" : [ "MIGRATION", "SYNC", "PRISONER_REMOVED", "BATCH_PROCESS", "ALLOCATION_USED_BY_VISIT", "ALLOCATION_REFUNDED_BY_VISIT_CANCELLED", "ALLOCATION_REFUNDED_BY_VISIT_COMPLETED", "ALLOCATION_ADDED_AFTER_PRISONER_MERGE", "PRISONER_BALANCE_RESET", "ADMIN_RESET_NEGATIVE_BALANCE", "MANUAL_PRISONER_BALANCE_ADJUSTMENT" ],
             "example" : "SYNC"
           },
           "userId" : {
@@ -1139,9 +1338,33 @@
           },
           "messageId" : {
             "type" : "string"
+          },
+          "approximateReceiveCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
         "required" : [ "body", "messageId" ]
+      },
+      "SearchDlqResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesReturnedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DlqMessage"
+            }
+          }
+        },
+        "required" : [ "messages", "messagesFoundCount", "messagesReturnedCount" ]
       },
       "GetDlqResult" : {
         "type" : "object",
