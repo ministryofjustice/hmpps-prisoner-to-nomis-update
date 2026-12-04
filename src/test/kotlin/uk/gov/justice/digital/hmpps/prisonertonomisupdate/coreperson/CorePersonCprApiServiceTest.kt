@@ -116,4 +116,35 @@ class CorePersonCprApiServiceTest {
       assertThat(response.value).isEqualTo("01234567890")
     }
   }
+
+  @Nested
+  inner class GetPrisonerIdentifiers {
+    private val prisonNumber = "A1234BC"
+    private val cprIdentifierId1 = "9c3e2d1b-1ccc-4ad3-a9f1-7c529645b0a1"
+    private val cprIdentifierId2 = "1a2b3c4d-1ccc-4ad3-a9f1-7c529645b0a2"
+
+    @Test
+    fun `will call the GET prisoner identifiers endpoint`() = runTest {
+      corePersonCprApi.stubGetPrisonerIdentifiers(prisonNumber, listOf(prisonerIdentifier(prisonNumber, cprIdentifierId1)))
+
+      apiService.getPrisonerIdentifiers(prisonNumber)
+
+      corePersonCprApi.verify(
+        getRequestedFor(urlPathEqualTo("/person/prison/$prisonNumber/identifiers")),
+      )
+    }
+
+    @Test
+    fun `will return the prisoner identifiers`() = runTest {
+      corePersonCprApi.stubGetPrisonerIdentifiers(
+        prisonNumber,
+        listOf(prisonerIdentifier(prisonNumber, cprIdentifierId1), prisonerIdentifier(prisonNumber, cprIdentifierId2)),
+      )
+
+      val response = apiService.getPrisonerIdentifiers(prisonNumber)
+
+      assertThat(response.map { it.cprIdentifierId }).containsExactly(cprIdentifierId1, cprIdentifierId2)
+      assertThat(response.first().value).isEqualTo("2000/1234567A")
+    }
+  }
 }
