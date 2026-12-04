@@ -17,6 +17,8 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Co
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonMergeRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonReligionRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderEmailRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifierRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderPhoneRequest
@@ -286,6 +288,36 @@ class CorePersonNomisApiServiceTest {
         putRequestedFor(urlPathEqualTo("/core-person/$prisonNumber/address/$addressId/phone/$phoneId"))
           .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
       )
+    }
+  }
+
+  @Nested
+  inner class CreateOffenderIdentifiers {
+    private val prisonNumber = "A1234BC"
+    private val request = CreateOffenderIdentifiersRequest(
+      identifiers = listOf(CreateOffenderIdentifierRequest(type = "PNC", identifier = "2000/1234567A", verified = true, issuedAuthority = "Met Police")),
+    )
+
+    @Test
+    fun `will post the identifiers request`() = runTest {
+      mockServer.stubCreateOffenderIdentifiers(prisonNumber)
+
+      apiService.createOffenderIdentifiers(prisonNumber, request)
+
+      mockServer.verify(
+        postRequestedFor(urlPathEqualTo("/core-person/$prisonNumber/identifiers"))
+          .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
+      )
+    }
+
+    @Test
+    fun `will return the created identifiers`() = runTest {
+      mockServer.stubCreateOffenderIdentifiers(prisonNumber, offenderId = 98765L, sequences = listOf(3L))
+
+      val response = apiService.createOffenderIdentifiers(prisonNumber, request)
+
+      assertThat(response.offenderId).isEqualTo(98765L)
+      assertThat(response.identifiers.map { it.sequence }).containsExactly(3L)
     }
   }
 
