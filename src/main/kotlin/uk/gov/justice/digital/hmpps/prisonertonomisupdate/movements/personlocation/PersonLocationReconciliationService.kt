@@ -101,6 +101,9 @@ class PersonLocationReconciliationService(
     mappings: List<PersonLocationBookingMappingDto>,
     suppressTelemetry: Boolean,
   ): List<MismatchedPrisonerLocations> {
+    // helps decide whether a mismatch is old corrupt data that has been accepted
+    val latestMovementDate = nomisLocations.latestMovementDate()
+
     val mismatchedEntities = findMismatchedEntities(offenderNo, nomisLocations, dpsLocations, mappings)
     val missingMappings = findMissingMappings(offenderNo, nomisLocations, dpsLocations, mappings)
     if (!suppressTelemetry) {
@@ -114,6 +117,7 @@ class PersonLocationReconciliationService(
             "dpsCount" to it.dpsCount.toString(),
             "unexpected-nomis-ids" to it.unexpectedNomisIds,
             "unexpected-dps-ids" to it.unexpectedDpsIds,
+            "latestMovementDate" to "$latestMovementDate",
           ),
         )
       }
@@ -129,6 +133,7 @@ class PersonLocationReconciliationService(
             "type" to it.type,
             "nomisMovementId" to "${it.nomisMovementId}",
             "dpsMovementId" to "${it.dpsMovementId}",
+            "latestMovementDate" to "$latestMovementDate",
           ),
         )
       }
@@ -144,6 +149,7 @@ class PersonLocationReconciliationService(
             "type" to it.type,
             "nomisBookingId" to "${it.nomisBookingId}",
             "dpsSeriesId" to "${it.dpsSeriesId}",
+            "latestMovementDate" to "$latestMovementDate",
           ),
         )
       }
@@ -158,6 +164,7 @@ class PersonLocationReconciliationService(
             put("offenderNo", offenderNo)
             put("type", it.type)
             put("nomisBookingId", "${it.nomisBookingId}")
+            put("latestMovementDate", "$latestMovementDate")
             it.suspectedCorruption?.let { reasons -> put("suspectedCorruption", reasons) }
           },
         )
@@ -480,6 +487,7 @@ class PersonLocationReconciliationService(
   private fun PersonLocationMovement.hasMutableTapAddressFrom() = movementType == TAP && directionCode == IN && from?.type == MovementLocation.Type.OTHER
   private fun PersonLocationMovement.hasMutableTapAddressTo() = movementType == TAP && directionCode == OUT && to?.type == MovementLocation.Type.OTHER
 
+  private fun OffenderPersonLocationsResponse.latestMovementDate() = bookings.flatMap { it.movements }.maxOfOrNull { it.movementTime }?.toLocalDate()
   private fun OffenderPersonLocationsResponse.movementIds() = bookings.flatMap { bk -> bk.movements.map { mv -> NomisMovementId(bk.booking.bookingId, mv.sequence) } }
   private fun OffenderPersonLocationsResponse.findMovement(nomisId: NomisMovementId) = bookings.flatMap { it.movements }.first { it.bookingId == nomisId.bookingId && it.sequence == nomisId.sequence }
   private fun ReconciliationResponse.movementIds() = series.flatMap { ser -> ser.movements.map { mv -> mv.dpsId!! } }

@@ -257,6 +257,7 @@ class PersonLocationReconciliationIntTest(
               "dpsCount" to "0",
               "unexpected-nomis-ids" to "[12345]",
               "unexpected-dps-ids" to "[]",
+              "latestMovementDate" to "2024-01-11",
             ),
           ),
           isNull(),
@@ -281,6 +282,7 @@ class PersonLocationReconciliationIntTest(
               "dpsCount" to "0",
               "unexpected-nomis-ids" to "[12345_1, 12345_2]",
               "unexpected-dps-ids" to "[]",
+              "latestMovementDate" to "2024-01-11",
             ),
           ),
           isNull(),
@@ -324,6 +326,7 @@ class PersonLocationReconciliationIntTest(
               "dpsCount" to "1",
               "unexpected-nomis-ids" to "[]",
               "unexpected-dps-ids" to "[$seriesId]",
+              "latestMovementDate" to "null",
             ),
           ),
           isNull(),
@@ -348,6 +351,7 @@ class PersonLocationReconciliationIntTest(
               "dpsCount" to "2",
               "unexpected-nomis-ids" to "[]",
               "unexpected-dps-ids" to "[$movementInId, $movementOutId]",
+              "latestMovementDate" to "null",
             ),
           ),
           isNull(),
@@ -404,6 +408,7 @@ class PersonLocationReconciliationIntTest(
             "dpsCount" to "1",
             "unexpected-nomis-ids" to "[12345]",
             "unexpected-dps-ids" to "[$seriesId]",
+            "latestMovementDate" to "2024-01-11",
           ),
         ),
         isNull(),
@@ -430,6 +435,7 @@ class PersonLocationReconciliationIntTest(
             "dpsCount" to "2",
             "unexpected-nomis-ids" to "[12345_1, 12345_2]",
             "unexpected-dps-ids" to "[$movementInId, $movementOutId]",
+            "latestMovementDate" to "2024-01-11",
           ),
         ),
         isNull(),
@@ -458,6 +464,7 @@ class PersonLocationReconciliationIntTest(
       nomisMovementId: String,
       dpsMovementId: UUID,
       type: MismatchedPrisonerLocationMovements.Type,
+      latestMovementDate: String = "2024-01-11",
     ) = verify(telemetryClient).trackEvent(
       eq("person-location-reconciliation-mismatch"),
       eq(
@@ -466,6 +473,7 @@ class PersonLocationReconciliationIntTest(
           "nomisMovementId" to nomisMovementId,
           "dpsMovementId" to "$dpsMovementId",
           "type" to type.name,
+          "latestMovementDate" to latestMovementDate,
         ),
       ),
       isNull(),
@@ -601,8 +609,8 @@ class PersonLocationReconciliationIntTest(
       reconciliationService.generateReport(ALL_PRISONERS)
       awaitReportFinished()
 
-      verifyTelemetry("12345_1", movementInId, MOVEMENT_TIME)
-      verifyTelemetry("12345_2", movementOutId, MOVEMENT_TIME)
+      verifyTelemetry("12345_1", movementInId, MOVEMENT_TIME, latestMovementDate = "${now.toLocalDate()}")
+      verifyTelemetry("12345_2", movementOutId, MOVEMENT_TIME, latestMovementDate = "${now.toLocalDate()}")
 
       verifyReconciliationEndpointMovement(
         type = MOVEMENT_TIME,
@@ -968,6 +976,7 @@ class PersonLocationReconciliationIntTest(
           "nomisBookingId" to "12345",
           "dpsSeriesId" to "$seriesId",
           "type" to type.name,
+          "latestMovementDate" to "2024-01-11",
         ),
       ),
       isNull(),
@@ -1187,6 +1196,7 @@ class PersonLocationReconciliationIntTest(
       type: MismatchedPrisonerLocationStatus.Type,
       nomisBookingId: Long? = 12345,
       suspectedCorruption: String? = null,
+      latestMovementDate: String? = "2024-01-11",
     ) = verify(telemetryClient).trackEvent(
       eq("person-location-reconciliation-mismatch"),
       eq(
@@ -1194,6 +1204,7 @@ class PersonLocationReconciliationIntTest(
           put("offenderNo", "A0001TZ")
           put("type", type.name)
           put("nomisBookingId", "$nomisBookingId")
+          put("latestMovementDate", "$latestMovementDate")
           suspectedCorruption?.let { put("suspectedCorruption", it) }
         },
       ),
@@ -1304,9 +1315,9 @@ class PersonLocationReconciliationIntTest(
     fun `should report DPS status when NOMIS has no bookings`() {
       stubAndRunReport(nomisBookings = emptyList(), dpsStatus = validDpsStatus.copy(expectedLegacyInOut = "IN"), dpsSeries = emptyList())
 
-      verifyTelemetry(STATUS_ACTIVE, nomisBookingId = null)
-      verifyTelemetry(STATUS_IN_OUT, nomisBookingId = null)
-      verifyTelemetry(STATUS_PRISON_CODE, nomisBookingId = null)
+      verifyTelemetry(STATUS_ACTIVE, nomisBookingId = null, latestMovementDate = null)
+      verifyTelemetry(STATUS_IN_OUT, nomisBookingId = null, latestMovementDate = null)
+      verifyTelemetry(STATUS_PRISON_CODE, nomisBookingId = null, latestMovementDate = null)
       verifyReconciliationEndpointStatus(STATUS_ACTIVE, nomisValue = null, dpsValue = "ACTIVE", nomisBookingId = null)
     }
 
@@ -1335,9 +1346,9 @@ class PersonLocationReconciliationIntTest(
         dpsStatus = validDpsStatus.copy(expectedLegacyActive = "ACTIVE", expectedLegacyInOut = "IN"),
       )
 
-      verifyTelemetry(STATUS_ACTIVE, nomisBookingId = 2)
-      verifyTelemetry(STATUS_IN_OUT, nomisBookingId = 2)
-      verifyTelemetry(STATUS_PRISON_CODE, nomisBookingId = 2)
+      verifyTelemetry(STATUS_ACTIVE, nomisBookingId = 2, latestMovementDate = null)
+      verifyTelemetry(STATUS_IN_OUT, nomisBookingId = 2, latestMovementDate = null)
+      verifyTelemetry(STATUS_PRISON_CODE, nomisBookingId = 2, latestMovementDate = null)
     }
 
     @Nested
@@ -1378,7 +1389,7 @@ class PersonLocationReconciliationIntTest(
           booking = validBooking.copy(activeBooking = active, inOutStatus = inOutStatus, prison = prison),
         )
 
-        verifyTelemetry(STATUS_ACTIVE)
+        verifyTelemetry(STATUS_ACTIVE, latestMovementDate = "2024-01-12")
       }
 
       @ParameterizedTest
@@ -1396,7 +1407,7 @@ class PersonLocationReconciliationIntTest(
           booking = validBooking.copy(activeBooking = active, inOutStatus = inOutStatus, prison = prison),
         )
 
-        verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "STATUS_CONFLICTS_WITH_LAST_MOVEMENT")
+        verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "STATUS_CONFLICTS_WITH_LAST_MOVEMENT", latestMovementDate = "2024-01-12")
       }
 
       @Test
@@ -1415,21 +1426,21 @@ class PersonLocationReconciliationIntTest(
       fun `should report suspected corruption if movements are out of order`() {
         stubAndRunReport(movements = listOf(admissionIn, courtOut.copy(movementTime = admissionIn.movementTime.minusDays(1))))
 
-        verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "MOVEMENTS_OUT_OF_ORDER")
+        verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "MOVEMENTS_OUT_OF_ORDER", latestMovementDate = "2024-01-01")
       }
 
       @Test
       fun `should not report suspected corruption if movements have the same time`() {
         stubAndRunReport(movements = listOf(admissionIn, courtOut.copy(movementTime = admissionIn.movementTime)))
 
-        verifyTelemetry(STATUS_ACTIVE)
+        verifyTelemetry(STATUS_ACTIVE, latestMovementDate = "2024-01-01")
       }
 
       @Test
       fun `should report suspected corruption if a movement is missing`() {
         stubAndRunReport(movements = listOf(admissionIn, courtOut.copy(sequence = 2, movementType = TAP), courtOut.copy(sequence = 3, movementTime = courtOut.movementTime.plusDays(1))))
 
-        verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "MISSING_MOVEMENT")
+        verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "MISSING_MOVEMENT", latestMovementDate = "2024-01-12")
       }
 
       @Test
@@ -1439,7 +1450,7 @@ class PersonLocationReconciliationIntTest(
           booking = validBooking.copy(inOutStatus = "IN"),
         )
 
-        verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "STATUS_CONFLICTS_WITH_LAST_MOVEMENT,MOVEMENTS_OUT_OF_ORDER,MISSING_MOVEMENT")
+        verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "STATUS_CONFLICTS_WITH_LAST_MOVEMENT,MOVEMENTS_OUT_OF_ORDER,MISSING_MOVEMENT", latestMovementDate = "2024-01-13")
       }
 
       @Nested
@@ -1461,14 +1472,14 @@ class PersonLocationReconciliationIntTest(
         fun `should report suspected corruption if the latest movement is on another booking`() {
           stubAndRunReport(oldBookingMovements = listOf(oldAdmissionIn, oldTransferOut(movementTime = courtOut.movementTime.plusDays(1))))
 
-          verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "LATEST_MOVEMENT_ON_OTHER_BOOKING")
+          verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "LATEST_MOVEMENT_ON_OTHER_BOOKING", latestMovementDate = "2024-01-12")
         }
 
         @Test
         fun `should report suspected corruption if the booking has no movements but another booking does`() {
           stubAndRunReport(oldBookingMovements = listOf(oldAdmissionIn), latestBookingMovements = emptyList())
 
-          verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "LATEST_MOVEMENT_ON_OTHER_BOOKING")
+          verifyTelemetry(STATUS_ACTIVE, suspectedCorruption = "LATEST_MOVEMENT_ON_OTHER_BOOKING", latestMovementDate = "2023-01-01")
         }
 
         @Test
