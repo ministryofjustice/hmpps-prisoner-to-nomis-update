@@ -12,11 +12,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.AdminCaseloadResponse
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CaseloadResponse
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MemberCaseloadResponse
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.RoleResponse
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffDetails
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.AdminCaseload
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffAccountCaseload
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MemberCaseload
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Role
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.NomisApiService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff.model.PrisonUserAccount
@@ -55,7 +55,7 @@ class StaffReconciliationServiceTest {
 
   @Nested
   inner class CheckMatch {
-    private fun stubStaffReconciliation(nomisStaff: StaffDetails, dpsStaff: PrisonUserReconciliationResponse) {
+    private fun stubStaffReconciliation(nomisStaff: StaffResponse, dpsStaff: PrisonUserReconciliationResponse) {
       nomisApi.stubGetStaffById(nomisStaff.id, response = nomisStaff)
       dpsApi.stubGetStaff(nomisStaff.id, response = dpsStaff)
     }
@@ -216,7 +216,7 @@ class StaffReconciliationServiceTest {
         @Test
         fun `will report a mismatch when staff user account caseloads don't match`() = runTest {
           val nomisStaffAccount = staffAccount().copy(
-            caseloads = listOf(CaseloadResponse(caseloadId = "LEI", roles = emptyList(), audit = audit())),
+            caseloads = listOf(StaffAccountCaseload(caseloadId = "LEI", roles = emptyList(), audit = audit())),
           )
           stubStaffReconciliation(nomisStaffDetails().copy(accounts = listOf(nomisStaffAccount)), dpsStaffDetails())
           assertThat(service.checkStaffMatch(1234)!!.differences).containsExactly(
@@ -227,7 +227,7 @@ class StaffReconciliationServiceTest {
         @Test
         fun `will report a mismatch when staff user account dpsRoles don't match`() = runTest {
           val nwebCaseload = staffAccount().caseloads[2].copy(
-            roles = listOf(RoleResponse(code = "DPS_CODE_3", name = "Dps Role 3", audit = audit())),
+            roles = listOf(Role(code = "DPS_CODE_3", name = "Dps Role 3", audit = audit())),
           )
           val nomisStaffAccount = staffAccount().copy(
             caseloads = listOf(staffAccount().caseloads[0], staffAccount().caseloads[1], nwebCaseload),
@@ -262,7 +262,7 @@ class StaffReconciliationServiceTest {
         fun `will report a mismatch when staff user account active admin caseloads don't match`() = runTest {
           val nomisStaffAccount = staffAccount().copy(
             adminCaseloads = listOf(
-              AdminCaseloadResponse(
+              AdminCaseload(
                 caseloadId = "MDI",
                 active = true,
                 expiryDate = LocalDate.parse("2029-08-01"),
@@ -280,8 +280,8 @@ class StaffReconciliationServiceTest {
         fun `will report a mismatch when staff user account inactive admin caseloads don't match`() = runTest {
           val nomisStaffAccount = staffAccount().copy(
             adminCaseloads = listOf(
-              AdminCaseloadResponse(caseloadId = "LEI", active = true, expiryDate = LocalDate.parse("2029-08-01"), audit = audit()),
-              AdminCaseloadResponse(caseloadId = "MDI", active = false, expiryDate = LocalDate.parse("2029-08-01"), audit = audit()),
+              AdminCaseload(caseloadId = "LEI", active = true, expiryDate = LocalDate.parse("2029-08-01"), audit = audit()),
+              AdminCaseload(caseloadId = "MDI", active = false, expiryDate = LocalDate.parse("2029-08-01"), audit = audit()),
             ),
           )
           stubStaffReconciliation(nomisStaffDetails().copy(accounts = listOf(nomisStaffAccount)), dpsStaffDetails())
@@ -295,14 +295,14 @@ class StaffReconciliationServiceTest {
       fun `will report a mismatch when staff user account active member caseloads don't match`() = runTest {
         val nomisStaffAccount = staffAccount().copy(
           memberCaseloads = listOf(
-            MemberCaseloadResponse(
+            MemberCaseload(
               caseloadId = "MDI",
               active = true,
               startDate = LocalDate.parse("2022-06-02"),
               expiryDate = LocalDate.parse("2030-12-22"),
               audit = audit(),
             ),
-            MemberCaseloadResponse(
+            MemberCaseload(
               caseloadId = "LEI",
               active = true,
               startDate = LocalDate.parse("2022-06-02"),
@@ -321,14 +321,14 @@ class StaffReconciliationServiceTest {
       fun `will report a mismatch when staff user account inactive member caseloads don't match`() = runTest {
         val nomisStaffAccount = staffAccount().copy(
           memberCaseloads = listOf(
-            MemberCaseloadResponse(
+            MemberCaseload(
               caseloadId = "MDI",
               active = true,
               startDate = LocalDate.parse("2022-06-02"),
               expiryDate = LocalDate.parse("2030-12-22"),
               audit = audit(),
             ),
-            MemberCaseloadResponse(
+            MemberCaseload(
               caseloadId = "LEI",
               active = false,
               startDate = LocalDate.parse("2022-06-02"),

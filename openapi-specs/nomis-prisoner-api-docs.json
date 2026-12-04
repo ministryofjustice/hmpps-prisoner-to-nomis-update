@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-03.2451.10b2387"
+    "version" : "2026-12-04.2461.9ef96c9"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -18011,7 +18011,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/StaffDetails"
+                  "$ref" : "#/components/schemas/StaffResponse"
                 }
               }
             }
@@ -18302,7 +18302,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/StaffDetails"
+                  "$ref" : "#/components/schemas/StaffResponse"
                 }
               }
             }
@@ -41578,7 +41578,7 @@
         },
         "required" : [ "ids" ]
       },
-      "AdminCaseloadResponse" : {
+      "AdminCaseload" : {
         "type" : "object",
         "properties" : {
           "caseloadId" : {
@@ -41604,29 +41604,7 @@
         },
         "required" : [ "active", "audit", "caseloadId" ]
       },
-      "CaseloadResponse" : {
-        "type" : "object",
-        "properties" : {
-          "caseloadId" : {
-            "type" : "string",
-            "description" : "Caseload id",
-            "example" : "MDI"
-          },
-          "roles" : {
-            "type" : "array",
-            "description" : "Roles associated with the user caseload",
-            "items" : {
-              "$ref" : "#/components/schemas/RoleResponse"
-            }
-          },
-          "audit" : {
-            "$ref" : "#/components/schemas/NomisAudit",
-            "description" : "Audit data associated with the user caseload"
-          }
-        },
-        "required" : [ "audit", "caseloadId", "roles" ]
-      },
-      "MemberCaseloadResponse" : {
+      "MemberCaseload" : {
         "type" : "object",
         "properties" : {
           "caseloadId" : {
@@ -41658,7 +41636,7 @@
         },
         "required" : [ "active", "audit", "caseloadId", "startDate" ]
       },
-      "RoleResponse" : {
+      "Role" : {
         "type" : "object",
         "properties" : {
           "code" : {
@@ -41716,21 +41694,21 @@
             "type" : "array",
             "description" : "Caseloads and roles associated with the user",
             "items" : {
-              "$ref" : "#/components/schemas/CaseloadResponse"
+              "$ref" : "#/components/schemas/StaffAccountCaseload"
             }
           },
           "adminCaseloads" : {
             "type" : "array",
             "description" : "Caseloads the user administers",
             "items" : {
-              "$ref" : "#/components/schemas/AdminCaseloadResponse"
+              "$ref" : "#/components/schemas/AdminCaseload"
             }
           },
           "memberCaseloads" : {
             "type" : "array",
             "description" : "Caseloads the user is a member of",
             "items" : {
-              "$ref" : "#/components/schemas/MemberCaseloadResponse"
+              "$ref" : "#/components/schemas/MemberCaseload"
             }
           },
           "audit" : {
@@ -41740,7 +41718,50 @@
         },
         "required" : [ "adminCaseloads", "audit", "caseloads", "memberCaseloads", "sourceCode", "status", "typeCode", "username" ]
       },
-      "StaffDetails" : {
+      "StaffAccountCaseload" : {
+        "type" : "object",
+        "properties" : {
+          "caseloadId" : {
+            "type" : "string",
+            "description" : "Caseload id",
+            "example" : "MDI"
+          },
+          "roles" : {
+            "type" : "array",
+            "description" : "Roles associated with the user caseload",
+            "items" : {
+              "$ref" : "#/components/schemas/Role"
+            }
+          },
+          "audit" : {
+            "$ref" : "#/components/schemas/NomisAudit",
+            "description" : "Audit data associated with the user caseload"
+          }
+        },
+        "required" : [ "audit", "caseloadId", "roles" ]
+      },
+      "StaffEmail" : {
+        "type" : "object",
+        "description" : "Staff email",
+        "properties" : {
+          "emailAddressId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Unique NOMIS Id of email address"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "The email address",
+            "example" : "john.smith@internet.co.uk"
+          },
+          "audit" : {
+            "$ref" : "#/components/schemas/NomisAudit",
+            "description" : "Audit data associated with the staff email"
+          }
+        },
+        "required" : [ "audit", "email", "emailAddressId" ]
+      },
+      "StaffResponse" : {
         "type" : "object",
         "description" : "Staff details",
         "properties" : {
@@ -41786,27 +41807,6 @@
           }
         },
         "required" : [ "accounts", "audit", "emailAddresses", "firstName", "id", "lastName", "status" ]
-      },
-      "StaffEmail" : {
-        "type" : "object",
-        "description" : "Staff email",
-        "properties" : {
-          "emailAddressId" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "Unique NOMIS Id of email address"
-          },
-          "email" : {
-            "type" : "string",
-            "description" : "The email address",
-            "example" : "john.smith@internet.co.uk"
-          },
-          "audit" : {
-            "$ref" : "#/components/schemas/NomisAudit",
-            "description" : "Audit data associated with the staff email"
-          }
-        },
-        "required" : [ "audit", "email", "emailAddressId" ]
       },
       "PagedModelStaffIdResponse" : {
         "type" : "object",
