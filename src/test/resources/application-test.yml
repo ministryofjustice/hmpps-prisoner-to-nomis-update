@@ -325,6 +325,18 @@ hmpps.sqs:
         ]}
       dlqMaxReceiveCount: 2
       visibilityTimeout: 120
+    staff:
+      queueName: "staff-${random.uuid}"
+      dlqName: "staff-dlq-${random.uuid}"
+      subscribeTopicId: domainevents
+      subscribeFilter: >-
+        { "eventType":[
+            "prison-users.user.name.updated",
+            "prison-users.user.account.locked",
+            "prison-users.user.account.unlocked"
+        ]}
+      dlqMaxReceiveCount: 2
+      visibilityTimeout: 120
     csra:
       queueName: "csra-${random.uuid}"
       dlqName: "csra-dlq-${random.uuid}"

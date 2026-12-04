@@ -189,6 +189,16 @@ hmpps.sqs:
           "prison-property.container.created",
           "prison-property.container.updated"
         ]}
+    staff:
+      queueName: hmpps_prisoner_to_nomis_staff_queue
+      dlqName: hmpps_prisoner_to_nomis_staff_dlq
+      subscribeTopicId: domainevents
+      subscribeFilter: >-
+        { "eventType":[
+            "prison-users.user.name.updated",
+            "prison-users.user.account.locked",
+            "prison-users.user.account.unlocked"
+        ]}
     csra:
       queueName: hmpps_prisoner_to_nomis_csra_queue
       dlqName: hmpps_prisoner_to_nomis_csra_dlq
