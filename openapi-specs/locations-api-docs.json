@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-02.1369.9b6ee09"
+    "version" : "2026-12-03.1376.b31f4ca"
   },
   "servers" : [ {
     "url" : "/",
@@ -5432,6 +5432,79 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/GetDlqResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prisoner-locations/prisoner/{prisonerNumber}" : {
+      "get" : {
+        "tags" : [ "Prisoner locations" ],
+        "summary" : "Returns where one prisoner is now",
+        "description" : "Returns the prison and location a prisoner is in now, taken from Prisoner Search and this service.\n      For looking up individual prisoners after they move: to get everyone in a prison use /prisoner-locations/prison/{prisonId}.\n      The location fields are left out if the prisoner has no cell (for example after release or during a transfer) or their cell is not a known location.\n      Requires role VIEW_PRISONER_LOCATIONS",
+        "operationId" : "getPrisonerCurrentLocation",
+        "parameters" : [ {
+          "name" : "prisonerNumber",
+          "in" : "path",
+          "description" : "Prisoner number",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prisoner number",
+            "example" : "A1234AA",
+            "pattern" : "^[A-Z][0-9]{4}[A-Z]{2}$"
+          },
+          "example" : "A1234AA"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Returns the prisoner's current location",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrisonerCurrentLocation"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Prisoner number is not valid",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the VIEW_PRISONER_LOCATIONS role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Prisoner not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -12554,15 +12627,15 @@
               "$ref" : "#/components/schemas/ParentAlignmentResult"
             }
           },
-          "duplicatesThatCanBeArchived" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "Number of duplicate children that step 2 can archive"
-          },
           "duplicatesThatCannotBeArchived" : {
             "type" : "integer",
             "format" : "int32",
             "description" : "Number of duplicate children that step 2 cannot archive"
+          },
+          "duplicatesThatCanBeArchived" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Number of duplicate children that step 2 can archive"
           },
           "summary" : {
             "type" : "object",
@@ -13420,6 +13493,50 @@
           }
         },
         "required" : [ "messages", "messagesFoundCount", "messagesReturnedCount" ]
+      },
+      "PrisonerCurrentLocation" : {
+        "type" : "object",
+        "description" : "Where a prisoner is now",
+        "properties" : {
+          "prisonerNumber" : {
+            "type" : "string",
+            "description" : "Prisoner number",
+            "example" : "A1234AA"
+          },
+          "prisonId" : {
+            "type" : [ "string", "null" ],
+            "description" : "Prison the prisoner is in, as held by Prisoner Search. OUT if released, TRN if being transferred",
+            "example" : "BWI"
+          },
+          "inOutStatus" : {
+            "type" : [ "string", "null" ],
+            "description" : "Whether the prisoner is in the prison or out, for example at court",
+            "example" : "IN"
+          },
+          "cellLocation" : {
+            "type" : [ "string", "null" ],
+            "description" : "Cell location as held by Prisoner Search, without the prison",
+            "example" : "B-A1-104"
+          },
+          "locationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "ID of the location. Not returned if the location is not found",
+            "example" : "de91dfa7-821f-4552-a427-bf2f32eafeb0"
+          },
+          "locationKey" : {
+            "type" : [ "string", "null" ],
+            "description" : "Full location key, including the prison. Not returned if the location is not found",
+            "example" : "BWI-B-A1-104"
+          },
+          "locationType" : {
+            "type" : [ "string", "null" ],
+            "description" : "Type of location. Reception, court, temporary absence and cell swap are usually AREA. Not returned if the location is not found",
+            "enum" : [ "WING", "SPUR", "LANDING", "CELL", "ROOM", "HOLDING_AREA", "MOVEMENT_AREA", "RESIDENTIAL_UNIT", "EXTERNAL_GROUNDS", "HOLDING_CELL", "MEDICAL", "GROUP", "OFFICE", "ADMINISTRATION_AREA", "BOOTH", "BOX", "RETURN_TO_UNIT", "CLASSROOM", "TRAINING_AREA", "TRAINING_ROOM", "EXERCISE_AREA", "AREA", "SPORTS", "WORKSHOP", "INSIDE_PARTY", "OUTSIDE_PARTY", "FAITH_AREA", "ADJUDICATION_ROOM", "APPOINTMENTS", "VISITS", "VIDEO_LINK", "ASSOCIATION", "INTERNAL_GROUNDS", "INTERVIEW", "LOCATION", "POSITION", "SHELF", "STORE", "TABLE" ],
+            "example" : "CELL"
+          }
+        },
+        "required" : [ "prisonerNumber" ]
       },
       "Alert" : {
         "type" : "object",
