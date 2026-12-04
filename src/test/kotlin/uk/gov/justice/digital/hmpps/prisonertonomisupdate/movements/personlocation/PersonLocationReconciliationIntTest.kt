@@ -72,6 +72,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.R
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.ReconciliationSeries
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.NomisApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.generateOffenderNo
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.*
 
@@ -257,7 +258,6 @@ class PersonLocationReconciliationIntTest(
               "dpsCount" to "0",
               "unexpected-nomis-ids" to "[12345]",
               "unexpected-dps-ids" to "[]",
-              "latestMovementDate" to "2024-01-11",
             ),
           ),
           isNull(),
@@ -282,7 +282,6 @@ class PersonLocationReconciliationIntTest(
               "dpsCount" to "0",
               "unexpected-nomis-ids" to "[12345_1, 12345_2]",
               "unexpected-dps-ids" to "[]",
-              "latestMovementDate" to "2024-01-11",
             ),
           ),
           isNull(),
@@ -326,7 +325,6 @@ class PersonLocationReconciliationIntTest(
               "dpsCount" to "1",
               "unexpected-nomis-ids" to "[]",
               "unexpected-dps-ids" to "[$seriesId]",
-              "latestMovementDate" to "null",
             ),
           ),
           isNull(),
@@ -351,7 +349,6 @@ class PersonLocationReconciliationIntTest(
               "dpsCount" to "2",
               "unexpected-nomis-ids" to "[]",
               "unexpected-dps-ids" to "[$movementInId, $movementOutId]",
-              "latestMovementDate" to "null",
             ),
           ),
           isNull(),
@@ -408,7 +405,6 @@ class PersonLocationReconciliationIntTest(
             "dpsCount" to "1",
             "unexpected-nomis-ids" to "[12345]",
             "unexpected-dps-ids" to "[$seriesId]",
-            "latestMovementDate" to "2024-01-11",
           ),
         ),
         isNull(),
@@ -435,7 +431,6 @@ class PersonLocationReconciliationIntTest(
             "dpsCount" to "2",
             "unexpected-nomis-ids" to "[12345_1, 12345_2]",
             "unexpected-dps-ids" to "[$movementInId, $movementOutId]",
-            "latestMovementDate" to "2024-01-11",
           ),
         ),
         isNull(),
@@ -464,7 +459,6 @@ class PersonLocationReconciliationIntTest(
       nomisMovementId: String,
       dpsMovementId: UUID,
       type: MismatchedPrisonerLocationMovements.Type,
-      latestMovementDate: String = "2024-01-11",
     ) = verify(telemetryClient).trackEvent(
       eq("person-location-reconciliation-mismatch"),
       eq(
@@ -473,7 +467,6 @@ class PersonLocationReconciliationIntTest(
           "nomisMovementId" to nomisMovementId,
           "dpsMovementId" to "$dpsMovementId",
           "type" to type.name,
-          "latestMovementDate" to latestMovementDate,
         ),
       ),
       isNull(),
@@ -609,8 +602,8 @@ class PersonLocationReconciliationIntTest(
       reconciliationService.generateReport(ALL_PRISONERS)
       awaitReportFinished()
 
-      verifyTelemetry("12345_1", movementInId, MOVEMENT_TIME, latestMovementDate = "${now.toLocalDate()}")
-      verifyTelemetry("12345_2", movementOutId, MOVEMENT_TIME, latestMovementDate = "${now.toLocalDate()}")
+      verifyTelemetry("12345_1", movementInId, MOVEMENT_TIME)
+      verifyTelemetry("12345_2", movementOutId, MOVEMENT_TIME)
 
       verifyReconciliationEndpointMovement(
         type = MOVEMENT_TIME,
@@ -976,7 +969,6 @@ class PersonLocationReconciliationIntTest(
           "nomisBookingId" to "12345",
           "dpsSeriesId" to "$seriesId",
           "type" to type.name,
-          "latestMovementDate" to "2024-01-11",
         ),
       ),
       isNull(),
@@ -1318,7 +1310,7 @@ class PersonLocationReconciliationIntTest(
       verifyTelemetry(STATUS_ACTIVE, nomisBookingId = null, latestMovementDate = null)
       verifyTelemetry(STATUS_IN_OUT, nomisBookingId = null, latestMovementDate = null)
       verifyTelemetry(STATUS_PRISON_CODE, nomisBookingId = null, latestMovementDate = null)
-      verifyReconciliationEndpointStatus(STATUS_ACTIVE, nomisValue = null, dpsValue = "ACTIVE", nomisBookingId = null)
+      verifyReconciliationEndpointStatus(STATUS_ACTIVE, nomisValue = null, dpsValue = "ACTIVE", nomisBookingId = null, latestMovementDate = null)
     }
 
     @Test
@@ -1419,6 +1411,7 @@ class PersonLocationReconciliationIntTest(
           nomisValue = "ACTIVE",
           dpsValue = "INACTIVE",
           suspectedCorruption = "STATUS_CONFLICTS_WITH_LAST_MOVEMENT",
+          latestMovementDate = LocalDate.parse("2024-01-11"),
         )
       }
 
@@ -1504,6 +1497,7 @@ class PersonLocationReconciliationIntTest(
       dpsValue: String?,
       nomisBookingId: Long? = 12345,
       suspectedCorruption: String? = null,
+      latestMovementDate: LocalDate? = LocalDate.parse("2024-01-11"),
     ) {
       verifyReconciliationEndpoint(
         MismatchedPrisonerLocationStatus(
@@ -1513,6 +1507,7 @@ class PersonLocationReconciliationIntTest(
           nomisValue = nomisValue,
           dpsValue = dpsValue,
           suspectedCorruption = suspectedCorruption,
+          latestMovementDate = latestMovementDate,
         ),
       )
     }
