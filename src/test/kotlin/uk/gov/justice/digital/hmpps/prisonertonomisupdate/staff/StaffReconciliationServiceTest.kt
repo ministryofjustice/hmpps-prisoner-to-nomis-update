@@ -13,9 +13,9 @@ import org.springframework.context.annotation.Import
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.AdminCaseload
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffAccountCaseload
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MemberCaseload
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Role
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffAccountCaseload
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.NomisApiService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
