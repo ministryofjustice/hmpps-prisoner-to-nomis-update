@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-12-02.6657.3d09628"
+    "version" : "2026-12-03.6686.9b2d39b"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -1000,8 +1000,8 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
           }
         },
         "security" : [ {
@@ -3761,7 +3761,7 @@
           },
           "verified" : {
             "type" : [ "boolean", "null" ],
-            "description" : "Whether the identifier has been verified",
+            "description" : "Whether the identifier has been verified, left unchanged if not provided",
             "example" : true
           },
           "userId" : {
