@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-27.1327.a343c7d"
+    "version" : "2026-12-03.1331.6fb639c"
   },
   "servers" : [ {
     "url" : "https://prisoner-finance-sync-api-dev.hmpps.service.justice.gov.uk/",
@@ -2506,9 +2506,15 @@
             "description" : "The caseload ID for the prison which receives the payment",
             "example" : "LEI",
             "pattern" : "^[A-Za-z0-9]{3}$"
+          },
+          "prisonerPostingType" : {
+            "type" : "string",
+            "description" : "The posting type of the prisoner repayment a credit or a debit",
+            "enum" : [ "DR", "CR" ],
+            "example" : "CR"
           }
         },
-        "required" : [ "amount", "caseloadId", "createdAt", "createdBy", "description", "entrySequence", "transactionId" ]
+        "required" : [ "amount", "caseloadId", "createdAt", "createdBy", "description", "entrySequence", "prisonerPostingType", "transactionId" ]
       },
       "SyncAdvanceRepayResponse" : {
         "type" : "object",
@@ -2872,6 +2878,13 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "synchronizedTransactionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "requestTypeIdentifier" : {
+            "type" : [ "string", "null" ]
+          },
           "requestId" : {
             "type" : "string",
             "format" : "uuid"
@@ -2889,13 +2902,6 @@
           "legacyTransactionId" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
-          },
-          "synchronizedTransactionId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "requestTypeIdentifier" : {
-            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "id", "requestId", "synchronizedTransactionId", "timestamp" ]
