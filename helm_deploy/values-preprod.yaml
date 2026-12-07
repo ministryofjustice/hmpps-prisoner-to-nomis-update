@@ -65,6 +65,9 @@ generic-service:
     FEATURE_EVENT_ORGANISATIONS-API_ORGANISATION-ADDRESS-PHONE_CREATED: false
     FEATURE_EVENT_ORGANISATIONS-API_ORGANISATION-ADDRESS-PHONE_UPDATED: false
     FEATURE_EVENT_ORGANISATIONS-API_ORGANISATION-ADDRESS-PHONE_DELETED: false
+    FEATURE_EVENT_PRISON-USERS_USER_ACCOUNT_LOCKED: false
+    FEATURE_EVENT_PRISON-USERS_USER_ACCOUNT_UNLOCKED: false
+    FEATURE_EVENT_PRISON-USERS_USER_NAME_UPDATED: false
     REPORTS_CONTACT-PERSON_PRISONER-CONTACT_RECONCILIATION_PAGE-SIZE: 10
     REPORTS_CONTACT-PERSON_PERSON-CONTACT_RECONCILIATION_PAGE-SIZE: 30
     REPORTS_PRISONER_BALANCE_RECONCILIATION_FIELDS: scheduled-payments
@@ -256,6 +259,9 @@ generic-prometheus-alerts:
     organisations:
       - "syscon-devs-preprod-hmpps_prisoner_to_nomis_organisations_queue"
       - "syscon-devs-preprod-hmpps_prisoner_to_nomis_organisations_dlq"
+    staff:
+      - "syscon-devs-preprod-hmpps_prisoner_to_nomis_staff_queue"
+      - "syscon-devs-preprod-hmpps_prisoner_to_nomis_staff_dlq"
     visitbalance:
        - "syscon-devs-preprod-hmpps_prisoner_to_nomis_visitbalance_queue"
        - "syscon-devs-preprod-hmpps_prisoner_to_nomis_visitbalance_dlq"
