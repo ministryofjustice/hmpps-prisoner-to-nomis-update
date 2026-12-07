@@ -18,6 +18,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.Priso
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncReconciliation
@@ -131,6 +132,20 @@ class CorePersonCprApiMockServer : WireMockServer(WIREMOCK_PORT) {
     )
   }
 
+  fun stubGetPrisonerIdentifiers(
+    prisonNumber: String,
+    response: List<PrisonIdentifierResponse>,
+  ) {
+    stubFor(
+      get("/person/prison/$prisonNumber/identifiers").willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(HttpStatus.OK.value())
+          .withBody(response),
+      ),
+    )
+  }
+
   fun ResponseDefinitionBuilder.withBody(body: Any): ResponseDefinitionBuilder {
     this.withBody(jsonMapper.writeValueAsString(body))
     return this
@@ -171,6 +186,18 @@ fun prisonerAddress() = PrisonAddress(
   county = "Greater London",
   countryCode = PrisonAddress.CountryCode.GBR,
   comment = "Some comment",
+)
+
+fun prisonerIdentifier(prisonNumber: String, cprIdentifierId: String) = PrisonIdentifierResponse(
+  cprAliasId = "4f2b1d8a-9f3c-4a1f-8b2d-112233445566",
+  cprIdentifierId = cprIdentifierId,
+  type = PrisonIdentifierResponse.Type.PNC,
+  value = "2000/1234567A",
+  prisonNumber = prisonNumber,
+  createDateTime = LocalDateTime.parse("2025-02-03T10:20:30"),
+  createUserId = "ME",
+  comment = "Met Police",
+  verified = true,
 )
 
 fun prisonerContact(prisonNumber: String) = PrisonContact(

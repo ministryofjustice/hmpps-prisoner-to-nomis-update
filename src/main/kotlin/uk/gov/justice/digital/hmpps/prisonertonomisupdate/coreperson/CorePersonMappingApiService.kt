@@ -9,9 +9,11 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyOrNul
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyWithRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.CorePersonAddressMappingResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.CorePersonContactMappingResourceApi
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.CorePersonIdentifierMappingResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.ReligionResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonContactMappingDto
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.OffenderIdentifierMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReligionMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
 
@@ -23,6 +25,7 @@ class CorePersonMappingApiService(
   private val contactApi = CorePersonContactMappingResourceApi(webClient)
   private val addressApi = CorePersonAddressMappingResourceApi(webClient)
   private val religionApi = ReligionResourceApi(webClient)
+  private val identifierApi = CorePersonIdentifierMappingResourceApi(webClient)
 
   private val corePersonBackoffSpec = retryApiService.getBackoffSpec().withRetryContext(
     Context.of("api", "CorePersonMappingApiService"),
@@ -65,6 +68,16 @@ class CorePersonMappingApiService(
 
   suspend fun createReligionMapping(mapping: ReligionMappingDto) = religionApi
     .prepare(religionApi.createReligionMappingRequestConfig(mapping))
+    .retrieve()
+    .awaitBodilessEntityOrThrowOnConflict()
+
+  suspend fun getByCprIdentifierIdOrNull(cprIdentifierId: String): OffenderIdentifierMappingDto? = identifierApi
+    .prepare(identifierApi.getOffenderIdentifierMappingByCprIdRequestConfig(cprIdentifierId))
+    .retrieve()
+    .awaitBodyOrNullForNotFound(corePersonBackoffSpec)
+
+  suspend fun createIdentifierMapping(mapping: OffenderIdentifierMappingDto) = identifierApi
+    .prepare(identifierApi.createOffenderIdentifierMappingRequestConfig(mapping))
     .retrieve()
     .awaitBodilessEntityOrThrowOnConflict()
 }

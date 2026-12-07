@@ -8,6 +8,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.api.PrisonA
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.api.SysconSyncApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncReconciliation
@@ -47,5 +48,9 @@ class CorePersonCprApiService(
 
   suspend fun getPrisonerContact(prisonNumber: String, cprContactId: String): PrisonContact = syncApi
     .getPrisonerContact(prisonNumber, cprContactId)
+    .awaitSingle()
+
+  suspend fun getPrisonerIdentifiers(prisonNumber: String): List<PrisonIdentifierResponse> = personApi
+    .getIdentifiersByPrisonNumber(prisonNumber)
     .awaitSingle()
 }

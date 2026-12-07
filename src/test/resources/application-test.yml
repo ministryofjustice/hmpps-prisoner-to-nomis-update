@@ -52,7 +52,8 @@ hmpps.sqs:
         "core-person-record.prison.religion.created",
         "core-person-record.prison.address.created",
         "core-person-record.prison.contact.created",
-        "core-person-record.prison.contact.updated"]}
+        "core-person-record.prison.contact.updated",
+        "core-person-record.prison.identifiers.created"]}
       dlqMaxReceiveCount: 1
       visibilityTimeout: 120
     visit:

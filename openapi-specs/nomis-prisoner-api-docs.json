@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-04.2461.9ef96c9"
+    "version" : "2026-12-04.2463.4ae843b"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -15479,6 +15479,98 @@
           },
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/core-person/{prisonNumber}/identifiers" : {
+      "post" : {
+        "tags" : [ "core-person-resource" ],
+        "summary" : "Creates one or more offender identifiers",
+        "description" : "Creates identifiers against the working name (offender record linked to the latest booking) in a single transaction. Sequences are returned in the same order as the request. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "createOffenderIdentifiers",
+        "parameters" : [ {
+          "name" : "prisonNumber",
+          "in" : "path",
+          "description" : "Prison number aka noms id / offender id display",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prison number aka noms id / offender id display",
+            "example" : "A1234BC"
+          },
+          "example" : "A1234BC"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateOffenderIdentifiersRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Identifiers created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateOffenderIdentifiersResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request, e.g. no identifiers, an identifier type that does not exist or the same identifier repeated in the request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "An identifier with the same type and value already exists for the prisoner, on any alias",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Offender does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -40230,6 +40322,84 @@
         },
         "required" : [ "beliefId" ]
       },
+      "CreateOffenderIdentifierRequest" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "description" : "The identifier type code",
+            "example" : "PNC",
+            "maxLength" : 12,
+            "minLength" : 0
+          },
+          "identifier" : {
+            "type" : "string",
+            "description" : "The identifier value, truncated to 20 characters if longer",
+            "example" : "20/0071818T",
+            "minLength" : 1
+          },
+          "issuedAuthority" : {
+            "type" : [ "string", "null" ],
+            "description" : "The issued authority, truncated with a see DPS suffix if longer than 240 characters",
+            "example" : "Met Police"
+          },
+          "issuedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "The issued date"
+          },
+          "verified" : {
+            "type" : "boolean",
+            "description" : "Verified"
+          }
+        },
+        "required" : [ "identifier", "type", "verified" ]
+      },
+      "CreateOffenderIdentifiersRequest" : {
+        "type" : "object",
+        "properties" : {
+          "identifiers" : {
+            "type" : "array",
+            "description" : "The identifiers to create",
+            "items" : {
+              "$ref" : "#/components/schemas/CreateOffenderIdentifierRequest"
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "identifiers" ]
+      },
+      "CreateOffenderIdentifiersResponse" : {
+        "type" : "object",
+        "properties" : {
+          "offenderId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id the identifiers were created against",
+            "example" : 1234567
+          },
+          "identifiers" : {
+            "type" : "array",
+            "description" : "The created identifiers, in the same order as the request",
+            "items" : {
+              "$ref" : "#/components/schemas/CreatedOffenderIdentifier"
+            }
+          }
+        },
+        "required" : [ "identifiers", "offenderId" ]
+      },
+      "CreatedOffenderIdentifier" : {
+        "type" : "object",
+        "properties" : {
+          "sequence" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Unique NOMIS sequence for this identifier for this offender id",
+            "example" : 3
+          }
+        },
+        "required" : [ "sequence" ]
+      },
       "CreateOffenderEmailResponse" : {
         "type" : "object",
         "properties" : {
@@ -48747,10 +48917,6 @@
             "type" : "integer",
             "format" : "int64"
           },
-          "txnEntrySeq" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
           "txnEntryDate" : {
             "type" : "string",
             "format" : "date-time"
@@ -48763,6 +48929,10 @@
           },
           "txnEntryAmount" : {
             "type" : "number"
+          },
+          "txnEntrySeq" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "txnEntryAmount", "txnEntryDate", "txnEntrySeq", "txnId" ]

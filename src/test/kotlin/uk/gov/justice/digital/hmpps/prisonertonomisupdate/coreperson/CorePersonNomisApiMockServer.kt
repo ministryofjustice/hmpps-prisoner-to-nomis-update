@@ -15,7 +15,9 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Co
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePerson
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderAddressResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderEmailResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreatedOffenderIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Identifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.NomisAudit
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderAddress
@@ -177,6 +179,32 @@ class CorePersonNomisApiMockServer(private val jsonMapper: JsonMapper) {
           .withHeader("Content-Type", "application/json")
           .withStatus(HttpStatus.CREATED.value())
           .withBody(jsonMapper.writeValueAsString(CreateOffenderEmailResponse(emailAddressId = emailAddressId))),
+      ),
+    )
+  }
+
+  fun stubCreateOffenderIdentifiers(prisonNumber: String, offenderId: Long = 12345L, sequences: List<Long> = listOf(1L)) {
+    nomisApi.stubFor(
+      post(urlEqualTo("/core-person/$prisonNumber/identifiers")).willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(HttpStatus.CREATED.value())
+          .withBody(
+            jsonMapper.writeValueAsString(
+              CreateOffenderIdentifiersResponse(offenderId = offenderId, identifiers = sequences.map { CreatedOffenderIdentifier(sequence = it) }),
+            ),
+          ),
+      ),
+    )
+  }
+
+  fun stubCreateOffenderIdentifiers(prisonNumber: String, status: HttpStatus) {
+    nomisApi.stubFor(
+      post(urlEqualTo("/core-person/$prisonNumber/identifiers")).willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(status.value())
+          .withBody(jsonMapper.writeValueAsString(ErrorResponse(status = status.value()))),
       ),
     )
   }
