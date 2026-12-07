@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-27.1327.a343c7d"
+    "version" : "2026-12-04.1338.3ab56eb"
   },
   "servers" : [ {
     "url" : "https://prisoner-finance-sync-api-dev.hmpps.service.justice.gov.uk/",
@@ -2363,9 +2363,13 @@
             "type" : "number",
             "description" : "The amount written off",
             "example" : 10.1
+          },
+          "isReversal" : {
+            "type" : "boolean",
+            "description" : "True if the write-off is a reversal of an advance write-off [in NOMIS if transaction type is WRT and account 4104 has a CR posting]"
           }
         },
-        "required" : [ "writeOffDateTime", "writtenOffAmount", "writtenOffBy" ]
+        "required" : [ "isReversal", "writeOffDateTime", "writtenOffAmount", "writtenOffBy" ]
       },
       "SyncAdvanceWriteOffResponse" : {
         "type" : "object",
@@ -2506,9 +2510,13 @@
             "description" : "The caseload ID for the prison which receives the payment",
             "example" : "LEI",
             "pattern" : "^[A-Za-z0-9]{3}$"
+          },
+          "isReversal" : {
+            "type" : "boolean",
+            "description" : "True if the payment is a reversal of an advance payment"
           }
         },
-        "required" : [ "amount", "caseloadId", "createdAt", "createdBy", "description", "entrySequence", "transactionId" ]
+        "required" : [ "amount", "caseloadId", "createdAt", "createdBy", "description", "entrySequence", "isReversal", "transactionId" ]
       },
       "SyncAdvanceRepayResponse" : {
         "type" : "object",
