@@ -8,15 +8,15 @@ import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.AdminCaseloadResponse
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CaseloadResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.AdminCaseload
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.IdRange
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MemberCaseloadResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MemberCaseload
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.NomisAudit
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.RoleResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Role
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffAccount
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffDetails
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffAccountCaseload
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffEmail
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.NomisApiExtension.Companion.nomisApi
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -62,7 +62,7 @@ class StaffNomisApiMockServer(private val jsonMapper: JsonMapper) {
 
   fun stubGetStaffById(
     staffId: Long = 1234,
-    response: StaffDetails = nomisStaffDetails(staffId),
+    response: StaffResponse = nomisStaffDetails(staffId),
   ) {
     nomisApi.stubFor(
       get(urlPathEqualTo("/staff/id/$staffId")).willReturn(
@@ -78,7 +78,7 @@ class StaffNomisApiMockServer(private val jsonMapper: JsonMapper) {
   fun verify(count: Int, pattern: RequestPatternBuilder) = nomisApi.verify(count, pattern)
 }
 
-fun nomisStaffDetails(staffId: Long = 1234) = StaffDetails(
+fun nomisStaffDetails(staffId: Long = 1234) = StaffResponse(
   id = staffId,
   firstName = "JOHN",
   lastName = "SMITH",
@@ -96,24 +96,24 @@ fun staffAccount() = StaffAccount(
   activeCaseloadId = "MDI",
   lastLoggedIn = LocalDateTime.parse("2026-03-17T12:30:00"),
   caseloads = listOf(
-    CaseloadResponse(
+    StaffAccountCaseload(
       caseloadId = "LEI",
       roles = emptyList(),
       audit = audit(),
     ),
-    CaseloadResponse(caseloadId = "MDI", roles = emptyList(), audit = audit()),
-    CaseloadResponse(
+    StaffAccountCaseload(caseloadId = "MDI", roles = emptyList(), audit = audit()),
+    StaffAccountCaseload(
       caseloadId = "NWEB",
       roles = listOf(
-        RoleResponse(code = "DPS_CODE_1", name = "Dps Role 1", audit = audit()),
-        RoleResponse(code = "DPS_CODE_2", name = "Dps Role 2", audit = audit()),
+        Role(code = "DPS_CODE_1", name = "Dps Role 1", audit = audit()),
+        Role(code = "DPS_CODE_2", name = "Dps Role 2", audit = audit()),
       ),
       audit = audit(),
     ),
   ),
 
   adminCaseloads = listOf(
-    AdminCaseloadResponse(
+    AdminCaseload(
       caseloadId = "LEI",
       active = true,
       expiryDate = LocalDate.parse("2029-08-01"),
@@ -121,7 +121,7 @@ fun staffAccount() = StaffAccount(
     ),
   ),
   memberCaseloads = listOf(
-    MemberCaseloadResponse(
+    MemberCaseload(
       caseloadId = "MDI",
       active = true,
       startDate = LocalDate.parse("2022-06-02"),

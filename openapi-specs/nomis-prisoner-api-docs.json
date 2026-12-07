@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-03.2451.10b2387"
+    "version" : "2026-12-04.2463.4ae843b"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -15483,6 +15483,98 @@
         }
       }
     },
+    "/core-person/{prisonNumber}/identifiers" : {
+      "post" : {
+        "tags" : [ "core-person-resource" ],
+        "summary" : "Creates one or more offender identifiers",
+        "description" : "Creates identifiers against the working name (offender record linked to the latest booking) in a single transaction. Sequences are returned in the same order as the request. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "createOffenderIdentifiers",
+        "parameters" : [ {
+          "name" : "prisonNumber",
+          "in" : "path",
+          "description" : "Prison number aka noms id / offender id display",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prison number aka noms id / offender id display",
+            "example" : "A1234BC"
+          },
+          "example" : "A1234BC"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateOffenderIdentifiersRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Identifiers created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateOffenderIdentifiersResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request, e.g. no identifiers, an identifier type that does not exist or the same identifier repeated in the request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "An identifier with the same type and value already exists for the prisoner, on any alias",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Offender does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/core-person/{prisonNumber}/email" : {
       "post" : {
         "tags" : [ "core-person-resource" ],
@@ -18011,7 +18103,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/StaffDetails"
+                  "$ref" : "#/components/schemas/StaffResponse"
                 }
               }
             }
@@ -18302,7 +18394,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/StaffDetails"
+                  "$ref" : "#/components/schemas/StaffResponse"
                 }
               }
             }
@@ -40230,6 +40322,84 @@
         },
         "required" : [ "beliefId" ]
       },
+      "CreateOffenderIdentifierRequest" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "description" : "The identifier type code",
+            "example" : "PNC",
+            "maxLength" : 12,
+            "minLength" : 0
+          },
+          "identifier" : {
+            "type" : "string",
+            "description" : "The identifier value, truncated to 20 characters if longer",
+            "example" : "20/0071818T",
+            "minLength" : 1
+          },
+          "issuedAuthority" : {
+            "type" : [ "string", "null" ],
+            "description" : "The issued authority, truncated with a see DPS suffix if longer than 240 characters",
+            "example" : "Met Police"
+          },
+          "issuedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "The issued date"
+          },
+          "verified" : {
+            "type" : "boolean",
+            "description" : "Verified"
+          }
+        },
+        "required" : [ "identifier", "type", "verified" ]
+      },
+      "CreateOffenderIdentifiersRequest" : {
+        "type" : "object",
+        "properties" : {
+          "identifiers" : {
+            "type" : "array",
+            "description" : "The identifiers to create",
+            "items" : {
+              "$ref" : "#/components/schemas/CreateOffenderIdentifierRequest"
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "identifiers" ]
+      },
+      "CreateOffenderIdentifiersResponse" : {
+        "type" : "object",
+        "properties" : {
+          "offenderId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id the identifiers were created against",
+            "example" : 1234567
+          },
+          "identifiers" : {
+            "type" : "array",
+            "description" : "The created identifiers, in the same order as the request",
+            "items" : {
+              "$ref" : "#/components/schemas/CreatedOffenderIdentifier"
+            }
+          }
+        },
+        "required" : [ "identifiers", "offenderId" ]
+      },
+      "CreatedOffenderIdentifier" : {
+        "type" : "object",
+        "properties" : {
+          "sequence" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Unique NOMIS sequence for this identifier for this offender id",
+            "example" : 3
+          }
+        },
+        "required" : [ "sequence" ]
+      },
       "CreateOffenderEmailResponse" : {
         "type" : "object",
         "properties" : {
@@ -41578,7 +41748,7 @@
         },
         "required" : [ "ids" ]
       },
-      "AdminCaseloadResponse" : {
+      "AdminCaseload" : {
         "type" : "object",
         "properties" : {
           "caseloadId" : {
@@ -41604,29 +41774,7 @@
         },
         "required" : [ "active", "audit", "caseloadId" ]
       },
-      "CaseloadResponse" : {
-        "type" : "object",
-        "properties" : {
-          "caseloadId" : {
-            "type" : "string",
-            "description" : "Caseload id",
-            "example" : "MDI"
-          },
-          "roles" : {
-            "type" : "array",
-            "description" : "Roles associated with the user caseload",
-            "items" : {
-              "$ref" : "#/components/schemas/RoleResponse"
-            }
-          },
-          "audit" : {
-            "$ref" : "#/components/schemas/NomisAudit",
-            "description" : "Audit data associated with the user caseload"
-          }
-        },
-        "required" : [ "audit", "caseloadId", "roles" ]
-      },
-      "MemberCaseloadResponse" : {
+      "MemberCaseload" : {
         "type" : "object",
         "properties" : {
           "caseloadId" : {
@@ -41658,7 +41806,7 @@
         },
         "required" : [ "active", "audit", "caseloadId", "startDate" ]
       },
-      "RoleResponse" : {
+      "Role" : {
         "type" : "object",
         "properties" : {
           "code" : {
@@ -41716,21 +41864,21 @@
             "type" : "array",
             "description" : "Caseloads and roles associated with the user",
             "items" : {
-              "$ref" : "#/components/schemas/CaseloadResponse"
+              "$ref" : "#/components/schemas/StaffAccountCaseload"
             }
           },
           "adminCaseloads" : {
             "type" : "array",
             "description" : "Caseloads the user administers",
             "items" : {
-              "$ref" : "#/components/schemas/AdminCaseloadResponse"
+              "$ref" : "#/components/schemas/AdminCaseload"
             }
           },
           "memberCaseloads" : {
             "type" : "array",
             "description" : "Caseloads the user is a member of",
             "items" : {
-              "$ref" : "#/components/schemas/MemberCaseloadResponse"
+              "$ref" : "#/components/schemas/MemberCaseload"
             }
           },
           "audit" : {
@@ -41740,7 +41888,50 @@
         },
         "required" : [ "adminCaseloads", "audit", "caseloads", "memberCaseloads", "sourceCode", "status", "typeCode", "username" ]
       },
-      "StaffDetails" : {
+      "StaffAccountCaseload" : {
+        "type" : "object",
+        "properties" : {
+          "caseloadId" : {
+            "type" : "string",
+            "description" : "Caseload id",
+            "example" : "MDI"
+          },
+          "roles" : {
+            "type" : "array",
+            "description" : "Roles associated with the user caseload",
+            "items" : {
+              "$ref" : "#/components/schemas/Role"
+            }
+          },
+          "audit" : {
+            "$ref" : "#/components/schemas/NomisAudit",
+            "description" : "Audit data associated with the user caseload"
+          }
+        },
+        "required" : [ "audit", "caseloadId", "roles" ]
+      },
+      "StaffEmail" : {
+        "type" : "object",
+        "description" : "Staff email",
+        "properties" : {
+          "emailAddressId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Unique NOMIS Id of email address"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "The email address",
+            "example" : "john.smith@internet.co.uk"
+          },
+          "audit" : {
+            "$ref" : "#/components/schemas/NomisAudit",
+            "description" : "Audit data associated with the staff email"
+          }
+        },
+        "required" : [ "audit", "email", "emailAddressId" ]
+      },
+      "StaffResponse" : {
         "type" : "object",
         "description" : "Staff details",
         "properties" : {
@@ -41786,27 +41977,6 @@
           }
         },
         "required" : [ "accounts", "audit", "emailAddresses", "firstName", "id", "lastName", "status" ]
-      },
-      "StaffEmail" : {
-        "type" : "object",
-        "description" : "Staff email",
-        "properties" : {
-          "emailAddressId" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "Unique NOMIS Id of email address"
-          },
-          "email" : {
-            "type" : "string",
-            "description" : "The email address",
-            "example" : "john.smith@internet.co.uk"
-          },
-          "audit" : {
-            "$ref" : "#/components/schemas/NomisAudit",
-            "description" : "Audit data associated with the staff email"
-          }
-        },
-        "required" : [ "audit", "email", "emailAddressId" ]
       },
       "PagedModelStaffIdResponse" : {
         "type" : "object",

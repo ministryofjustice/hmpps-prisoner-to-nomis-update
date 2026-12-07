@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.IntegrationTestBase
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffDetails
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff.model.PrisonUserReconciliationResponse
 import java.util.UUID
 
@@ -148,7 +148,7 @@ class StaffReconciliationResourceIntTest(
     }
   }
 
-  fun stubStaff(nomisStaffId: Long, dpsStaffId: String, nomisStaff: StaffDetails, dpsStaff: PrisonUserReconciliationResponse) {
+  fun stubStaff(nomisStaffId: Long, dpsStaffId: String, nomisStaff: StaffResponse, dpsStaff: PrisonUserReconciliationResponse) {
     nomisApi.stubGetStaffById(nomisStaffId, response = nomisStaff.copy(id = nomisStaffId))
     dpsApi.stubGetStaff(nomisStaffId, response = dpsStaff.copy(userId = UUID.fromString(dpsStaffId)))
   }

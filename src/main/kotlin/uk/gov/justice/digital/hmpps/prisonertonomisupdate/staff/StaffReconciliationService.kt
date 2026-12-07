@@ -14,7 +14,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.Reconciliation
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationPageResult
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationSuccessPageResult
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.generateRangesReconciliationReport
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffDetails
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.awaitBoth
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff.model.PrisonUserReconciliationResponse
 import kotlin.collections.set
@@ -128,7 +128,7 @@ class StaffReconciliationService(
     },
   )
 
-  private suspend fun nomisStaffToPossibleDpsStaff(nomisStaffId: Long): Pair<StaffDetails, DpsStaffResult> = withContext(Dispatchers.Unconfined) {
+  private suspend fun nomisStaffToPossibleDpsStaff(nomisStaffId: Long): Pair<StaffResponse, DpsStaffResult> = withContext(Dispatchers.Unconfined) {
     async { nomisApiService.getStaffDetails(nomisStaffId) } to
       async {
         val dpsStaff = dpsApiService.getStaffOrNull(nomisStaffId)

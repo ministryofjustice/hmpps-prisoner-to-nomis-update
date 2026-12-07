@@ -59,6 +59,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.S
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.SyncExternalMovement.Type.ARRIVAL
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.SyncExternalMovement.Type.DEPARTURE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.NomisApiService
+import java.time.LocalDate
 import java.util.*
 
 @Service
@@ -158,6 +159,7 @@ class PersonLocationReconciliationService(
             put("offenderNo", offenderNo)
             put("type", it.type)
             put("nomisBookingId", "${it.nomisBookingId}")
+            put("latestMovementDate", "${it.latestMovementDate}")
             it.suspectedCorruption?.let { reasons -> put("suspectedCorruption", reasons) }
           },
         )
@@ -444,9 +446,11 @@ class PersonLocationReconciliationService(
     )
 
     val suspectedCorruption by lazy { nomisBookingLocations?.suspectedCorruption(otherBookings = nomisLocations.bookings - nomisBookingLocations) }
+    // helps decide whether a mismatch is old corrupt data that has been accepted
+    val latestMovementDate = nomisLocations.latestMovementDate()
     return checks
       .filter { it.expectedDpsValue != it.dpsValue }
-      .map { MismatchedPrisonerLocationStatus(offenderNo, it.type, nomisBooking?.bookingId, it.nomisValue, it.dpsValue, suspectedCorruption) }
+      .map { MismatchedPrisonerLocationStatus(offenderNo, it.type, nomisBooking?.bookingId, it.nomisValue, it.dpsValue, suspectedCorruption, latestMovementDate) }
   }
 
   // Status mismatches are often caused by corrupt NOMIS data where the booking status disagrees with its movements
@@ -480,6 +484,7 @@ class PersonLocationReconciliationService(
   private fun PersonLocationMovement.hasMutableTapAddressFrom() = movementType == TAP && directionCode == IN && from?.type == MovementLocation.Type.OTHER
   private fun PersonLocationMovement.hasMutableTapAddressTo() = movementType == TAP && directionCode == OUT && to?.type == MovementLocation.Type.OTHER
 
+  private fun OffenderPersonLocationsResponse.latestMovementDate() = bookings.flatMap { it.movements }.maxOfOrNull { it.movementTime }?.toLocalDate()
   private fun OffenderPersonLocationsResponse.movementIds() = bookings.flatMap { bk -> bk.movements.map { mv -> NomisMovementId(bk.booking.bookingId, mv.sequence) } }
   private fun OffenderPersonLocationsResponse.findMovement(nomisId: NomisMovementId) = bookings.flatMap { it.movements }.first { it.bookingId == nomisId.bookingId && it.sequence == nomisId.sequence }
   private fun ReconciliationResponse.movementIds() = series.flatMap { ser -> ser.movements.map { mv -> mv.dpsId!! } }
@@ -569,8 +574,9 @@ class MismatchedPrisonerLocationStatus(
   val nomisValue: String?,
   val dpsValue: String?,
   val suspectedCorruption: String? = null,
+  val latestMovementDate: LocalDate?,
 ) : MismatchedPrisonerLocations(offenderNo, type.name) {
-  override fun toString() = "MismatchedPrisonerLocationStatus(offenderNo=$offenderNo, type=$type, nomisBookingId=$nomisBookingId, nomisValue=$nomisValue, dpsValue=$dpsValue, suspectedCorruption=$suspectedCorruption)"
+  override fun toString() = "MismatchedPrisonerLocationStatus(offenderNo=$offenderNo, type=$type, nomisBookingId=$nomisBookingId, nomisValue=$nomisValue, dpsValue=$dpsValue, suspectedCorruption=$suspectedCorruption, latestMovementDate=$latestMovementDate)"
 
   enum class Type {
     STATUS_ACTIVE,

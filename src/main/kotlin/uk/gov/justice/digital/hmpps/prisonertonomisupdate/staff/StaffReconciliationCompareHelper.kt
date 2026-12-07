@@ -1,7 +1,7 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff
 
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffAccount
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffDetails
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff.model.PrisonUserAccount
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff.model.PrisonUserReconciliationResponse
 import java.time.LocalDateTime
@@ -31,7 +31,7 @@ data class StaffAccountSummary(
 )
 
 // Nomis conversions
-fun StaffDetails.toStaff() = StaffSummary(
+fun StaffResponse.toStaff() = StaffSummary(
   staffId = id,
   firstName = firstName,
   lastName = lastName,
