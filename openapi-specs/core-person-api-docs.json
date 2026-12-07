@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-12-02.6657.3d09628"
+    "version" : "2026-12-04.6708.d4ecba6"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -1000,8 +1000,8 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
           }
         },
         "security" : [ {
@@ -1649,8 +1649,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PrisonIdentifierCreateResponse"
+                  }
+                }
+              }
+            }
           }
         },
         "security" : [ {
@@ -2454,8 +2464,7 @@
         } ],
         "responses" : {
           "204" : {
-            "description" : "No Content",
-            "content" : { }
+            "description" : "No Content"
           }
         },
         "security" : [ {
@@ -2722,7 +2731,7 @@
           "type" : {
             "type" : "string",
             "description" : "The identifier type",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DL", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PASS", "PNC", "PORT_REF", "NOMS", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "NATIONAL_INSURANCE_NUMBER", "DRIVER_LICENSE_NUMBER", "DRL", "PST", "AI02", "UNKNOWN" ],
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DL", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PASS", "PNC", "PORT_REF", "NOMS", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "UNKNOWN" ],
             "example" : "PNC"
           },
           "value" : {
@@ -3761,7 +3770,7 @@
           },
           "verified" : {
             "type" : [ "boolean", "null" ],
-            "description" : "Whether the identifier has been verified",
+            "description" : "Whether the identifier has been verified, left unchanged if not provided",
             "example" : true
           },
           "userId" : {
@@ -4303,7 +4312,7 @@
           "identifierType" : {
             "type" : "string",
             "description" : "Type of identifier",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DL", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PASS", "PNC", "PORT_REF", "NOMS", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "NATIONAL_INSURANCE_NUMBER", "DRIVER_LICENSE_NUMBER", "DRL", "PST", "AI02", "UNKNOWN" ],
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DL", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PASS", "PNC", "PORT_REF", "NOMS", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "UNKNOWN" ],
             "example" : "PNC"
           },
           "identifier" : {
@@ -4328,6 +4337,18 @@
           }
         },
         "required" : [ "identifier", "identifierType", "userId" ]
+      },
+      "PrisonIdentifierCreateResponse" : {
+        "type" : "object",
+        "description" : "A created prisoner identifier",
+        "properties" : {
+          "cprIdentifierId" : {
+            "type" : "string",
+            "description" : "The identifier id",
+            "example" : "3e2b1d8a-9f3c-4a1f-8b2d-112233445566"
+          }
+        },
+        "required" : [ "cprIdentifierId" ]
       },
       "PrisonAliasCreateRequest" : {
         "type" : "object",
@@ -5179,7 +5200,7 @@
           "type" : {
             "type" : "string",
             "description" : "Type of identifier",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DL", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PASS", "PNC", "PORT_REF", "NOMS", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "NATIONAL_INSURANCE_NUMBER", "DRIVER_LICENSE_NUMBER", "DRL", "PST", "AI02", "UNKNOWN" ],
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DL", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PASS", "PNC", "PORT_REF", "NOMS", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "UNKNOWN" ],
             "example" : "PNC"
           },
           "value" : {
