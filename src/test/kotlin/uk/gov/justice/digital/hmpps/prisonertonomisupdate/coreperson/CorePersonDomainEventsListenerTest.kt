@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.contactCreatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.contactUpdatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.corePersonMergeMessage
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.identifiersCreatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.religionCreatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.listeners.EventFeatureSwitch
 
@@ -56,6 +57,15 @@ internal class CorePersonDomainEventsListenerTest(@Autowired private val jsonMap
     @Test
     internal fun `will route contact mapping retries to the contact service`() = runTest {
       val retryMessage = """{"mapping":{"cprId":"11111111-2222-3333-4444-555555555555"},"telemetryAttributes":{},"entityName":"core-person-contact"}"""
+
+      listener.onMessage(rawMessage = retryMessage(retryMessage)).join()
+
+      verify(corePersonSynchronisationService).retryCreateMapping(retryMessage)
+    }
+
+    @Test
+    internal fun `will route identifier mapping retries to the identifier service`() = runTest {
+      val retryMessage = """{"mapping":{"cprId":"11111111-2222-3333-4444-555555555555"},"telemetryAttributes":{},"entityName":"core-person-identifier"}"""
 
       listener.onMessage(rawMessage = retryMessage(retryMessage)).join()
 
@@ -138,6 +148,29 @@ internal class CorePersonDomainEventsListenerTest(@Autowired private val jsonMap
       }
 
       @Test
+      internal fun `will call identifier service with create identifiers data`() = runTest {
+        listener.onMessage(
+          rawMessage = identifiersCreatedMessage(
+            "A1234BC",
+            listOf("11111111-2222-3333-4444-555555555555", "22222222-3333-4444-5555-666666666666"),
+            source = "core-person-record",
+          ),
+        ).join()
+
+        verify(corePersonSynchronisationService).identifiersCreated(
+          check { it ->
+            assertThat(it.additionalInformation.identifiers.map { identifier -> identifier.cprIdentifierId.toString() })
+              .containsExactly("11111111-2222-3333-4444-555555555555", "22222222-3333-4444-5555-666666666666")
+            assertThat(it.additionalInformation.identifiers.map { identifier -> identifier.cprAliasId.toString() })
+              .containsOnly("4f2b1d8a-9f3c-4a1f-8b2d-112233445566")
+            assertThat(it.personReference.identifiers.first { it.type == "prisonNumber" }.value).isEqualTo("A1234BC")
+          },
+          eq(EventSource(value = "core-person-record", type = "String")),
+        )
+        verifyNoInteractions(corePersonMergeService)
+      }
+
+      @Test
       internal fun `will call core person merge service when the event has a null event source`() = runTest {
         listener.onMessage(
           rawMessage = corePersonMergeMessage("A1234BC", source = null),
@@ -184,6 +217,9 @@ internal class CorePersonDomainEventsListenerTest(@Autowired private val jsonMap
         ).join()
         listener.onMessage(
           rawMessage = contactUpdatedMessage("A1234BC", "11111111-2222-3333-4444-555555555555"),
+        ).join()
+        listener.onMessage(
+          rawMessage = identifiersCreatedMessage("A1234BC", listOf("11111111-2222-3333-4444-555555555555")),
         ).join()
 
         verifyNoInteractions(corePersonMergeService)

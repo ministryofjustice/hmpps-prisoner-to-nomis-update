@@ -1,33 +1,41 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson
 
 import com.microsoft.applicationinsights.TelemetryClient
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.readValue
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_ADDRESS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_CONTACT
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_IDENTIFIER
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_RELIGION
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ParentEntityNotFoundRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressUsageMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonContactMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonContactMappingDto.NomisContactType
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.OffenderIdentifierMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReligionMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonInsertReligionRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonMergeRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonReligionRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderAddressRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderEmailRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifierRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderPhoneRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.CreateMappingRetryMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.CreateMappingRetryable
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.PersonReferenceList
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.createMapping
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.synchronise
 import java.util.UUID
 
@@ -41,10 +49,13 @@ class CorePersonSynchronisationService(
   private val jsonMapper: JsonMapper,
 ) : CreateMappingRetryable {
   companion object {
+    private val log: Logger = LoggerFactory.getLogger(this::class.java)
+
     enum class MappingTypes(val entityName: String) {
       CORE_PERSON_RELIGION("core-person-religion"),
       CORE_PERSON_ADDRESS("core-person-address"),
       CORE_PERSON_CONTACT("core-person-contact"),
+      CORE_PERSON_IDENTIFIER("core-person-identifier"),
       ;
 
       companion object {
@@ -291,12 +302,82 @@ class CorePersonSynchronisationService(
     }
   }
 
+  suspend fun identifiersCreated(event: IdentifiersEvent, eventSource: EventSource?) {
+    val prisonNumber = event.personReference.identifiers.first { it.type == "prisonNumber" }.value
+    val cprIdentifierIds = event.additionalInformation.identifiers.map { it.cprIdentifierId.toString() }
+    val telemetryMap = mutableMapOf(
+      "prisonNumber" to prisonNumber,
+      "cprIdentifierIds" to cprIdentifierIds.joinToString(),
+    )
+
+    if (!eventSource.didOriginateInCpr()) {
+      telemetryClient.trackEvent("${CORE_PERSON_IDENTIFIER.entityName}-create-ignored", telemetryMap)
+      return
+    }
+
+    // on a retry some identifiers may have already been created and mapped
+    val unmappedCprIdentifierIds = cprIdentifierIds.filter { corePersonMappingApiService.getByCprIdentifierIdOrNull(it) == null }
+    if (unmappedCprIdentifierIds.isEmpty()) {
+      telemetryClient.trackEvent("${CORE_PERSON_IDENTIFIER.entityName}-create-duplicate", telemetryMap)
+      return
+    }
+
+    val createdIdentifiers = runCatching {
+      val allCprIdentifiers = corePersonCprApiService.getPrisonerIdentifiers(prisonNumber).associateBy { it.cprIdentifierId }
+      val cprIdentifiers = unmappedCprIdentifierIds.map {
+        allCprIdentifiers[it] ?: throw IllegalStateException("Identifier $it not found in CPR for prisoner $prisonNumber")
+      }
+      val response = corePersonNomisApiService.createOffenderIdentifiers(
+        prisonNumber,
+        CreateOffenderIdentifiersRequest(identifiers = cprIdentifiers.map { it.toNomisCreateRequest() }),
+      )
+      if (response.identifiers.size != cprIdentifiers.size) {
+        throw IllegalStateException("Requested ${cprIdentifiers.size} identifiers to be created in NOMIS but ${response.identifiers.size} were returned")
+      }
+      unmappedCprIdentifierIds.zip(response.identifiers).map { (cprIdentifierId, nomisIdentifier) ->
+        OffenderIdentifierMappingDto(
+          cprId = cprIdentifierId,
+          nomisOffenderId = response.offenderId,
+          nomisIdentifierSequence = nomisIdentifier.sequence.toInt(),
+          nomisPrisonNumber = prisonNumber,
+          mappingType = OffenderIdentifierMappingDto.MappingType.CPR_CREATED,
+        )
+      }
+    }.onFailure {
+      telemetryClient.trackEvent(
+        "${CORE_PERSON_IDENTIFIER.entityName}-create-failed",
+        telemetryMap + ("reason" to (it.message ?: it.javaClass.name)),
+      )
+    }.getOrThrow()
+
+    createdIdentifiers.forEach { mapping ->
+      val identifierTelemetry = mapOf(
+        "prisonNumber" to prisonNumber,
+        "cprIdentifierId" to mapping.cprId,
+        "nomisOffenderId" to mapping.nomisOffenderId.toString(),
+        "nomisIdentifierSequence" to mapping.nomisIdentifierSequence.toString(),
+      )
+      createMapping(
+        mapping = mapping,
+        telemetryClient = telemetryClient,
+        postMapping = { corePersonMappingApiService.createIdentifierMapping(it) },
+        eventTelemetry = identifierTelemetry,
+        retryQueueService = corePersonRetryQueueService,
+        name = CORE_PERSON_IDENTIFIER.entityName,
+        log = log,
+      ).onSuccess {
+        telemetryClient.trackEvent("${CORE_PERSON_IDENTIFIER.entityName}-create-success", identifierTelemetry)
+      }
+    }
+  }
+
   override suspend fun retryCreateMapping(message: String) {
     val baseMapping: CreateMappingRetryMessage<*> = message.fromJson()
     when (MappingTypes.fromEntityName(baseMapping.entityName)) {
       CORE_PERSON_RELIGION -> createReligionMapping(message.fromJson())
       CORE_PERSON_ADDRESS -> createAddressMapping(message.fromJson())
       CORE_PERSON_CONTACT -> createContactMapping(message.fromJson())
+      CORE_PERSON_IDENTIFIER -> createIdentifierMapping(message.fromJson())
     }
   }
 
@@ -322,6 +403,15 @@ class CorePersonSynchronisationService(
     corePersonMappingApiService.createContactMapping(message.mapping).also {
       telemetryClient.trackEvent(
         "${CORE_PERSON_CONTACT.entityName}-create-success",
+        message.telemetryAttributes,
+      )
+    }
+  }
+
+  suspend fun createIdentifierMapping(message: CreateMappingRetryMessage<OffenderIdentifierMappingDto>) {
+    corePersonMappingApiService.createIdentifierMapping(message.mapping).also {
+      telemetryClient.trackEvent(
+        "${CORE_PERSON_IDENTIFIER.entityName}-create-success",
         message.telemetryAttributes,
       )
     }
@@ -357,6 +447,21 @@ class CorePersonSynchronisationService(
     val cprAddressId: UUID,
   )
 
+  data class IdentifiersEvent(
+    val eventType: String,
+    val additionalInformation: CprIdentifiersInfo,
+    val personReference: PersonReferenceList,
+  )
+
+  data class CprIdentifiersInfo(
+    val identifiers: List<CprIdentifierInfo>,
+  )
+
+  data class CprIdentifierInfo(
+    val cprIdentifierId: UUID,
+    val cprAliasId: UUID,
+  )
+
   private inline fun <reified T> String.fromJson(): T = jsonMapper.readValue(this)
 }
 
@@ -383,6 +488,20 @@ private fun PrisonAddress.toNomisCreateRequest() = CreateOffenderAddressRequest(
   endDate = endDate,
   addressUsages = this.addressUsage.map { it.addressUsageCode.name }.toSet(),
 )
+
+private fun PrisonIdentifierResponse.toNomisCreateRequest() = CreateOffenderIdentifierRequest(
+  type = type.value.toNomisIdentifierType(),
+  identifier = value,
+  issuedAuthority = comment,
+  verified = verified ?: false,
+)
+
+// reverse of the identifier type mapping performed when migrating from NOMIS to CPR
+private fun String.toNomisIdentifierType(): String = when (this) {
+  "PORT_REF" -> "PORT REF"
+  "SHARED_ALIAS" -> "SHARED ALIAS"
+  else -> this
+}
 
 // NOMIS and CPR have slightly different country codes so need to translate
 private fun String.toNomisCountryCode(): String = when (this) {
