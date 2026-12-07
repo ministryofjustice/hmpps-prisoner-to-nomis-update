@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-26.747.7228b72"
+    "version" : "2026-12-03.762.6c305d6"
   },
   "servers" : [ {
     "url" : "/",
@@ -280,7 +280,7 @@
             }
           },
           "409" : {
-            "description" : "CsraReviewNotWritable: the review has been closed or archived by a prisoner movement and can no longer be edited. ConcurrentUpdate: another request changed it at the same time - re-read it and try again",
+            "description" : "CsraReviewAlreadyFinalized: the review already has a final rating and cannot accept an interim rating. CsraReviewNotWritable: the review has been closed or archived by a prisoner movement and can no longer be edited. ConcurrentUpdate: another request changed it at the same time - re-read it and try again",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -3233,10 +3233,9 @@
             "example" : "RECENT_CHANGE_IN_BEHAVIOUR_OR_THINKING"
           },
           "mdtChairName" : {
-            "type" : "string",
-            "description" : "The name of who chaired the multidisciplinary meeting. Captured for every rating, including Standard risk.",
-            "example" : "Sue Carter",
-            "minLength" : 1
+            "type" : [ "string", "null" ],
+            "description" : "The name of who chaired the multidisciplinary meeting. Required when confirming a final rating; no chair is required for an interim rating.",
+            "example" : "Sue Carter"
           },
           "mdtReviewed" : {
             "type" : [ "boolean", "null" ],
@@ -3402,11 +3401,11 @@
           "nextReviewDate" : {
             "type" : [ "string", "null" ],
             "format" : "date",
-            "description" : "When the prisoner's next review is due. Chosen by the reviewer rather than computed, unlike the assessment journey. Captured for high-risk ratings only and must be in the future.",
+            "description" : "When the prisoner's next review is due. Required for interim ratings and chosen by the reviewer rather than computed. For final ratings, captured for high-risk ratings only. Must be in the future.",
             "example" : "2027-07-03"
           }
         },
-        "required" : [ "evidenceSources", "mdtChairName", "prisonId", "rating", "reviewComment", "reviewReason", "riskTo", "vulnerabilities" ]
+        "required" : [ "evidenceSources", "prisonId", "rating", "reviewComment", "reviewReason", "riskTo", "vulnerabilities" ]
       },
       "CsraReviewAnswers" : {
         "type" : "object",
