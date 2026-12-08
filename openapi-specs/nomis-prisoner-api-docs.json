@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-04.2463.4ae843b"
+    "version" : "2026-12-07.2473.e594892"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -8374,6 +8374,177 @@
           },
           "403" : {
             "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core-person/{offenderId}/identifier/{sequenceNumber}" : {
+      "get" : {
+        "tags" : [ "core-person-resource" ],
+        "summary" : "Get an identifier by offender id and sequence number",
+        "description" : "Retrieves an offender identifier. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "getIdentifier",
+        "parameters" : [ {
+          "name" : "offenderId",
+          "in" : "path",
+          "description" : "The offender id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id",
+            "example" : 1234567
+          },
+          "example" : 1234567
+        }, {
+          "name" : "sequenceNumber",
+          "in" : "path",
+          "description" : "The sequence number",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The sequence number",
+            "example" : 3
+          },
+          "example" : 3
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Identifier returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Identifier"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Identifier or offender does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "core-person-resource" ],
+        "summary" : "Updates an offender identifier",
+        "description" : "Updates the value, issued authority and verified flag of an offender identifier by offender id and sequence number. The identifier type cannot be changed. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "updateOffenderIdentifier",
+        "parameters" : [ {
+          "name" : "offenderId",
+          "in" : "path",
+          "description" : "The offender id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id",
+            "example" : 1234567
+          },
+          "example" : 1234567
+        }, {
+          "name" : "sequenceNumber",
+          "in" : "path",
+          "description" : "The sequence number",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The sequence number",
+            "example" : 3
+          },
+          "example" : 3
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateOffenderIdentifierRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Identifier updated"
+          },
+          "400" : {
+            "description" : "Invalid request, e.g. a blank identifier",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Another identifier with the same type and value already exists for the prisoner, on any alias",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Identifier or offender does not exist",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -20546,6 +20717,71 @@
         }
       }
     },
+    "/prisoners/{offenderNo}/imprisonment-statuses" : {
+      "get" : {
+        "tags" : [ "legal-status-resource" ],
+        "summary" : "Gets all imprisonment statuses for a prisoner across all of their bookings",
+        "description" : "Results are ordered by booking id then imprisonment status sequence. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "getImprisonmentStatuses",
+        "parameters" : [ {
+          "name" : "offenderNo",
+          "in" : "path",
+          "description" : "The NOMIS id of the offender",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "The NOMIS id of the offender",
+            "example" : "A1234AA"
+          },
+          "example" : "A1234AA"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Imprisonment statuses, empty if the prisoner has none",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Offender not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/prisoners/{offenderNo}/csras" : {
       "get" : {
         "tags" : [ "csra-resource" ],
@@ -21909,6 +22145,81 @@
           },
           "404" : {
             "description" : "Offender booking not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prisoners/booking-id/{bookingId}/imprisonment-statuses/{sequence}" : {
+      "get" : {
+        "tags" : [ "legal-status-resource" ],
+        "summary" : "Gets a single imprisonment status by booking id and imprisonment status sequence",
+        "description" : "Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "getImprisonmentStatus",
+        "parameters" : [ {
+          "name" : "bookingId",
+          "in" : "path",
+          "description" : "The booking id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The booking id",
+            "example" : 1234567
+          },
+          "example" : 1234567
+        }, {
+          "name" : "sequence",
+          "in" : "path",
+          "description" : "The imprisonment status sequence within the booking",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The imprisonment status sequence within the booking",
+            "example" : 1
+          },
+          "example" : 1
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Imprisonment status",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Booking or imprisonment status not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW role",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -28590,81 +28901,6 @@
           },
           "404" : {
             "description" : "Offender does not exist",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core-person/{offenderId}/identifier/{sequenceNumber}" : {
-      "get" : {
-        "tags" : [ "core-person-resource" ],
-        "summary" : "Get an identifier by offender id and sequence number",
-        "description" : "Retrieves an offender identifier. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
-        "operationId" : "getIdentifier",
-        "parameters" : [ {
-          "name" : "offenderId",
-          "in" : "path",
-          "description" : "The offender id",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "The offender id",
-            "example" : 1234567
-          },
-          "example" : 1234567
-        }, {
-          "name" : "sequenceNumber",
-          "in" : "path",
-          "description" : "The sequence number",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "The sequence number",
-            "example" : 3
-          },
-          "example" : 3
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Identifier returned",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Identifier"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Unauthorized to access this endpoint",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Identifier or offender does not exist",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -35853,6 +36089,27 @@
           }
         },
         "required" : [ "active" ]
+      },
+      "UpdateOffenderIdentifierRequest" : {
+        "type" : "object",
+        "properties" : {
+          "identifier" : {
+            "type" : "string",
+            "description" : "The identifier value, truncated to 20 characters if longer",
+            "example" : "20/0071818T",
+            "minLength" : 1
+          },
+          "issuedAuthority" : {
+            "type" : [ "string", "null" ],
+            "description" : "The issued authority, truncated with a see DPS suffix if longer than 240 characters. Blank is treated as null",
+            "example" : "Met Police"
+          },
+          "verified" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "Verified, left unchanged if not provided"
+          }
+        },
+        "required" : [ "identifier" ]
       },
       "UpdateAmendment" : {
         "type" : "object",
@@ -43182,6 +43439,81 @@
         },
         "required" : [ "activeBookingId", "deletedOffenderNo", "previousBookingId", "requestDateTime", "retainedOffenderNo" ]
       },
+      "ImprisonmentStatusResponse" : {
+        "type" : "object",
+        "description" : "An imprisonment status (legal status) for a booking",
+        "properties" : {
+          "bookingId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The booking id",
+            "example" : 1234567
+          },
+          "bookingSequence" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The booking sequence, 1 is the current or latest booking",
+            "example" : 1
+          },
+          "sequence" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The imprisonment status sequence within the booking",
+            "example" : 1
+          },
+          "offenderNo" : {
+            "type" : "string",
+            "description" : "The NOMIS id of the offender",
+            "example" : "A1234AA"
+          },
+          "prisonId" : {
+            "type" : "string",
+            "description" : "The prison where the status was recorded",
+            "example" : "BXI"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/CodeDescription",
+            "description" : "The imprisonment status code and description. The description is the code when the code is not in reference data"
+          },
+          "effectiveDateTime" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "The date and time the status became effective"
+          },
+          "expiryDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "The date the status expired"
+          },
+          "active" : {
+            "type" : "boolean",
+            "description" : "Whether this is the active (latest) status for the booking"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ],
+            "description" : "Comment text"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "The user who created the record"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "The date and time the record was created"
+          },
+          "updatedBy" : {
+            "type" : [ "string", "null" ],
+            "description" : "The user who last modified the record"
+          },
+          "updatedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The date and time the record was last modified"
+          }
+        },
+        "required" : [ "active", "bookingId", "bookingSequence", "createdAt", "createdBy", "effectiveDateTime", "offenderNo", "prisonId", "sequence", "status" ]
+      },
       "CsraGetDto" : {
         "type" : "object",
         "properties" : {
@@ -48917,6 +49249,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "txnEntrySeq" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "txnEntryDate" : {
             "type" : "string",
             "format" : "date-time"
@@ -48929,10 +49265,6 @@
           },
           "txnEntryAmount" : {
             "type" : "number"
-          },
-          "txnEntrySeq" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         },
         "required" : [ "txnEntryAmount", "txnEntryDate", "txnEntrySeq", "txnId" ]
