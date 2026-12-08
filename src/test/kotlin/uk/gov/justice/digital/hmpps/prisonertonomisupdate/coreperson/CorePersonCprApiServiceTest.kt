@@ -118,6 +118,33 @@ class CorePersonCprApiServiceTest {
   }
 
   @Nested
+  inner class GetPrisonerIdentifier {
+    private val prisonNumber = "A1234BC"
+    private val cprIdentifierId = "9c3e2d1b-1ccc-4ad3-a9f1-7c529645b0a1"
+
+    @Test
+    fun `will call the GET prisoner alias identifier endpoint`() = runTest {
+      corePersonCprApi.stubGetPrisonerIdentifier(prisonNumber, cprIdentifierId)
+
+      apiService.getPrisonerIdentifier(prisonNumber, cprIdentifierId)
+
+      corePersonCprApi.verify(
+        getRequestedFor(urlPathEqualTo("/person/prison/$prisonNumber/aliases/identifiers/$cprIdentifierId")),
+      )
+    }
+
+    @Test
+    fun `will return the prisoner identifier`() = runTest {
+      corePersonCprApi.stubGetPrisonerIdentifier(prisonNumber, cprIdentifierId)
+
+      val response = apiService.getPrisonerIdentifier(prisonNumber, cprIdentifierId)
+
+      assertThat(response.cprIdentifierId).isEqualTo(cprIdentifierId)
+      assertThat(response.value).isEqualTo("2000/1234567A")
+    }
+  }
+
+  @Nested
   inner class GetPrisonerIdentifiers {
     private val prisonNumber = "A1234BC"
     private val cprIdentifierId1 = "9c3e2d1b-1ccc-4ad3-a9f1-7c529645b0a1"
