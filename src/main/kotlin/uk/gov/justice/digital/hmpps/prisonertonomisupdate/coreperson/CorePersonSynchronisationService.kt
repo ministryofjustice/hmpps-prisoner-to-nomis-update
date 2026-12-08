@@ -31,6 +31,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Cr
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderPhoneRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.CreateMappingRetryMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.CreateMappingRetryable
@@ -371,6 +372,38 @@ class CorePersonSynchronisationService(
     }
   }
 
+  suspend fun identifierUpdated(event: IdentifierEvent, eventSource: EventSource?) {
+    val prisonNumber = event.personReference.identifiers.first { it.type == "prisonNumber" }.value
+    val cprIdentifierId = event.additionalInformation.cprIdentifierId.toString()
+    val telemetryMap = mutableMapOf(
+      "prisonNumber" to prisonNumber,
+      "cprIdentifierId" to cprIdentifierId,
+    )
+
+    if (!eventSource.didOriginateInCpr()) {
+      telemetryClient.trackEvent("${CORE_PERSON_IDENTIFIER.entityName}-update-ignored", telemetryMap)
+      return
+    }
+
+    runCatching {
+      val mapping = corePersonMappingApiService.getByCprIdentifierId(cprIdentifierId).also {
+        telemetryMap["nomisOffenderId"] = it.nomisOffenderId.toString()
+        telemetryMap["nomisIdentifierSequence"] = it.nomisIdentifierSequence.toString()
+      }
+      val cprIdentifier = corePersonCprApiService.getPrisonerIdentifier(prisonNumber, cprIdentifierId)
+      corePersonNomisApiService.updateOffenderIdentifier(
+        offenderId = mapping.nomisOffenderId,
+        sequence = mapping.nomisIdentifierSequence.toLong(),
+        request = cprIdentifier.toNomisUpdateRequest(),
+      )
+    }.onSuccess {
+      telemetryClient.trackEvent("${CORE_PERSON_IDENTIFIER.entityName}-update-success", telemetryMap)
+    }.onFailure { e ->
+      telemetryClient.trackEvent("${CORE_PERSON_IDENTIFIER.entityName}-update-failed", telemetryMap + ("reason" to (e.message ?: e.javaClass.name)))
+      throw e
+    }
+  }
+
   override suspend fun retryCreateMapping(message: String) {
     val baseMapping: CreateMappingRetryMessage<*> = message.fromJson()
     when (MappingTypes.fromEntityName(baseMapping.entityName)) {
@@ -462,6 +495,12 @@ class CorePersonSynchronisationService(
     val cprAliasId: UUID,
   )
 
+  data class IdentifierEvent(
+    val eventType: String,
+    val additionalInformation: CprIdentifierInfo,
+    val personReference: PersonReferenceList,
+  )
+
   private inline fun <reified T> String.fromJson(): T = jsonMapper.readValue(this)
 }
 
@@ -494,6 +533,13 @@ private fun PrisonIdentifierResponse.toNomisCreateRequest() = CreateOffenderIden
   identifier = value,
   issuedAuthority = comment,
   verified = verified ?: false,
+)
+
+// identifier type cannot be changed in NOMIS, and a null verified flag leaves it unchanged
+private fun PrisonIdentifierResponse.toNomisUpdateRequest() = UpdateOffenderIdentifierRequest(
+  identifier = value,
+  issuedAuthority = comment,
+  verified = verified,
 )
 
 // reverse of the identifier type mapping performed when migrating from NOMIS to CPR
