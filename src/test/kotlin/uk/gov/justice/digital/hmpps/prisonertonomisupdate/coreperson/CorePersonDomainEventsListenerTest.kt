@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.contactCreatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.contactUpdatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.corePersonMergeMessage
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.identifierUpdatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.identifiersCreatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.religionCreatedMessage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.listeners.EventFeatureSwitch
@@ -171,6 +172,23 @@ internal class CorePersonDomainEventsListenerTest(@Autowired private val jsonMap
       }
 
       @Test
+      internal fun `will call identifier service with update identifier data`() = runTest {
+        listener.onMessage(
+          rawMessage = identifierUpdatedMessage("A1234BC", "11111111-2222-3333-4444-555555555555", source = "core-person-record"),
+        ).join()
+
+        verify(corePersonSynchronisationService).identifierUpdated(
+          check { it ->
+            assertThat(it.additionalInformation.cprIdentifierId.toString()).isEqualTo("11111111-2222-3333-4444-555555555555")
+            assertThat(it.additionalInformation.cprAliasId.toString()).isEqualTo("4f2b1d8a-9f3c-4a1f-8b2d-112233445566")
+            assertThat(it.personReference.identifiers.first { it.type == "prisonNumber" }.value).isEqualTo("A1234BC")
+          },
+          eq(EventSource(value = "core-person-record", type = "String")),
+        )
+        verifyNoInteractions(corePersonMergeService)
+      }
+
+      @Test
       internal fun `will call core person merge service when the event has a null event source`() = runTest {
         listener.onMessage(
           rawMessage = corePersonMergeMessage("A1234BC", source = null),
@@ -220,6 +238,9 @@ internal class CorePersonDomainEventsListenerTest(@Autowired private val jsonMap
         ).join()
         listener.onMessage(
           rawMessage = identifiersCreatedMessage("A1234BC", listOf("11111111-2222-3333-4444-555555555555")),
+        ).join()
+        listener.onMessage(
+          rawMessage = identifierUpdatedMessage("A1234BC", "11111111-2222-3333-4444-555555555555"),
         ).join()
 
         verifyNoInteractions(corePersonMergeService)

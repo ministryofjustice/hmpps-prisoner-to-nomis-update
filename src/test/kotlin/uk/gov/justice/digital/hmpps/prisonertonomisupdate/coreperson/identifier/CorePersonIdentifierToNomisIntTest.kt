@@ -1,8 +1,12 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.identifier
 
+import com.github.tomakehurst.wiremock.client.WireMock.absent
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.kotlin.await
 import org.awaitility.kotlin.untilAsserted
@@ -323,6 +327,209 @@ class CorePersonIdentifierToNomisIntTest(
         }
       }
     }
+  }
+
+  @Nested
+  @DisplayName("core-person-record.prison.identifier.updated")
+  inner class IdentifierUpdated {
+    private val prisonNumber = "A1234BC"
+    private val cprIdentifierId = "11111111-2222-3333-4444-555555555555"
+    private val nomisOffenderId = 98765L
+    private val nomisSequence = 3L
+
+    @Nested
+    @DisplayName("when NOMIS is the origin of an identifier update")
+    inner class WhenNomisUpdated {
+      @BeforeEach
+      fun setUp() {
+        publishIdentifierUpdatedDomainEvent(prisonNumber, cprIdentifierId, source = "nomis")
+        waitForAnyProcessingToComplete("core-person-identifier-update-ignored")
+      }
+
+      @Test
+      fun `will send telemetry event showing the ignore`() {
+        verify(telemetryClient).trackEvent(
+          eq("core-person-identifier-update-ignored"),
+          check {
+            assertThat(it).containsEntry("prisonNumber", prisonNumber)
+            assertThat(it).containsEntry("cprIdentifierId", cprIdentifierId)
+          },
+          isNull(),
+        )
+      }
+
+      @Test
+      fun `will not update the identifier in NOMIS`() {
+        nomisApi.verify(0, putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/identifier/$nomisSequence")))
+      }
+    }
+
+    @Nested
+    @DisplayName("when CPR is the origin of an identifier update")
+    inner class WhenCprUpdated {
+      @Nested
+      @DisplayName("when the identifier is mapped")
+      inner class HappyPath {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetIdentifierMapping(
+            cprIdentifierId,
+            identifierMapping(cprIdentifierId).copy(nomisOffenderId = nomisOffenderId, nomisIdentifierSequence = nomisSequence.toInt()),
+          )
+          corePersonCprApi.stubGetPrisonerIdentifier(prisonNumber, cprIdentifierId)
+          nomisApi.stubUpdateOffenderIdentifier(nomisOffenderId, nomisSequence)
+
+          publishIdentifierUpdatedDomainEvent(prisonNumber, cprIdentifierId)
+          waitForAnyProcessingToComplete("core-person-identifier-update-success")
+        }
+
+        @Test
+        fun `will get the identifier from CPR`() {
+          corePersonCprApi.verify(
+            getRequestedFor(urlPathEqualTo("/person/prison/$prisonNumber/aliases/identifiers/$cprIdentifierId")),
+          )
+        }
+
+        @Test
+        fun `will update the identifier in NOMIS using the mapped offender and sequence`() {
+          nomisApi.verify(
+            putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/identifier/$nomisSequence"))
+              .withRequestBodyJsonPath("identifier", "2000/1234567A")
+              .withRequestBodyJsonPath("issuedAuthority", "Met Police")
+              .withRequestBodyJsonPath("verified", true),
+          )
+        }
+
+        @Test
+        fun `will send success telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-identifier-update-success"),
+            check {
+              assertThat(it).containsEntry("prisonNumber", prisonNumber)
+              assertThat(it).containsEntry("cprIdentifierId", cprIdentifierId)
+              assertThat(it).containsEntry("nomisOffenderId", nomisOffenderId.toString())
+              assertThat(it).containsEntry("nomisIdentifierSequence", nomisSequence.toString())
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when verified and comment are not set in CPR")
+      inner class NullableFields {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetIdentifierMapping(
+            cprIdentifierId,
+            identifierMapping(cprIdentifierId).copy(nomisOffenderId = nomisOffenderId, nomisIdentifierSequence = nomisSequence.toInt()),
+          )
+          corePersonCprApi.stubGetPrisonerIdentifier(
+            prisonNumber,
+            cprIdentifierId,
+            prisonerIdentifier(prisonNumber, cprIdentifierId).copy(comment = null, verified = null),
+          )
+          nomisApi.stubUpdateOffenderIdentifier(nomisOffenderId, nomisSequence)
+
+          publishIdentifierUpdatedDomainEvent(prisonNumber, cprIdentifierId)
+          waitForAnyProcessingToComplete("core-person-identifier-update-success")
+        }
+
+        @Test
+        fun `will not send verified or issued authority to NOMIS`() {
+          nomisApi.verify(
+            putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/identifier/$nomisSequence"))
+              .withRequestBody(matchingJsonPath("$.verified", absent()))
+              .withRequestBody(matchingJsonPath("$.issuedAuthority", absent())),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when the identifier is not mapped")
+      inner class MappingMissing {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetIdentifierMapping(cprIdentifierId, mapping = null)
+
+          publishIdentifierUpdatedDomainEvent(prisonNumber, cprIdentifierId)
+          waitForAnyProcessingToComplete("core-person-identifier-update-failed")
+        }
+
+        @Test
+        fun `will not update NOMIS`() {
+          nomisApi.verify(0, putRequestedFor(urlPathMatching("/core-person/.*/identifier/.*")))
+        }
+
+        @Test
+        fun `will send failure telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-identifier-update-failed"),
+            check {
+              assertThat(it).containsEntry("cprIdentifierId", cprIdentifierId)
+              assertThat(it).containsKey("reason")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when NOMIS rejects the update as a duplicate")
+      inner class NomisConflict {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetIdentifierMapping(
+            cprIdentifierId,
+            identifierMapping(cprIdentifierId).copy(nomisOffenderId = nomisOffenderId, nomisIdentifierSequence = nomisSequence.toInt()),
+          )
+          corePersonCprApi.stubGetPrisonerIdentifier(prisonNumber, cprIdentifierId)
+          nomisApi.stubUpdateOffenderIdentifier(nomisOffenderId, nomisSequence, status = HttpStatus.CONFLICT)
+
+          publishIdentifierUpdatedDomainEvent(prisonNumber, cprIdentifierId)
+          waitForAnyProcessingToComplete("core-person-identifier-update-failed")
+        }
+
+        @Test
+        fun `will send failure telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-identifier-update-failed"),
+            check {
+              assertThat(it).containsEntry("cprIdentifierId", cprIdentifierId)
+              assertThat(it).containsEntry("nomisOffenderId", nomisOffenderId.toString())
+              assertThat(it["reason"]).contains("409")
+            },
+            isNull(),
+          )
+        }
+      }
+    }
+  }
+
+  private fun publishIdentifierUpdatedDomainEvent(prisonNumber: String, cprIdentifierId: String, source: String = "core-person-record") {
+    val eventType = "core-person-record.prison.identifier.updated"
+    val payload = """
+      {
+        "eventType": "$eventType",
+        "additionalInformation": { "cprIdentifierId": "$cprIdentifierId", "cprAliasId": "4f2b1d8a-9f3c-4a1f-8b2d-112233445566" },
+        "personReference": {
+          "identifiers": [{ "type": "prisonNumber", "value": "$prisonNumber" }]
+        }
+      }
+    """.trimIndent()
+
+    awsSnsClient.publish(
+      PublishRequest.builder()
+        .topicArn(topicArn)
+        .message(payload)
+        .messageAttributes(
+          mapOf(
+            "eventType" to MessageAttributeValue.builder().dataType("String").stringValue(eventType).build(),
+            "eventSource" to MessageAttributeValue.builder().dataType("String").stringValue(source).build(),
+          ),
+        )
+        .build(),
+    ).get()
   }
 
   private fun publishIdentifiersCreatedDomainEvent(prisonNumber: String, cprIdentifierIds: List<String>, source: String = "core-person-record") {
