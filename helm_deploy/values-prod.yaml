@@ -26,6 +26,7 @@ generic-service:
     API_BASE_URL_FINANCE: https://prisoner-finance-sync-api.hmpps.service.justice.gov.uk
     API_BASE_URL_INCENTIVES: https://incentives-api.hmpps.service.justice.gov.uk
     API_BASE_URL_INCIDENTS: https://incident-reporting-api.hmpps.service.justice.gov.uk
+    API_BASE_URL_LEGAL_STATUS: https://legal-status-api.hmpps.service.justice.gov.uk
     API_BASE_URL_LOCATIONS: https://locations-inside-prison-api.hmpps.service.justice.gov.uk
     API_BASE_URL_MOVEMENTS_COURT: https://court-appearance-scheduler-api.hmpps.service.justice.gov.uk
     API_BASE_URL_MOVEMENTS_TAPS: https://external-movements-api.hmpps.service.justice.gov.uk
