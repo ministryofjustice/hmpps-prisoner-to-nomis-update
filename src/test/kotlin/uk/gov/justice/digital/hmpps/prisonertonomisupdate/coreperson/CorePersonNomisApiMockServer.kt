@@ -209,6 +209,17 @@ class CorePersonNomisApiMockServer(private val jsonMapper: JsonMapper) {
     )
   }
 
+  fun stubUpdateOffenderIdentifier(offenderId: Long, sequence: Long, status: HttpStatus = HttpStatus.OK) {
+    nomisApi.stubFor(
+      put(urlEqualTo("/core-person/$offenderId/identifier/$sequence")).willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(status.value())
+          .apply { if (status != HttpStatus.OK) withBody(jsonMapper.writeValueAsString(ErrorResponse(status = status.value()))) },
+      ),
+    )
+  }
+
   fun stubUpdateOffenderPhone(prisonNumber: String, phoneId: Long) {
     nomisApi.stubFor(
       put(urlEqualTo("/core-person/$prisonNumber/phone/$phoneId")).willReturn(

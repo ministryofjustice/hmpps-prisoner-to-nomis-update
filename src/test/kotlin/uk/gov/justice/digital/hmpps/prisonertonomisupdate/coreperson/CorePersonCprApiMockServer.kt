@@ -132,6 +132,21 @@ class CorePersonCprApiMockServer : WireMockServer(WIREMOCK_PORT) {
     )
   }
 
+  fun stubGetPrisonerIdentifier(
+    prisonNumber: String,
+    cprIdentifierId: String,
+    response: PrisonIdentifierResponse = prisonerIdentifier(prisonNumber, cprIdentifierId),
+  ) {
+    stubFor(
+      get("/person/prison/$prisonNumber/aliases/identifiers/$cprIdentifierId").willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(HttpStatus.OK.value())
+          .withBody(response),
+      ),
+    )
+  }
+
   fun stubGetPrisonerIdentifiers(
     prisonNumber: String,
     response: List<PrisonIdentifierResponse>,

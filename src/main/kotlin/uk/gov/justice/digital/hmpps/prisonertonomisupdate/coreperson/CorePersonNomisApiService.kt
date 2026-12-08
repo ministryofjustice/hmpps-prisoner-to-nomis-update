@@ -21,6 +21,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Cr
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderBelief
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderPhoneRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
 
@@ -88,4 +89,8 @@ class CorePersonNomisApiService(
   suspend fun createOffenderIdentifiers(prisonNumber: String, request: CreateOffenderIdentifiersRequest): CreateOffenderIdentifiersResponse = api
     .createOffenderIdentifiers(prisonNumber, request)
     .awaitSingle()
+
+  suspend fun updateOffenderIdentifier(offenderId: Long, sequence: Long, request: UpdateOffenderIdentifierRequest) {
+    api.updateOffenderIdentifier(offenderId, sequence, request).awaitSingleOrNull()
+  }
 }

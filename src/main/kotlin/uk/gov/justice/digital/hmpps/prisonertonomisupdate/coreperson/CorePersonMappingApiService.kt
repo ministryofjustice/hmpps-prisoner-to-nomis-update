@@ -76,6 +76,10 @@ class CorePersonMappingApiService(
     .retrieve()
     .awaitBodyOrNullForNotFound(corePersonBackoffSpec)
 
+  suspend fun getByCprIdentifierId(cprIdentifierId: String): OffenderIdentifierMappingDto = identifierApi
+    .getOffenderIdentifierMappingByCprId(cprIdentifierId)
+    .awaitBodyWithRetry(corePersonBackoffSpec)
+
   suspend fun createIdentifierMapping(mapping: OffenderIdentifierMappingDto) = identifierApi
     .prepare(identifierApi.createOffenderIdentifierMappingRequestConfig(mapping))
     .retrieve()

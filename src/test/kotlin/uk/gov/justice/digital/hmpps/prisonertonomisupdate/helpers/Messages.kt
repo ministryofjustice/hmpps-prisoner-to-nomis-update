@@ -103,6 +103,21 @@ fun identifiersCreatedMessage(prisonNumber: String, cprIdentifierIds: List<Strin
         "SigningCertURL": "https://sns.us-east-1.amazonaws.com/SimpleNotificationService-0000000000000000000000.pem"}      
 """.trimIndent()
 
+fun identifierUpdatedMessage(prisonNumber: String, cprIdentifierId: String, cprAliasId: String = "4f2b1d8a-9f3c-4a1f-8b2d-112233445566", source: String = "DPS") = """
+      {
+        "Type": "Notification", 
+        "MessageId": "48e8a79a-0f43-4338-bbd4-b0d745f1f8ec", 
+        "Token": null, 
+        "TopicArn": "arn:aws:sns:eu-west-2:000000000000:hmpps-domain-events", 
+        "Message": "{\"eventType\":\"core-person-record.prison.identifier.updated\", \"additionalInformation\": { \"cprIdentifierId\":\"$cprIdentifierId\", \"cprAliasId\":\"$cprAliasId\" },\"personReference\": {\"identifiers\":[{\"type\":\"prisonNumber\", \"value\":\"$prisonNumber\"}]}}",
+        "MessageAttributes": { "eventSource": {"Type": "String", "Value": "$source"} },
+        "SubscribeURL": null, 
+        "Timestamp": "2021-03-05T11:23:56.031Z", 
+        "SignatureVersion": "1", 
+        "Signature": "EXAMPLEpH+..", 
+        "SigningCertURL": "https://sns.us-east-1.amazonaws.com/SimpleNotificationService-0000000000000000000000.pem"}      
+""".trimIndent()
+
 // merge events are raised without an event source, so by default the MessageAttributes contain no eventSource
 fun corePersonMergeMessage(prisonNumber: String, source: String? = null) = """
       {
