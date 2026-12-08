@@ -166,6 +166,8 @@ abstract class SqsIntegrationTestBase : IntegrationTestBase() {
 
   internal val agencyRegistersQueue by lazy { hmppsQueueService.findByQueueId("agencyregisters") as HmppsQueue }
 
+  internal val legalStatusQueue by lazy { hmppsQueueService.findByQueueId("legalstatus") as HmppsQueue }
+
   internal val awsSnsClient by lazy { topic.snsClient }
   internal val topicArn by lazy { topic.arn }
 
@@ -228,6 +230,9 @@ abstract class SqsIntegrationTestBase : IntegrationTestBase() {
 
     agencyRegistersQueue.purgeQueue().get()
     agencyRegistersQueue.sqsDlqClient?.purgeQueue(agencyRegistersQueue.dlqUrl)?.get()
+
+    legalStatusQueue.purgeQueue().get()
+    legalStatusQueue.sqsDlqClient?.purgeQueue(legalStatusQueue.dlqUrl)?.get()
 
     fromNomisCourtSentencingQueue.purgeQueue().get()
 
