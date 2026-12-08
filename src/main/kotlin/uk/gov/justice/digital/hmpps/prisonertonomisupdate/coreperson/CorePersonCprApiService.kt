@@ -50,6 +50,10 @@ class CorePersonCprApiService(
     .getPrisonerContact(prisonNumber, cprContactId)
     .awaitSingle()
 
+  suspend fun getPrisonerIdentifier(prisonNumber: String, cprIdentifierId: String): PrisonIdentifierResponse = personApi
+    .getAliasIdentifierByPrisonNumber(prisonNumber, cprIdentifierId)
+    .awaitSingle()
+
   suspend fun getPrisonerIdentifiers(prisonNumber: String): List<PrisonIdentifierResponse> = personApi
     .getIdentifiersByPrisonNumber(prisonNumber)
     .awaitSingle()

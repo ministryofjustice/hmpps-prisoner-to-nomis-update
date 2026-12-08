@@ -21,6 +21,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Cr
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderPhoneRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
 import java.time.LocalDate
@@ -335,6 +336,25 @@ class CorePersonNomisApiServiceTest {
 
       mockServer.verify(
         putRequestedFor(urlPathEqualTo("/core-person/$prisonNumber/email/$emailAddressId"))
+          .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
+      )
+    }
+  }
+
+  @Nested
+  inner class UpdateOffenderIdentifier {
+    private val offenderId = 12345L
+    private val sequence = 3L
+    private val request = UpdateOffenderIdentifierRequest(identifier = "2000/1234567A", issuedAuthority = "Met Police", verified = true)
+
+    @Test
+    fun `will put the identifier request`() = runTest {
+      mockServer.stubUpdateOffenderIdentifier(offenderId, sequence)
+
+      apiService.updateOffenderIdentifier(offenderId, sequence, request)
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/core-person/$offenderId/identifier/$sequence"))
           .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
       )
     }
