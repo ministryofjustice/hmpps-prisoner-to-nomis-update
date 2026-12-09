@@ -97,6 +97,11 @@ spring:
             client-id: ${incidents.client.id}
             client-secret: ${incidents.client.secret}
             authorization-grant-type: client_credentials
+          legal-status-api:
+            provider: hmpps-auth
+            client-id: ${legal.status.client.id}
+            client-secret: ${legal.status.client.secret}
+            authorization-grant-type: client_credentials
           locations-api:
             provider: hmpps-auth
             client-id: ${locations.client.id}
