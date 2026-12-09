@@ -38,6 +38,7 @@ api.base.url:
   person-location: http://localhost:8111
   bedassignment: http://localhost:8112
   calculate-release-dates: http://localhost:8113
+  legal-status: http://localhost:8114
 
 hmpps.sqs:
   defaultErrorVisibilityTimeout: 0

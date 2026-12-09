@@ -218,6 +218,12 @@ val models = listOf(
     url = "https://incentives-api-dev.hmpps.service.justice.gov.uk/v3/api-docs",
   ),
   ModelConfiguration(
+    name = "legal-status",
+    packageName = "legalstatus",
+    testPackageName = "legalstatus",
+    url = "https://legal-status-api-dev.hmpps.service.justice.gov.uk/v3/api-docs",
+  ),
+  ModelConfiguration(
     name = "movements",
     packageName = "movements",
     testPackageName = "movements",

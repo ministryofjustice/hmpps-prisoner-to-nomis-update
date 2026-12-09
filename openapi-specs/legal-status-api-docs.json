@@ -1,0 +1,871 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "HMPPS Legal Status Api",
+    "contact" : {
+      "name" : "HMPPS Digital Studio",
+      "email" : "feedback@digital.justice.gov.uk"
+    },
+    "version" : "2026-12-07.433.685a2e9"
+  },
+  "servers" : [ {
+    "url" : "https://legal-status-api-dev.hmpps.service.justice.gov.uk",
+    "description" : "Development"
+  }, {
+    "url" : "https://legal-status-api-preprod.hmpps.service.justice.gov.uk",
+    "description" : "Pre-Production"
+  }, {
+    "url" : "https://legal-status-api.hmpps.service.justice.gov.uk",
+    "description" : "Production"
+  }, {
+    "url" : "http://localhost:8080",
+    "description" : "Local"
+  } ],
+  "tags" : [ ],
+  "paths" : {
+    "/sync/imprisonment-status/{imprisonmentStatusId}" : {
+      "get" : {
+        "tags" : [ "imprisonment-status-sync-resource" ],
+        "operationId" : "syncGetImprisonmentStatus",
+        "parameters" : [ {
+          "name" : "imprisonmentStatusId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "imprisonment-status-sync-resource" ],
+        "operationId" : "syncUpdateImprisonmentStatus",
+        "parameters" : [ {
+          "name" : "imprisonmentStatusId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SyncUpdateImprisonmentStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "imprisonment-status-sync-resource" ],
+        "operationId" : "syncDeleteImprisonmentStatus",
+        "parameters" : [ {
+          "name" : "imprisonmentStatusId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/queue-admin/retry-dlq/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "retryDlq",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RetryDlqResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/queue-admin/retry-dlq-messages/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "retryDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RetryDlqMessagesBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RetryDlqMessagesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/queue-admin/retry-all-dlqs" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "retryAllDlqs",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RetryDlqResult"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/queue-admin/purge-queue/{queueName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "purgeQueue",
+        "parameters" : [ {
+          "name" : "queueName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurgeQueueResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/queue-admin/delete-dlq-messages/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "deleteDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteDlqMessagesBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeleteDlqMessagesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sync/migration/{prisonNumber}" : {
+      "get" : {
+        "tags" : [ "imprisonment-status-migration-resource" ],
+        "operationId" : "syncMigrationGetImprisonmentStatuses",
+        "parameters" : [ {
+          "name" : "prisonNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Z]\\d{4}[A-Z]{2}$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImprisonmentStatusesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "imprisonment-status-migration-resource" ],
+        "operationId" : "syncMigrationCreateImprisonmentStatuses",
+        "parameters" : [ {
+          "name" : "prisonNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Z]\\d{4}[A-Z]{2}$"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SyncMigrationCreateImprisonmentStatusesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SyncMigrationBulkCreateImprisonmentStatusesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sync/imprisonment-status" : {
+      "post" : {
+        "tags" : [ "imprisonment-status-sync-resource" ],
+        "operationId" : "syncCreateImprisonmentStatus",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SyncCreateImprisonmentStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/queue-admin/search-dlq-messages/{dlqName}" : {
+      "get" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "searchDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "filter",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "maxMessages",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchDlqResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/queue-admin/get-dlq-messages/{dlqName}" : {
+      "get" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "getDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "maxMessages",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GetDlqResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "SyncUpdateImprisonmentStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "prisonNumber" : {
+            "type" : "string",
+            "description" : "The NOMIS Prison Reference Number of the Prisoner that the operation is being performed on.",
+            "example" : "A1234BC",
+            "pattern" : "^[A-Z]\\d{4}[A-Z]{2}$"
+          },
+          "prisonId" : {
+            "type" : "string",
+            "description" : "The ID of the prison.",
+            "example" : "BXI",
+            "pattern" : "^[A-Z]{3}$"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "The Imprisonment Status value",
+            "example" : "SENT03"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "The identifier of the user or system that created this resource.",
+            "example" : "AUSER"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "An ISO-8601 timestamp representing when this resource was created.",
+            "example" : "2023-06-19T09:39:44Z"
+          },
+          "updatedBy" : {
+            "type" : "string",
+            "description" : "The identifier of the user or system that last updated this resource.",
+            "example" : "AUSER"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "An ISO-8601 timestamp representing when this resource was last updated. This will be the same as the created date if it has not yet been updated.",
+            "example" : "2023-06-19T09:39:44Z"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ],
+            "description" : "Optional comment text up to 240 characters in length.",
+            "maxLength" : 240,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "createdAt", "createdBy", "prisonId", "prisonNumber", "status", "updatedAt", "updatedBy" ]
+      },
+      "ImprisonmentStatusResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdBy" : {
+            "type" : "string",
+            "description" : "The identifier of the user or system that created this resource.",
+            "example" : "AUSER"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "An ISO-8601 timestamp representing when this resource was created.",
+            "example" : "2023-06-19T09:39:44Z"
+          },
+          "updatedBy" : {
+            "type" : "string",
+            "description" : "The identifier of the user or system that last updated this resource.",
+            "example" : "AUSER"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "An ISO-8601 timestamp representing when this resource was last updated. This will be the same as the created date if it has not yet been updated.",
+            "example" : "2023-06-19T09:39:44Z"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The DPS identifier of this Imprisonment Status. Use this value to identify the Imprisonment Status in later requests.",
+            "example" : "c88a6c48-97e2-4c04-93b5-98619966447b"
+          },
+          "prisonNumber" : {
+            "type" : "string",
+            "description" : "The NOMIS Prison Reference Number of the Prisoner that the operation is being performed on.",
+            "example" : "A1234BC",
+            "pattern" : "^[A-Z]\\d{4}[A-Z]{2}$"
+          },
+          "prisonId" : {
+            "type" : "string",
+            "description" : "The ID of the prison.",
+            "example" : "BXI",
+            "pattern" : "^[A-Z]{3}$"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "The Imprisonment Status value",
+            "example" : "SENT03"
+          },
+          "source" : {
+            "type" : "string",
+            "description" : "The source system that originally created this record.",
+            "enum" : [ "DPS", "LEGACY" ]
+          },
+          "comment" : {
+            "type" : [ "string", "null" ],
+            "description" : "Optional comment text up to 240 characters in length.",
+            "maxLength" : 240,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "createdAt", "createdBy", "id", "prisonId", "prisonNumber", "source", "status", "updatedAt", "updatedBy" ]
+      },
+      "RetryDlqResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "messagesFoundCount" ]
+      },
+      "RetryDlqMessagesBody" : {
+        "type" : "object",
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messageIds" ]
+      },
+      "RetryDlqMessagesResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesRetriedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "retriedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notFoundMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messagesFoundCount", "messagesRetriedCount", "notFoundMessageIds", "retriedMessageIds" ]
+      },
+      "PurgeQueueResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "messagesFoundCount" ]
+      },
+      "DeleteDlqMessagesBody" : {
+        "type" : "object",
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messageIds" ]
+      },
+      "DeleteDlqMessagesResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesDeletedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "deletedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notFoundMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "failedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "deletedMessageIds", "failedMessageIds", "messagesDeletedCount", "messagesFoundCount", "notFoundMessageIds" ]
+      },
+      "SyncMigrationCreateImprisonmentStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nomisBookingId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The prisoner's booking ID in NOMIS",
+            "example" : 123456
+          },
+          "nomisSequenceNumber" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The sequence number of the Imprisonment Status in NOMIS",
+            "example" : 1
+          },
+          "prisonNumber" : {
+            "type" : "string",
+            "description" : "The NOMIS Prison Reference Number of the Prisoner that the operation is being performed on.",
+            "example" : "A1234BC",
+            "pattern" : "^[A-Z]\\d{4}[A-Z]{2}$"
+          },
+          "prisonId" : {
+            "type" : "string",
+            "description" : "The ID of the prison.",
+            "example" : "BXI",
+            "pattern" : "^[A-Z]{3}$"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "The Imprisonment Status value",
+            "example" : "SENT03"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "The identifier of the user or system that created this resource.",
+            "example" : "AUSER"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "An ISO-8601 timestamp representing when this resource was created.",
+            "example" : "2023-06-19T09:39:44Z"
+          },
+          "updatedBy" : {
+            "type" : "string",
+            "description" : "The identifier of the user or system that last updated this resource.",
+            "example" : "AUSER"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "An ISO-8601 timestamp representing when this resource was last updated. This will be the same as the created date if it has not yet been updated.",
+            "example" : "2023-06-19T09:39:44Z"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ],
+            "description" : "Optional comment text up to 240 characters in length.",
+            "maxLength" : 240,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "createdAt", "createdBy", "nomisBookingId", "nomisSequenceNumber", "prisonId", "prisonNumber", "status", "updatedAt", "updatedBy" ]
+      },
+      "SyncMigrationCreateImprisonmentStatusesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "imprisonmentStatuses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SyncMigrationCreateImprisonmentStatusRequest"
+            }
+          }
+        },
+        "required" : [ "imprisonmentStatuses" ]
+      },
+      "ImprisonmentStatusIdMapping" : {
+        "type" : "object",
+        "properties" : {
+          "nomisBookingId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The prisoner's booking ID in NOMIS",
+            "example" : 123456
+          },
+          "nomisSequenceNumber" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The sequence number of the Imprisonment Status in NOMIS",
+            "example" : 1
+          },
+          "dpsId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The identifier of the Imprisonment Status in DPS",
+            "example" : "c88a6c48-97e2-4c04-93b5-98619966447b"
+          }
+        },
+        "required" : [ "dpsId", "nomisBookingId", "nomisSequenceNumber" ]
+      },
+      "SyncMigrationBulkCreateImprisonmentStatusesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdImprisonmentStatusIds" : {
+            "type" : "array",
+            "description" : "A list of legacy composite keys and corresponding IDs of created Imprisonment Statuses. The list is empty  if there are none. ",
+            "items" : {
+              "$ref" : "#/components/schemas/ImprisonmentStatusIdMapping"
+            }
+          }
+        },
+        "required" : [ "createdImprisonmentStatusIds" ]
+      },
+      "SyncCreateImprisonmentStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "prisonNumber" : {
+            "type" : "string",
+            "description" : "The NOMIS Prison Reference Number of the Prisoner that the operation is being performed on.",
+            "example" : "A1234BC",
+            "pattern" : "^[A-Z]\\d{4}[A-Z]{2}$"
+          },
+          "prisonId" : {
+            "type" : "string",
+            "description" : "The ID of the prison.",
+            "example" : "BXI",
+            "pattern" : "^[A-Z]{3}$"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "The Imprisonment Status value",
+            "example" : "SENT03"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "The identifier of the user or system that created this resource.",
+            "example" : "AUSER"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "An ISO-8601 timestamp representing when this resource was created.",
+            "example" : "2023-06-19T09:39:44Z"
+          },
+          "updatedBy" : {
+            "type" : "string",
+            "description" : "The identifier of the user or system that last updated this resource.",
+            "example" : "AUSER"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "An ISO-8601 timestamp representing when this resource was last updated. This will be the same as the created date if it has not yet been updated.",
+            "example" : "2023-06-19T09:39:44Z"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ],
+            "description" : "Optional comment text up to 240 characters in length.",
+            "maxLength" : 240,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "createdAt", "createdBy", "prisonId", "prisonNumber", "status", "updatedAt", "updatedBy" ]
+      },
+      "ImprisonmentStatusesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "imprisonmentStatuses" : {
+            "type" : "array",
+            "description" : "The Imprisonment Statuses. The list is empty if there are none.",
+            "items" : {
+              "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
+            }
+          }
+        },
+        "required" : [ "imprisonmentStatuses" ]
+      },
+      "DlqMessage" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "messageId" : {
+            "type" : "string"
+          },
+          "approximateReceiveCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "body", "messageId" ]
+      },
+      "SearchDlqResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesReturnedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DlqMessage"
+            }
+          }
+        },
+        "required" : [ "messages", "messagesFoundCount", "messagesReturnedCount" ]
+      },
+      "GetDlqResult" : {
+        "type" : "object",
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesReturnedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DlqMessage"
+            }
+          }
+        },
+        "required" : [ "messages", "messagesFoundCount", "messagesReturnedCount" ]
+      }
+    }
+  }
+}

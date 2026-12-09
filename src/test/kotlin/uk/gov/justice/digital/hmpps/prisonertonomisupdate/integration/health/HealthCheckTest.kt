@@ -14,6 +14,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.csra.CsraDpsApiExtensi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.finance.FinanceDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.incidents.IncidentsDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.IntegrationTestBase
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.court.CourtSchedulerDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.personlocation.PersonLocationDpsApiExtension
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.taps.TapDpsApiExtension
@@ -78,6 +79,7 @@ class HealthCheckTest : IntegrationTestBase() {
       .jsonPath("components.transferSchedulerApi.status").isEqualTo("UP")
       .jsonPath("components.personLocationApi.status").isEqualTo("UP")
       .jsonPath("components.calculateReleaseDatesApi.status").isEqualTo("UP")
+      .jsonPath("components.legalStatusApi.status").isEqualTo("UP")
   }
 
   @Test
@@ -141,6 +143,7 @@ class HealthCheckTest : IntegrationTestBase() {
     FinanceDpsApiExtension.dpsFinanceServer.stubHealthPing(status)
     IncentivesApiExtension.incentivesApi.stubHealthPing(status)
     IncidentsDpsApiExtension.incidentsDpsApi.stubHealthPing(status)
+    LegalStatusDpsApiExtension.legalStatusDpsApi.stubHealthPing(status)
     LocationsApiExtension.locationsApi.stubHealthPing(status)
     MappingExtension.mappingServer.stubHealthPing(status)
     NonAssociationsApiExtension.nonAssociationsApiServer.stubHealthPing(status)
