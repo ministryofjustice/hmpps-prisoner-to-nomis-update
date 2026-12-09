@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus
 import com.github.tomakehurst.wiremock.client.WireMock.anyUrl
 import com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
@@ -28,6 +29,35 @@ class LegalStatusNomisApiServiceTest {
 
   @Autowired
   private lateinit var mockServer: LegalStatusNomisApiMockServer
+
+  @Nested
+  inner class GetLatestBookingId {
+    @Test
+    fun `will pass oauth2 token to service`() = runTest {
+      mockServer.stubGetPrisonerDetails("A1234KT")
+
+      apiService.getLatestBookingId("A1234KT")
+
+      mockServer.verify(getRequestedFor(anyUrl()).withHeader("Authorization", equalTo("Bearer ABCDE")))
+    }
+
+    @Test
+    fun `will return the booking id of the prisoner's latest booking`() = runTest {
+      mockServer.stubGetPrisonerDetails("A1234KT", bookingId = 9876)
+
+      assertThat(apiService.getLatestBookingId("A1234KT")).isEqualTo(9876)
+      mockServer.verify(getRequestedFor(urlPathEqualTo("/prisoners/A1234KT")))
+    }
+
+    @Test
+    fun `will throw exception when prisoner not found`() = runTest {
+      mockServer.stubGetPrisonerDetails("A1234KT", HttpStatus.NOT_FOUND)
+
+      assertThrows<WebClientResponseException.NotFound> {
+        apiService.getLatestBookingId("A1234KT")
+      }
+    }
+  }
 
   @Nested
   inner class CreateImprisonmentStatus {

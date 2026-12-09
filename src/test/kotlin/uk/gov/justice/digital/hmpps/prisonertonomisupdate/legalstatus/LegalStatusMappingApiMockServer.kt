@@ -9,9 +9,12 @@ import com.github.tomakehurst.wiremock.client.WireMock.status
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder
+import com.github.tomakehurst.wiremock.stubbing.Scenario
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.DuplicateErrorContent
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.DuplicateErrorResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ErrorResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ImprisonmentStatusMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.MappingExtension.Companion.mappingServer
@@ -50,6 +53,48 @@ class LegalStatusMappingApiMockServer(private val jsonMapper: JsonMapper) {
     )
   }
 
+  fun stubPostMappingDuplicate(duplicate: ImprisonmentStatusMappingDto, existing: ImprisonmentStatusMappingDto) {
+    mappingServer.stubFor(
+      post("/mapping/legal-status").willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(HttpStatus.CONFLICT.value())
+          .withBody(
+            jsonMapper.writeValueAsString(
+              DuplicateErrorResponse(
+                moreInfo = DuplicateErrorContent(
+                  duplicate = jsonMapper.convertValue(duplicate, Map::class.java) as Map<String, *>,
+                  existing = jsonMapper.convertValue(existing, Map::class.java) as Map<String, *>,
+                ),
+              ),
+            ),
+          ),
+      ),
+    )
+  }
+
+  fun stubPostMappingErrorFollowedBySuccess(status: HttpStatus, error: ErrorResponse = ErrorResponse(status = status.value())) {
+    mappingServer.stubFor(
+      post("/mapping/legal-status")
+        .inScenario("Retry Mapping Legal Status Scenario")
+        .whenScenarioStateIs(Scenario.STARTED)
+        .willReturn(
+          aResponse()
+            .withHeader("Content-Type", "application/json")
+            .withStatus(status.value())
+            .withBody(jsonMapper.writeValueAsString(error)),
+        ).willSetStateTo("Cause Mapping Legal Status Success"),
+    )
+
+    mappingServer.stubFor(
+      post("/mapping/legal-status")
+        .inScenario("Retry Mapping Legal Status Scenario")
+        .whenScenarioStateIs("Cause Mapping Legal Status Success")
+        .willReturn(status(201))
+        .willSetStateTo(Scenario.STARTED),
+    )
+  }
+
   fun stubGetByDpsId(
     dpsId: UUID,
     mapping: ImprisonmentStatusMappingDto = imprisonmentStatusMapping(dpsId = dpsId),
@@ -75,6 +120,12 @@ class LegalStatusMappingApiMockServer(private val jsonMapper: JsonMapper) {
   fun stubDeleteByDpsId(dpsId: UUID) {
     mappingServer.stubFor(
       delete("/mapping/legal-status/dps-id/$dpsId").willReturn(status(204)),
+    )
+  }
+
+  fun stubDeleteByDpsId(dpsId: UUID, status: HttpStatus) {
+    mappingServer.stubFor(
+      delete("/mapping/legal-status/dps-id/$dpsId").willReturn(status(status.value())),
     )
   }
 

@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.listeners.EventFeatureSwitch
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.DomainEventListenerNoMapping
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.DomainEventListener
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
@@ -15,9 +15,10 @@ import java.util.concurrent.CompletableFuture
 class LegalStatusDomainEventListener(
   jsonMapper: JsonMapper,
   eventFeatureSwitch: EventFeatureSwitch,
-  private val service: LegalStatusService,
+  private val legalStatusService: LegalStatusService,
   telemetryClient: TelemetryClient,
-) : DomainEventListenerNoMapping(
+) : DomainEventListener(
+  service = legalStatusService,
   jsonMapper = jsonMapper,
   eventFeatureSwitch = eventFeatureSwitch,
   telemetryClient = telemetryClient,
@@ -32,9 +33,9 @@ class LegalStatusDomainEventListener(
     rawMessage: String,
   ): CompletableFuture<Void?> = onDomainEvent(rawMessage) { eventType, message ->
     when (eventType) {
-      "imprisonment-status.created" -> service.imprisonmentStatusCreated(message.fromJson())
-      "imprisonment-status.updated" -> service.imprisonmentStatusUpdated(message.fromJson())
-      "imprisonment-status.deleted" -> service.imprisonmentStatusDeleted(message.fromJson())
+      "imprisonment-status.created" -> legalStatusService.imprisonmentStatusCreated(message.fromJson())
+      "imprisonment-status.updated" -> legalStatusService.imprisonmentStatusUpdated(message.fromJson())
+      "imprisonment-status.deleted" -> legalStatusService.imprisonmentStatusDeleted(message.fromJson())
       else -> log.info("Received a legal status message I wasn't expecting: {}", eventType)
     }
   }

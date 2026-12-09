@@ -2,7 +2,9 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus
 
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.delete
+import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.ok
+import com.github.tomakehurst.wiremock.client.WireMock.okJson
 import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.put
 import com.github.tomakehurst.wiremock.client.WireMock.status
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateImprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ImprisonmentStatusRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.PrisonerDetails
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.NomisApiExtension.Companion.nomisApi
 import java.time.LocalDateTime
 
@@ -36,6 +39,30 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
     fun createImprisonmentStatusResponse(bookingId: Long = 1234, sequence: Long = 1) = CreateImprisonmentStatusResponse(
       bookingId = bookingId,
       sequence = sequence,
+    )
+  }
+
+  fun stubGetPrisonerDetails(offenderNo: String, bookingId: Long = 1234) {
+    nomisApi.stubFor(
+      get(urlPathEqualTo("/prisoners/$offenderNo")).willReturn(
+        okJson(
+          jsonMapper.writeValueAsString(
+            PrisonerDetails(
+              offenderNo = offenderNo,
+              offenderId = 1,
+              bookingId = bookingId,
+              location = "MDI",
+              active = true,
+            ),
+          ),
+        ),
+      ),
+    )
+  }
+
+  fun stubGetPrisonerDetails(offenderNo: String, status: HttpStatus) {
+    nomisApi.stubFor(
+      get(urlPathEqualTo("/prisoners/$offenderNo")).willReturn(status(status.value())),
     )
   }
 
