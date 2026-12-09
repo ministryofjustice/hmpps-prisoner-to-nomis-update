@@ -190,6 +190,16 @@ hmpps.sqs:
           "prison-property.container.created",
           "prison-property.container.updated"
         ]}
+    legalstatus:
+      queueName: hmpps_prisoner_to_nomis_legalstatus_queue
+      dlqName: hmpps_prisoner_to_nomis_legalstatus_dlq
+      subscribeTopicId: domainevents
+      subscribeFilter: >-
+        { "eventType":[
+            "imprisonment-status.created",
+            "imprisonment-status.updated",
+            "imprisonment-status.deleted"
+        ]}
     staff:
       queueName: hmpps_prisoner_to_nomis_staff_queue
       dlqName: hmpps_prisoner_to_nomis_staff_dlq

@@ -65,6 +65,9 @@ generic-service:
     FEATURE_EVENT_ORGANISATIONS-API_ORGANISATION-ADDRESS-PHONE_CREATED: false
     FEATURE_EVENT_ORGANISATIONS-API_ORGANISATION-ADDRESS-PHONE_UPDATED: false
     FEATURE_EVENT_ORGANISATIONS-API_ORGANISATION-ADDRESS-PHONE_DELETED: false
+    FEATURE_EVENT_IMPRISONMENT-STATUS_CREATED: false
+    FEATURE_EVENT_IMPRISONMENT-STATUS_UPDATED: false
+    FEATURE_EVENT_IMPRISONMENT-STATUS_DELETED: false
     FEATURE_EVENT_PRISON-USERS_USER_ACCOUNT_LOCKED: false
     FEATURE_EVENT_PRISON-USERS_USER_ACCOUNT_UNLOCKED: false
     FEATURE_EVENT_PRISON-USERS_USER_NAME_UPDATED: false
@@ -299,6 +302,9 @@ generic-prometheus-alerts:
     organisations:
       - "syscon-devs-prod-hmpps_prisoner_to_nomis_organisations_queue"
       - "syscon-devs-prod-hmpps_prisoner_to_nomis_organisations_dlq"
+    legalstatus:
+      - "syscon-devs-prod-hmpps_prisoner_to_nomis_legalstatus_queue"
+      - "syscon-devs-prod-hmpps_prisoner_to_nomis_legalstatus_dlq"
     staff:
       - "syscon-devs-prod-hmpps_prisoner_to_nomis_staff_queue"
       - "syscon-devs-prod-hmpps_prisoner_to_nomis_staff_dlq"

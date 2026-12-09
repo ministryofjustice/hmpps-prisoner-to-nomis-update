@@ -326,6 +326,18 @@ hmpps.sqs:
         ]}
       dlqMaxReceiveCount: 2
       visibilityTimeout: 120
+    legalstatus:
+      queueName: "legalstatus-${random.uuid}"
+      dlqName: "legalstatus-dlq-${random.uuid}"
+      subscribeTopicId: domainevents
+      subscribeFilter: >-
+        { "eventType":[
+            "imprisonment-status.created",
+            "imprisonment-status.updated",
+            "imprisonment-status.deleted"
+        ]}
+      dlqMaxReceiveCount: 2
+      visibilityTimeout: 120
     staff:
       queueName: "staff-${random.uuid}"
       dlqName: "staff-dlq-${random.uuid}"
