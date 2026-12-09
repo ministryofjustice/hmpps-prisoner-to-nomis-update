@@ -32,6 +32,7 @@ class LegalStatusDpsApiExtension :
       status: String = "SENT",
       source: ImprisonmentStatusResponse.Source = ImprisonmentStatusResponse.Source.DPS,
       comment: String? = null,
+      createdAt: LocalDateTime = LocalDateTime.parse("2026-01-02T10:15:30"),
     ) = ImprisonmentStatusResponse(
       id = id,
       prisonNumber = prisonNumber,
@@ -40,7 +41,7 @@ class LegalStatusDpsApiExtension :
       source = source,
       comment = comment,
       createdBy = "JANE_SMITH",
-      createdAt = LocalDateTime.parse("2026-01-02T10:15:30"),
+      createdAt = createdAt,
       updatedBy = "JANE_SMITH",
       updatedAt = LocalDateTime.parse("2026-01-02T10:15:30"),
     )

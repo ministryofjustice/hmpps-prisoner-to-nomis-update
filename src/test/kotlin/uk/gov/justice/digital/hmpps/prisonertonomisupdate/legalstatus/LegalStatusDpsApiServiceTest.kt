@@ -17,6 +17,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatu
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusDpsApiExtension.Companion.legalStatusDpsApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.model.ImprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
+import java.time.LocalDateTime
 import java.util.UUID
 
 @SpringAPIServiceTest
@@ -122,6 +123,33 @@ class LegalStatusDpsApiServiceTest {
 
       assertThat(imprisonmentStatuses.map { it.id }).containsExactly(imprisonmentStatusId, secondId)
       assertThat(imprisonmentStatuses.map { it.status }).containsExactly("SENT", "RECEP_REM")
+    }
+  }
+
+  @Nested
+  inner class GetLatestImprisonmentStatus {
+    @Test
+    fun `will return the most recently created imprisonment status`() = runTest {
+      val latestId = UUID.randomUUID()
+      legalStatusDpsApi.stubGetImprisonmentStatuses(
+        "A1234KT",
+        response = listOf(
+          imprisonmentStatusResponse(id = imprisonmentStatusId, createdAt = LocalDateTime.parse("2026-01-02T10:15:30")),
+          imprisonmentStatusResponse(id = latestId, createdAt = LocalDateTime.parse("2026-03-02T10:15:30")),
+          imprisonmentStatusResponse(id = UUID.randomUUID(), createdAt = LocalDateTime.parse("2026-02-02T10:15:30")),
+        ),
+      )
+
+      assertThat(apiService.getLatestImprisonmentStatus("A1234KT").id).isEqualTo(latestId)
+    }
+
+    @Test
+    fun `will throw not found when prisoner has no imprisonment statuses`() = runTest {
+      legalStatusDpsApi.stubGetImprisonmentStatuses("A1234KT", response = emptyList())
+
+      assertThrows<WebClientResponseException.NotFound> {
+        apiService.getLatestImprisonmentStatus("A1234KT")
+      }
     }
   }
 }
