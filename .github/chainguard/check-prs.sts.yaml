@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json
+# Used by .github/workflows/check_prs.yml to combine api docs pull requests.
+# An Octo STS token is used rather than GITHUB_TOKEN so that the combined pull request triggers CI workflows.
+issuer: https://token.actions.githubusercontent.com
+subject: repo:ministryofjustice/hmpps-prisoner-to-nomis-update:ref:refs/heads/main
+claim_pattern:
+  job_workflow_ref: ministryofjustice/hmpps-prisoner-to-nomis-update/\.github/workflows/check_prs\.yml@refs/heads/main
+
+permissions:
+  contents: write
+  pull_requests: write
+  checks: read
+  statuses: read
