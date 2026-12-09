@@ -7,10 +7,13 @@ on:
 
 jobs:
   check-prs:
+    # GITHUB_TOKEN permissions, used by the read-only check-prs step. combine-prs uses the GitHub App token instead.
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
       checks: read
+      statuses: read
+      actions: read
     runs-on: ubuntu-latest
 
     steps:
@@ -22,6 +25,12 @@ jobs:
           # Created by PGP following instructions in https://github.com/peter-evans/create-pull-request/blob/main/docs/concepts-guidelines.md#authenticating-with-github-app-generated-tokens
           client-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          # Explicit permissions are required now the repository is internal - check/status reads are no longer implicitly allowed.
+          # The GitHub App installation must be granted these permissions.
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-statuses: read
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,7 +50,7 @@ jobs:
         id: check-prs
         run: ./check-prs.bash
         env:
-          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
 
       - name: Slack message to review failing PRs
         if: ${{ steps.check-prs.outputs.failure_count != '0' }}
