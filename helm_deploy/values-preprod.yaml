@@ -97,6 +97,10 @@ generic-service:
       type: LEGAL_STATUS_ALL_RECON
       schedule: "00 20 * * *"
       suspend: true
+    - name: legal-status-history-recon
+      type: LEGAL_STATUS_HISTORY_RECON
+      schedule: "00 17 * * *"
+      suspend: true
     - name: prison-recon
       type: PRISON_RECON
       schedule: "35 6 * * *"

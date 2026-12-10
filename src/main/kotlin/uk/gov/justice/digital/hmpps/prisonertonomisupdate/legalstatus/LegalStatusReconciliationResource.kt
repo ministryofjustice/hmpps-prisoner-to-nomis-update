@@ -11,9 +11,15 @@ import org.springframework.web.bind.annotation.RestController
 @Tag(name = "Legal Status Reconciliation Resource")
 class LegalStatusReconciliationResource(
   private val reconciliationService: LegalStatusReconciliationService,
+  private val historyReconciliationService: LegalStatusHistoryReconciliationService,
 ) {
   @GetMapping("/legal-status/{offenderNo}/reconciliation")
   suspend fun legalStatusReconciliation(
     @PathVariable offenderNo: String,
   ): List<MismatchedLegalStatus> = reconciliationService.checkPrisonersMatch(offenderNo, suppressTelemetry = true)
+
+  @GetMapping("/legal-status/{offenderNo}/history/reconciliation")
+  suspend fun legalStatusHistoryReconciliation(
+    @PathVariable offenderNo: String,
+  ): List<MismatchedLegalStatusHistory> = historyReconciliationService.checkPrisonersMatch(offenderNo, suppressTelemetry = true)
 }

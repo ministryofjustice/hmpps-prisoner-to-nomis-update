@@ -58,6 +58,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerSelect
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerSelection.ALL_PRISONERS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.incentives.IncentivesReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.incidents.IncidentsReconciliationService
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusHistoryReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.LocationsReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.court.CourtSchedulerReconciliationService
@@ -101,6 +102,7 @@ class BatchManagerTest {
   private val hmppsQueueService = mock<HmppsQueueService>()
   private val incentivesReconciliationService = mock<IncentivesReconciliationService>()
   private val incidentsReconciliationService = mock<IncidentsReconciliationService>()
+  private val legalStatusHistoryReconciliationService = mock<LegalStatusHistoryReconciliationService>()
   private val legalStatusReconciliationService = mock<LegalStatusReconciliationService>()
   private val locationsReconciliationService = mock<LocationsReconciliationService>()
   private val nonAssociationsReconciliationService = mock<NonAssociationsReconciliationService>()
@@ -590,6 +592,16 @@ class BatchManagerTest {
   }
 
   @Test
+  fun `should call the legal status history reconciliation service`() = runTest {
+    val batchManager = batchManager(BatchType.LEGAL_STATUS_HISTORY_RECON)
+
+    batchManager.onApplicationEvent(event)
+
+    verify(legalStatusHistoryReconciliationService).generateReport()
+    verify(context).close()
+  }
+
+  @Test
   fun `should call the transfer scheduler all prisoner reconciliation service`() = runTest {
     val batchManager = batchManager(BatchType.TRANSFER_SCHEDULER_ALL_RECON)
 
@@ -670,6 +682,7 @@ class BatchManagerTest {
     hmppsQueueService = hmppsQueueService,
     incentivesReconciliationService = incentivesReconciliationService,
     incidentsReconciliationService = incidentsReconciliationService,
+    legalStatusHistoryReconciliationService = legalStatusHistoryReconciliationService,
     legalStatusReconciliationService = legalStatusReconciliationService,
     locationsReconciliationService = locationsReconciliationService,
     nonAssociationsReconciliationService = nonAssociationsReconciliationService,

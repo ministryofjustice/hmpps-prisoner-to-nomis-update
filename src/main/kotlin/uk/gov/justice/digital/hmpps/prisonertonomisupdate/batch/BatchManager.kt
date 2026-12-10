@@ -43,6 +43,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.INCENT
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.INCIDENTS_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.LEGAL_STATUS_ACTIVE_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.LEGAL_STATUS_ALL_RECON
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.LEGAL_STATUS_HISTORY_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.LOCATIONS_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.NON_ASSOCIATIONS_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.OFFICIAL_VISIT_ACTIVE_SCH_RECON
@@ -82,6 +83,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerSelect
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerSelection.ALL_PRISONERS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.incentives.IncentivesReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.incidents.IncidentsReconciliationService
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusHistoryReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.LocationsReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.court.CourtSchedulerReconciliationService
@@ -135,6 +137,7 @@ enum class BatchType {
   INCIDENTS_RECON,
   LEGAL_STATUS_ACTIVE_RECON,
   LEGAL_STATUS_ALL_RECON,
+  LEGAL_STATUS_HISTORY_RECON,
   LOCATIONS_RECON,
   NON_ASSOCIATIONS_RECON,
   OFFICIAL_VISIT_ALL_RECON,
@@ -185,6 +188,7 @@ class BatchManager(
   private val hmppsQueueService: HmppsQueueService,
   private val incentivesReconciliationService: IncentivesReconciliationService,
   private val incidentsReconciliationService: IncidentsReconciliationService,
+  private val legalStatusHistoryReconciliationService: LegalStatusHistoryReconciliationService,
   private val legalStatusReconciliationService: LegalStatusReconciliationService,
   private val locationsReconciliationService: LocationsReconciliationService,
   private val nonAssociationsReconciliationService: NonAssociationsReconciliationService,
@@ -242,6 +246,7 @@ class BatchManager(
       INCIDENTS_RECON -> incidentsReconciliationService.incidentsReconciliation()
       LEGAL_STATUS_ACTIVE_RECON -> legalStatusReconciliationService.generateReport(ACTIVE_PRISONERS)
       LEGAL_STATUS_ALL_RECON -> legalStatusReconciliationService.generateReport(ALL_PRISONERS)
+      LEGAL_STATUS_HISTORY_RECON -> legalStatusHistoryReconciliationService.generateReport()
       LOCATIONS_RECON -> locationsReconciliationService.generateReconciliationReport()
       NON_ASSOCIATIONS_RECON -> nonAssociationsReconciliationService.generateReconciliationReport()
       OFFICIAL_VISIT_ALL_RECON -> officialVisitsAllReconciliationService.generateAllVisitsReconciliationReportBatch()
