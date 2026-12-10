@@ -15,17 +15,18 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.check
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import software.amazon.awssdk.services.sns.model.MessageAttributeValue
 import software.amazon.awssdk.services.sns.model.PublishRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.SqsIntegrationTestBase
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.countAllMessagesOnDLQQueue
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusDpsApiExtension.Companion.imprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusDpsApiExtension.Companion.legalStatusDpsApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusMappingApiMockServer.Companion.imprisonmentStatusMapping
@@ -156,27 +157,23 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
           legalStatusDpsApi.stubGetImprisonmentStatus(dpsImprisonmentStatusId, dpsImprisonmentStatus())
           nomisApi.stubCreateImprisonmentStatus(offenderNo, HttpStatus.INTERNAL_SERVER_ERROR)
           publishImprisonmentStatusEvent("imprisonment-status.created")
+          waitForMessageOnDlq()
         }
 
         @Test
-        fun `will send telemetry showing the create failed`() {
-          await untilAsserted {
-            verify(telemetryClient, atLeastOnce()).trackEvent(
-              eq("imprisonment-status-create-failed"),
-              check {
-                assertThat(it).containsEntry("dpsImprisonmentStatusId", dpsImprisonmentStatusId.toString())
-                assertThat(it["reason"]).contains("500 Internal Server Error")
-              },
-              isNull(),
-            )
-          }
+        fun `will send telemetry showing the create failed for each attempt`() {
+          verify(telemetryClient, times(2)).trackEvent(
+            eq("imprisonment-status-create-failed"),
+            check {
+              assertThat(it).containsEntry("dpsImprisonmentStatusId", dpsImprisonmentStatusId.toString())
+              assertThat(it["reason"]).contains("500 Internal Server Error")
+            },
+            isNull(),
+          )
         }
 
         @Test
         fun `will not create a mapping`() {
-          await untilAsserted {
-            verify(telemetryClient, atLeastOnce()).trackEvent(eq("imprisonment-status-create-failed"), any(), isNull())
-          }
           mappingApi.verify(0, postRequestedFor(anyUrl()))
         }
       }
@@ -324,20 +321,23 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
         fun setUp() {
           mappingApi.stubGetByDpsId(HttpStatus.NOT_FOUND)
           publishImprisonmentStatusEvent("imprisonment-status.updated")
+          waitForMessageOnDlq()
         }
 
         @Test
-        fun `will send telemetry showing the update failed`() {
-          await untilAsserted {
-            verify(telemetryClient, atLeastOnce()).trackEvent(
-              eq("imprisonment-status-update-failed"),
-              check {
-                assertThat(it).containsEntry("dpsImprisonmentStatusId", dpsImprisonmentStatusId.toString())
-                assertThat(it).containsEntry("reason", "Tried to update an imprisonment status that has never been created")
-              },
-              isNull(),
-            )
-          }
+        fun `will send telemetry showing the update failed for each attempt`() {
+          verify(telemetryClient, times(2)).trackEvent(
+            eq("imprisonment-status-update-failed"),
+            check {
+              assertThat(it).containsEntry("dpsImprisonmentStatusId", dpsImprisonmentStatusId.toString())
+              assertThat(it).containsEntry("reason", "Tried to update an imprisonment status that has never been created")
+            },
+            isNull(),
+          )
+        }
+
+        @Test
+        fun `will not update the imprisonment status in NOMIS`() {
           nomisApi.verify(0, putRequestedFor(anyUrl()))
         }
       }
@@ -446,6 +446,10 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
         }
       }
     }
+  }
+
+  private fun waitForMessageOnDlq() = await untilAsserted {
+    assertThat(legalStatusQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
   }
 
   private fun stubCreateHappyPath() {
