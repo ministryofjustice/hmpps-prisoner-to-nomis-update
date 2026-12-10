@@ -50,13 +50,15 @@ class IncentiveToNomisTest : SqsIntegrationTestBase() {
         .withRequestBody(WireMock.matchingJsonPath("prisonId", WireMock.equalTo("MDI")))
         .withRequestBody(WireMock.matchingJsonPath("iepLevel", WireMock.equalTo("STD"))),
     )
-    mappingServer.verify(
-      WireMock.postRequestedFor(WireMock.urlEqualTo("/mapping/incentives"))
-        .withRequestBody(WireMock.matchingJsonPath("nomisBookingId", WireMock.equalTo("456")))
-        .withRequestBody(WireMock.matchingJsonPath("nomisIncentiveSequence", WireMock.equalTo("1")))
-        .withRequestBody(WireMock.matchingJsonPath("incentiveId", WireMock.equalTo("12")))
-        .withRequestBody(WireMock.matchingJsonPath("mappingType", WireMock.equalTo("INCENTIVE_CREATED"))),
-    )
+    await untilAsserted {
+      mappingServer.verify(
+        WireMock.postRequestedFor(WireMock.urlEqualTo("/mapping/incentives"))
+          .withRequestBody(WireMock.matchingJsonPath("nomisBookingId", WireMock.equalTo("456")))
+          .withRequestBody(WireMock.matchingJsonPath("nomisIncentiveSequence", WireMock.equalTo("1")))
+          .withRequestBody(WireMock.matchingJsonPath("incentiveId", WireMock.equalTo("12")))
+          .withRequestBody(WireMock.matchingJsonPath("mappingType", WireMock.equalTo("INCENTIVE_CREATED"))),
+      )
+    }
   }
 
   @Test
@@ -132,18 +134,20 @@ class IncentiveToNomisTest : SqsIntegrationTestBase() {
 
     await untilCallTo { mappingServer.postCountFor("/mapping/incentives") } matches { it == 1 } // only tried once
 
-    verify(telemetryClient).trackEvent(
-      Mockito.eq("to-nomis-synch-incentive-duplicate"),
-      org.mockito.kotlin.check {
-        Assertions.assertThat(it["existingIncentiveId"]).isEqualTo("12")
-        Assertions.assertThat(it["existingNomisBookingId"]).isEqualTo("456")
-        Assertions.assertThat(it["existingNomisIncentiveSequence"]).isEqualTo("1")
-        Assertions.assertThat(it["duplicateIncentiveId"]).isEqualTo("12")
-        Assertions.assertThat(it["duplicateNomisBookingId"]).isEqualTo("456")
-        Assertions.assertThat(it["duplicateNomisIncentiveSequence"]).isEqualTo("2")
-      },
-      isNull(),
-    )
+    await untilAsserted {
+      verify(telemetryClient).trackEvent(
+        Mockito.eq("to-nomis-synch-incentive-duplicate"),
+        org.mockito.kotlin.check {
+          Assertions.assertThat(it["existingIncentiveId"]).isEqualTo("12")
+          Assertions.assertThat(it["existingNomisBookingId"]).isEqualTo("456")
+          Assertions.assertThat(it["existingNomisIncentiveSequence"]).isEqualTo("1")
+          Assertions.assertThat(it["duplicateIncentiveId"]).isEqualTo("12")
+          Assertions.assertThat(it["duplicateNomisBookingId"]).isEqualTo("456")
+          Assertions.assertThat(it["duplicateNomisIncentiveSequence"]).isEqualTo("2")
+        },
+        isNull(),
+      )
+    }
   }
 
   fun buildIncentiveApiDtoJsonResponse(id: Long = 12): String =
