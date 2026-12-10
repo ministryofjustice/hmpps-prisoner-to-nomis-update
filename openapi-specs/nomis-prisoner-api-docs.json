@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-08.2479.da0592d"
+    "version" : "2026-12-09.2486.a6bfaf3"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -12806,6 +12806,151 @@
         }
       }
     },
+    "/prisoners/{offenderNo}/imprisonment-statuses" : {
+      "get" : {
+        "tags" : [ "legal-status-resource" ],
+        "summary" : "Gets all imprisonment statuses for a prisoner across all of their bookings",
+        "description" : "Results are ordered by booking id then imprisonment status sequence. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "getImprisonmentStatuses",
+        "parameters" : [ {
+          "name" : "offenderNo",
+          "in" : "path",
+          "description" : "The NOMIS id of the offender",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "The NOMIS id of the offender",
+            "example" : "A1234AA"
+          },
+          "example" : "A1234AA"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Imprisonment statuses, empty if the prisoner has none",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Offender not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "legal-status-resource" ],
+        "summary" : "Creates an imprisonment status on the prisoner's latest booking",
+        "description" : "The status is created on the latest booking (booking sequence 1) and the next imprisonment status sequence for the booking is allocated. If the new status is active then any other active statuses on the booking are made inactive. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "createImprisonmentStatus",
+        "parameters" : [ {
+          "name" : "offenderNo",
+          "in" : "path",
+          "description" : "The NOMIS id of the offender",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "The NOMIS id of the offender",
+            "example" : "A1234AA"
+          },
+          "example" : "A1234AA"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImprisonmentStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Imprisonment status created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateImprisonmentStatusResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request, e.g. the imprisonment status code or prison does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Prisoner or latest booking not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/prisoners/{offenderNo}/csra" : {
       "post" : {
         "tags" : [ "csra-resource" ],
@@ -13672,89 +13817,6 @@
           },
           "404" : {
             "description" : "booking does not exist",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/prisoners/booking-id/{bookingId}/imprisonment-statuses" : {
-      "post" : {
-        "tags" : [ "legal-status-resource" ],
-        "summary" : "Creates an imprisonment status for a booking",
-        "description" : "The next imprisonment status sequence for the booking is allocated. If the new status is active then any other active statuses on the booking are made inactive. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
-        "operationId" : "createImprisonmentStatus",
-        "parameters" : [ {
-          "name" : "bookingId",
-          "in" : "path",
-          "description" : "The booking id",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "The booking id",
-            "example" : 1234567
-          },
-          "example" : 1234567
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ImprisonmentStatusRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "description" : "Imprisonment status created",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/CreateImprisonmentStatusResponse"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Invalid request, e.g. the imprisonment status code or prison does not exist",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Booking not found",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Unauthorized to access this endpoint",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Missing required role. Requires the ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW role",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -21027,12 +21089,12 @@
         }
       }
     },
-    "/prisoners/{offenderNo}/imprisonment-statuses" : {
+    "/prisoners/{offenderNo}/imprisonment-statuses/latest" : {
       "get" : {
         "tags" : [ "legal-status-resource" ],
-        "summary" : "Gets all imprisonment statuses for a prisoner across all of their bookings",
-        "description" : "Results are ordered by booking id then imprisonment status sequence. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
-        "operationId" : "getImprisonmentStatuses",
+        "summary" : "Gets the latest imprisonment status for a prisoner on their active booking",
+        "description" : "Returns the imprisonment status flagged as latest on the booking with booking sequence 1. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "getLatestImprisonmentStatus",
         "parameters" : [ {
           "name" : "offenderNo",
           "in" : "path",
@@ -21047,20 +21109,27 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "Imprisonment statuses, empty if the prisoner has none",
+            "description" : "The latest imprisonment status",
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
-                  }
+                  "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
                 }
               }
             }
           },
           "404" : {
-            "description" : "Offender not found",
+            "description" : "No latest imprisonment status found for the prisoner's active booking",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "More than one latest imprisonment status found on the active booking",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -38251,6 +38320,25 @@
         },
         "required" : [ "authorisedStaffUsername", "effectiveDate", "enteredStaffUsername", "typeCode" ]
       },
+      "CreateImprisonmentStatusResponse" : {
+        "type" : "object",
+        "description" : "The identifiers of a created imprisonment status",
+        "properties" : {
+          "bookingId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The booking id",
+            "example" : 1234567
+          },
+          "sequence" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The imprisonment status sequence within the booking",
+            "example" : 1
+          }
+        },
+        "required" : [ "bookingId", "sequence" ]
+      },
       "CsraCreateResponse" : {
         "type" : "object",
         "properties" : {
@@ -39378,25 +39466,6 @@
           }
         },
         "required" : [ "id" ]
-      },
-      "CreateImprisonmentStatusResponse" : {
-        "type" : "object",
-        "description" : "The identifiers of a created imprisonment status",
-        "properties" : {
-          "bookingId" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "The booking id",
-            "example" : 1234567
-          },
-          "sequence" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "The imprisonment status sequence within the booking",
-            "example" : 1
-          }
-        },
-        "required" : [ "bookingId", "sequence" ]
       },
       "CreateKeyDateAdjustmentRequest" : {
         "type" : "object",
@@ -49673,6 +49742,10 @@
             "type" : [ "integer", "null" ],
             "format" : "int64"
           },
+          "txnId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "txnEntrySeq" : {
             "type" : "integer",
             "format" : "int32"
@@ -49689,10 +49762,6 @@
           },
           "txnEntryAmount" : {
             "type" : "number"
-          },
-          "txnId" : {
-            "type" : "integer",
-            "format" : "int64"
           }
         },
         "required" : [ "txnEntryAmount", "txnEntryDate", "txnEntrySeq", "txnId" ]
