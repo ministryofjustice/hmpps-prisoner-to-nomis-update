@@ -58,6 +58,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerSelect
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerSelection.ALL_PRISONERS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.incentives.IncentivesReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.incidents.IncidentsReconciliationService
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.LocationsReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.court.CourtSchedulerReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.personlocation.PersonLocationReconciliationService
@@ -100,6 +101,7 @@ class BatchManagerTest {
   private val hmppsQueueService = mock<HmppsQueueService>()
   private val incentivesReconciliationService = mock<IncentivesReconciliationService>()
   private val incidentsReconciliationService = mock<IncidentsReconciliationService>()
+  private val legalStatusReconciliationService = mock<LegalStatusReconciliationService>()
   private val locationsReconciliationService = mock<LocationsReconciliationService>()
   private val nonAssociationsReconciliationService = mock<NonAssociationsReconciliationService>()
   private val officialVisitsAllReconciliationService = mock<OfficialVisitsAllReconciliationService>()
@@ -568,6 +570,26 @@ class BatchManagerTest {
   }
 
   @Test
+  fun `should call the legal status all prisoner reconciliation service`() = runTest {
+    val batchManager = batchManager(BatchType.LEGAL_STATUS_ALL_RECON)
+
+    batchManager.onApplicationEvent(event)
+
+    verify(legalStatusReconciliationService).generateReport(ALL_PRISONERS)
+    verify(context).close()
+  }
+
+  @Test
+  fun `should call the legal status active prisoner reconciliation service`() = runTest {
+    val batchManager = batchManager(BatchType.LEGAL_STATUS_ACTIVE_RECON)
+
+    batchManager.onApplicationEvent(event)
+
+    verify(legalStatusReconciliationService).generateReport(ACTIVE_PRISONERS)
+    verify(context).close()
+  }
+
+  @Test
   fun `should call the transfer scheduler all prisoner reconciliation service`() = runTest {
     val batchManager = batchManager(BatchType.TRANSFER_SCHEDULER_ALL_RECON)
 
@@ -648,6 +670,7 @@ class BatchManagerTest {
     hmppsQueueService = hmppsQueueService,
     incentivesReconciliationService = incentivesReconciliationService,
     incidentsReconciliationService = incidentsReconciliationService,
+    legalStatusReconciliationService = legalStatusReconciliationService,
     locationsReconciliationService = locationsReconciliationService,
     nonAssociationsReconciliationService = nonAssociationsReconciliationService,
     officialVisitsAllReconciliationService = officialVisitsAllReconciliationService,
