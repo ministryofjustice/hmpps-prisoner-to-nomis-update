@@ -184,19 +184,35 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
       @Nested
       @DisplayName("when the mapping fails to be created")
       inner class MappingCreateFails {
-        @BeforeEach
-        fun setUp() {
-          stubCreateHappyPath()
-        }
+        @Nested
+        @DisplayName("when the error is temporary")
+        inner class TemporaryError {
+          @BeforeEach
+          fun setUp() {
+            stubCreateHappyPath()
+            mappingApi.stubPostMappingErrorFollowedBySuccess(HttpStatus.SERVICE_UNAVAILABLE)
+            publishImprisonmentStatusEvent("imprisonment-status.created")
+            waitForAnyProcessingToComplete("imprisonment-status-mapping-create-success")
+          }
 
-        @Test
-        fun `will retry and create the mapping when the error is temporary`() {
-          mappingApi.stubPostMappingErrorFollowedBySuccess(HttpStatus.SERVICE_UNAVAILABLE)
-          publishImprisonmentStatusEvent("imprisonment-status.created")
+          @Test
+          fun `will create the imprisonment status in NOMIS only once`() {
+            nomisApi.verify(1, postRequestedFor(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses")))
+          }
 
-          await untilAsserted {
+          @Test
+          fun `will try to create the mapping twice`() {
+            mappingApi.verify(2, postRequestedFor(urlPathEqualTo("/mapping/legal-status")))
+          }
+
+          @Test
+          fun `will send telemetry showing the mapping failed and was retried`() {
             verify(telemetryClient).trackEvent(eq("imprisonment-status-mapping-create-failed"), any(), isNull())
             verify(telemetryClient).trackEvent(eq("legalstatus-create-mapping-retry"), any(), isNull())
+          }
+
+          @Test
+          fun `will send telemetry showing the mapping was eventually created`() {
             verify(telemetryClient).trackEvent(
               eq("imprisonment-status-mapping-create-success"),
               check {
@@ -206,20 +222,25 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
               },
               isNull(),
             )
-            mappingApi.verify(2, postRequestedFor(urlPathEqualTo("/mapping/legal-status")))
           }
-          nomisApi.verify(1, postRequestedFor(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses")))
         }
 
-        @Test
-        fun `will report a duplicate and not retry when the mapping already exists`() {
-          mappingApi.stubPostMappingDuplicate(
-            duplicate = imprisonmentStatusMapping(dpsId = dpsImprisonmentStatusId, nomisBookingId = bookingId, nomisSequenceNumber = sequence.toInt()),
-            existing = imprisonmentStatusMapping(dpsId = dpsImprisonmentStatusId, nomisBookingId = bookingId, nomisSequenceNumber = 1),
-          )
-          publishImprisonmentStatusEvent("imprisonment-status.created")
+        @Nested
+        @DisplayName("when the mapping already exists")
+        inner class DuplicateMapping {
+          @BeforeEach
+          fun setUp() {
+            stubCreateHappyPath()
+            mappingApi.stubPostMappingDuplicate(
+              duplicate = imprisonmentStatusMapping(dpsId = dpsImprisonmentStatusId, nomisBookingId = bookingId, nomisSequenceNumber = sequence.toInt()),
+              existing = imprisonmentStatusMapping(dpsId = dpsImprisonmentStatusId, nomisBookingId = bookingId, nomisSequenceNumber = 1),
+            )
+            publishImprisonmentStatusEvent("imprisonment-status.created")
+            waitForAnyProcessingToComplete("to-nomis-synch-imprisonment-status-duplicate")
+          }
 
-          await untilAsserted {
+          @Test
+          fun `will send telemetry showing the duplicate`() {
             verify(telemetryClient).trackEvent(
               eq("to-nomis-synch-imprisonment-status-duplicate"),
               check {
@@ -229,7 +250,12 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
               isNull(),
             )
           }
-          verify(telemetryClient, never()).trackEvent(eq("legalstatus-create-mapping-retry"), any(), anyOrNull())
+
+          @Test
+          fun `will not retry creating the mapping`() {
+            verify(telemetryClient, never()).trackEvent(eq("legalstatus-create-mapping-retry"), any(), anyOrNull())
+            mappingApi.verify(1, postRequestedFor(urlPathEqualTo("/mapping/legal-status")))
+          }
         }
       }
     }
