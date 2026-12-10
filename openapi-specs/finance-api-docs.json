@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-07.1343.fb6840c"
+    "version" : "2026-12-10.1352.2d67f8f"
   },
   "servers" : [ {
     "url" : "https://prisoner-finance-sync-api-dev.hmpps.service.justice.gov.uk/",
@@ -628,6 +628,15 @@
         "parameters" : [ {
           "name" : "advanceId",
           "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "description" : "An Idempotency Key to ensure that write-offs are not repeated",
           "required" : true,
           "schema" : {
             "type" : "string",
@@ -2880,16 +2889,12 @@
             "type" : "string",
             "format" : "date-time"
           },
-          "legacyTransactionId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
+          "synchronizedTransactionId" : {
+            "type" : "string",
+            "format" : "uuid"
           },
-          "caseloadId" : {
+          "requestTypeIdentifier" : {
             "type" : [ "string", "null" ]
-          },
-          "transactionTimestamp" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
           },
           "requestId" : {
             "type" : "string",
@@ -2898,12 +2903,16 @@
           "transactionType" : {
             "type" : [ "string", "null" ]
           },
-          "synchronizedTransactionId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "requestTypeIdentifier" : {
+          "caseloadId" : {
             "type" : [ "string", "null" ]
+          },
+          "transactionTimestamp" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "legacyTransactionId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
           }
         },
         "required" : [ "id", "requestId", "synchronizedTransactionId", "timestamp" ]

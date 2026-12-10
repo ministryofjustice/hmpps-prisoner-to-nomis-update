@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-09.2486.a6bfaf3"
+    "version" : "2026-12-10.2488.6d56dc9"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -47698,10 +47698,10 @@
             "type" : "boolean",
             "description" : "Whether this is the latest booking"
           },
-          "createDatetime" : {
+          "bookingBeginDate" : {
             "type" : "string",
             "format" : "date-time",
-            "description" : "When the booking was created"
+            "description" : "When the booking began"
           },
           "releaseDetails" : {
             "description" : "Current release details, without the user's active caseload. Null when only history exists, which is corrupt data in NOMIS",
@@ -47719,7 +47719,7 @@
             }
           }
         },
-        "required" : [ "activeBooking", "bookingId", "createDatetime", "history", "latestBooking" ]
+        "required" : [ "activeBooking", "bookingBeginDate", "bookingId", "history", "latestBooking" ]
       },
       "OffenderReleaseResponse" : {
         "type" : "object",
@@ -49735,13 +49735,6 @@
       "PrisonerHoldProjection" : {
         "type" : "object",
         "properties" : {
-          "clientUniqueRef" : {
-            "type" : [ "string", "null" ]
-          },
-          "holdNumber" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
           "txnEntrySeq" : {
             "type" : "integer",
             "format" : "int32"
@@ -49753,6 +49746,13 @@
           "txnEntryDate" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "clientUniqueRef" : {
+            "type" : [ "string", "null" ]
+          },
+          "holdNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
           },
           "txnEntryDesc" : {
             "type" : [ "string", "null" ]
