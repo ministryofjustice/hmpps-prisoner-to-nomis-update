@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-08.3116.d7e5abd"
+    "version" : "2026-12-09.3140.a34343e"
   },
   "servers" : [ {
     "url" : "https://remand-and-sentencing-api.hmpps.service.justice.gov.uk",
@@ -8752,7 +8752,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "10:05:31.94688912"
+            "example" : "06:44:56.924481179"
           },
           "outcomeDispositionCode" : {
             "type" : [ "string", "null" ]
@@ -9224,7 +9224,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "10:05:31.94688912"
+            "example" : "06:44:56.924481179"
           },
           "courtCode" : {
             "type" : "string"
@@ -12399,7 +12399,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "10:05:31.94688912"
+            "example" : "06:44:56.924481179"
           },
           "courtCode" : {
             "type" : "string"
@@ -13293,7 +13293,7 @@
           },
           "appearanceTime" : {
             "type" : "string",
-            "example" : "10:05:31.94688912"
+            "example" : "06:44:56.924481179"
           },
           "nomisOutcomeCode" : {
             "type" : [ "string", "null" ]
@@ -13372,7 +13372,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "10:05:31.94688912"
+            "example" : "06:44:56.924481179"
           },
           "courtId" : {
             "type" : "string"
@@ -13527,7 +13527,7 @@
           },
           "appearanceTime" : {
             "type" : "string",
-            "example" : "10:05:31.94688912"
+            "example" : "06:44:56.924481179"
           },
           "charges" : {
             "type" : "array",
@@ -13567,7 +13567,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "10:05:31.94688912"
+            "example" : "06:44:56.924481179"
           },
           "courtId" : {
             "type" : "string"
@@ -14221,7 +14221,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "10:05:31.94688912"
+            "example" : "06:44:56.924481179"
           },
           "courtCode" : {
             "type" : [ "string", "null" ]
@@ -14377,13 +14377,13 @@
           "last" : {
             "type" : "boolean"
           },
-          "totalElements" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
           "totalPages" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "size" : {
             "type" : "integer",
