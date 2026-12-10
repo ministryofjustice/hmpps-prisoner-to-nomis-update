@@ -7,30 +7,23 @@ on:
 
 jobs:
   check-prs:
-    # GITHUB_TOKEN permissions, used by the read-only check-prs step. combine-prs uses the GitHub App token instead.
+    # GITHUB_TOKEN permissions, used by the read-only check-prs step. combine-prs uses the Octo STS token instead.
     permissions:
       contents: read
       pull-requests: read
       checks: read
       statuses: read
       actions: read
+      id-token: write
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      # Permissions are defined in the trust policy .github/chainguard/check-prs.sts.yaml
+      - uses: octo-sts/action@f603d3be9d8dd9871a265776e625a27b00effe05 # v1.1.1
         id: generate-token
         with:
-          repositories: ${{ github.event.repository.name }}
-          owner: ministryofjustice
-          # Created by PGP following instructions in https://github.com/peter-evans/create-pull-request/blob/main/docs/concepts-guidelines.md#authenticating-with-github-app-generated-tokens
-          client-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          # Explicit permissions are required now the repository is internal - check/status reads are no longer implicitly allowed.
-          # The GitHub App installation must be granted these permissions.
-          permission-contents: write
-          permission-pull-requests: write
-          permission-checks: read
-          permission-statuses: read
+          scope: ${{ github.repository }}
+          identity: check-prs
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
