@@ -1344,6 +1344,56 @@ class PersonLocationReconciliationIntTest(
     }
 
     @Nested
+    inner class InactiveTransferInNomis {
+      private val inactiveTransfer = validBooking.copy(activeBooking = false, inOutStatus = "TRN", prison = "TRN")
+      private val inactiveOutDpsStatus = validDpsStatus.copy(expectedLegacyActive = "INACTIVE", expectedLegacyInOut = "OUT", prisonCode = null)
+
+      private fun stubAndRunReport(
+        booking: PersonLocationBooking = inactiveTransfer,
+        dpsStatus: ReconciliationPrisonerStatus = inactiveOutDpsStatus,
+      ) = stubAndRunReport(
+        nomisBookings = listOf(BookingPersonLocations(booking = booking, movements = emptyList())),
+        dpsStatus = dpsStatus,
+      )
+
+      @Test
+      fun `should not report in out mismatch if both inactive and NOMIS TRN and DPS OUT`() {
+        stubAndRunReport()
+
+        verifyNoStatusTelemetry()
+      }
+
+      @Test
+      fun `should not report in out mismatch if both inactive and both TRN`() {
+        stubAndRunReport(dpsStatus = inactiveOutDpsStatus.copy(expectedLegacyInOut = "TRN"))
+
+        verifyNoStatusTelemetry()
+      }
+
+      @Test
+      fun `should report in out mismatch if DPS is active`() {
+        stubAndRunReport(dpsStatus = inactiveOutDpsStatus.copy(expectedLegacyActive = "ACTIVE"))
+
+        verifyTelemetry(STATUS_ACTIVE, latestMovementDate = null)
+        verifyTelemetry(STATUS_IN_OUT, latestMovementDate = null)
+      }
+
+      @Test
+      fun `should report in out mismatch if NOMIS is active`() {
+        stubAndRunReport(booking = inactiveTransfer.copy(activeBooking = true), dpsStatus = inactiveOutDpsStatus.copy(expectedLegacyActive = "ACTIVE"))
+
+        verifyTelemetry(STATUS_IN_OUT, latestMovementDate = null)
+      }
+
+      @Test
+      fun `should report in out mismatch if DPS is IN`() {
+        stubAndRunReport(dpsStatus = inactiveOutDpsStatus.copy(expectedLegacyInOut = "IN"))
+
+        verifyTelemetry(STATUS_IN_OUT, latestMovementDate = null)
+      }
+    }
+
+    @Nested
     inner class SuspectedCorruptNomisData {
       private val admissionIn = validBookingLocations.movements[0]
       private val courtOut = validBookingLocations.movements[1]

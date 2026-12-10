@@ -50,6 +50,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Pe
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.PersonLocationMovement.MovementType.TAP
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.PersonLocationMovement.MovementType.TRN
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.CodedReason
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.ReconciliationPrisonerStatus
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.ReconciliationResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.SyncExternalJourney.Type.ADMISSION
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.personlocation.model.SyncExternalJourney.Type.COURT_APPEARANCE
@@ -430,13 +431,13 @@ class PersonLocationReconciliationService(
 
     class StatusCheck(val type: MismatchedPrisonerLocationStatus.Type, val nomisValue: String?, val expectedDpsValue: String?, val dpsValue: String?)
 
-    val checks = nomisBooking?.let {
-      val nomisActive = if (it.activeBooking) "ACTIVE" else "INACTIVE"
+    val checks = nomisBooking?.let { bk ->
+      val nomisActive = if (bk.activeBooking) "ACTIVE" else "INACTIVE"
       listOf(
         StatusCheck(STATUS_ACTIVE, nomisActive, nomisActive, dpsStatus.expectedLegacyActive),
-        StatusCheck(STATUS_IN_OUT, it.inOutStatus, it.inOutStatus, dpsStatus.expectedLegacyInOut),
+        StatusCheck(STATUS_IN_OUT, bk.inOutStatus, bk.expectedDpsInOut(dpsStatus), dpsStatus.expectedLegacyInOut),
         // NOMIS uses OUT and TRN in place of a prison when the prisoner is not in a prison
-        StatusCheck(STATUS_PRISON_CODE, it.prison, it.prison.takeUnless { prison -> prison in listOf("OUT", "TRN") }, dpsStatus.prisonCode),
+        StatusCheck(STATUS_PRISON_CODE, bk.prison, bk.prison.takeUnless { prison -> prison in listOf("OUT", "TRN") }, dpsStatus.prisonCode),
       )
     } ?: listOf(
       // a prisoner with no NOMIS bookings, e.g. after a merge not yet processed by DPS
@@ -451,6 +452,13 @@ class PersonLocationReconciliationService(
     return checks
       .filter { it.expectedDpsValue != it.dpsValue }
       .map { MismatchedPrisonerLocationStatus(offenderNo, it.type, nomisBooking?.bookingId, it.nomisValue, it.dpsValue, suspectedCorruption, latestMovementDate) }
+  }
+
+  // Some inactive NOMIS bookings are corrupt with in/out status TRN, which DPS reports as OUT. NOMIS corrects this if the prisoner returns.
+  private fun PersonLocationBooking.expectedDpsInOut(dpsStatus: ReconciliationPrisonerStatus): String {
+    val bothInactive = !activeBooking && dpsStatus.expectedLegacyActive == "INACTIVE"
+    val nomisTrnDpsOut = inOutStatus == "TRN" && dpsStatus.expectedLegacyInOut == "OUT"
+    return if (bothInactive && nomisTrnDpsOut) "OUT" else inOutStatus
   }
 
   // Status mismatches are often caused by corrupt NOMIS data where the booking status disagrees with its movements
