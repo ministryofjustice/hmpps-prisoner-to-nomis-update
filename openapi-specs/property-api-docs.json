@@ -7,7 +7,7 @@
       "name" : "Move a prisoner Team",
       "email" : "Moveaprisoner-gg@justice.gov.uk"
     },
-    "version" : "2026-11-27.486.94b76a5"
+    "version" : "2026-12-08.496.8b3348d"
   },
   "servers" : [ {
     "url" : "/",
@@ -2560,6 +2560,52 @@
         } ]
       }
     },
+    "/active-prisons" : {
+      "get" : {
+        "tags" : [ "Active prisons" ],
+        "summary" : "List the active (operational) prisons",
+        "description" : "Returns a list of active (operational) prisons from prison-register. Requires role ROLE_PRISONER_PROPERTY__RO.",
+        "operationId" : "getActivePrisons",
+        "responses" : {
+          "200" : {
+            "description" : "Active prisons returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PrisonDto"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized - a valid token was not presented",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden - the ROLE_PRISONER_PROPERTY__RO role is required",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer-jwt" : [ ]
+        } ]
+      }
+    },
     "/active-agencies" : {
       "get" : {
         "tags" : [ "Active agencies" ],
@@ -4324,6 +4370,21 @@
             "type" : "boolean"
           }
         }
+      },
+      "PrisonDto" : {
+        "type" : "object",
+        "properties" : {
+          "prisonId" : {
+            "type" : "string"
+          },
+          "prisonName" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "prisonId", "prisonName" ]
       },
       "CleanupAgeBandDto" : {
         "type" : "object",
