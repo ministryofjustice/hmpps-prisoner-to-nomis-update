@@ -298,6 +298,10 @@ reports:
     reconciliation:
       page-size: 100
       thread-count: 15
+  legal-status-history:
+    reconciliation:
+      page-size: 100
+      thread-count: 15
   legal-status:
     reconciliation:
       page-size: 100
