@@ -1364,6 +1364,13 @@ class PersonLocationReconciliationIntTest(
       }
 
       @Test
+      fun `should not report in out mismatch if both inactive and both TRN`() {
+        stubAndRunReport(dpsStatus = inactiveOutDpsStatus.copy(expectedLegacyInOut = "TRN"))
+
+        verifyNoStatusTelemetry()
+      }
+
+      @Test
       fun `should report in out mismatch if DPS is active`() {
         stubAndRunReport(dpsStatus = inactiveOutDpsStatus.copy(expectedLegacyActive = "ACTIVE"))
 

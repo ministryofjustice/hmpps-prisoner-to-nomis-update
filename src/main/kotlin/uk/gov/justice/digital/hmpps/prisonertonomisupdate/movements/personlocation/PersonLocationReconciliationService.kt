@@ -457,7 +457,8 @@ class PersonLocationReconciliationService(
   // Some inactive NOMIS bookings are corrupt with in/out status TRN, which DPS reports as OUT. NOMIS corrects this if the prisoner returns.
   private fun PersonLocationBooking.expectedDpsInOut(dpsStatus: ReconciliationPrisonerStatus): String {
     val bothInactive = !activeBooking && dpsStatus.expectedLegacyActive == "INACTIVE"
-    return if (bothInactive && inOutStatus == "TRN") "OUT" else inOutStatus
+    val nomisTrnDpsOut = inOutStatus == "TRN" && dpsStatus.expectedLegacyInOut == "OUT"
+    return if (bothInactive && nomisTrnDpsOut) "OUT" else inOutStatus
   }
 
   // Status mismatches are often caused by corrupt NOMIS data where the booking status disagrees with its movements
