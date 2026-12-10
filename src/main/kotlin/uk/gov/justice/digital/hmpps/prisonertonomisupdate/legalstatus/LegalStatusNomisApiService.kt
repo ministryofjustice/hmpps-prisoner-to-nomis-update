@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
 import reactor.util.context.Context
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyOrNullForNotFound
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyWithRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.api.LegalStatusResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateImprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ImprisonmentStatusRequest
@@ -32,6 +33,10 @@ class LegalStatusNomisApiService(
   suspend fun getLatestImprisonmentStatus(offenderNo: String): ImprisonmentStatusResponse? = api
     .getLatestImprisonmentStatus(offenderNo)
     .awaitBodyOrNullForNotFound(retrySpec)
+
+  suspend fun getImprisonmentStatuses(offenderNo: String): List<ImprisonmentStatusResponse> = api
+    .getImprisonmentStatuses(offenderNo)
+    .awaitBodyWithRetry(retrySpec)
 
   suspend fun updateImprisonmentStatus(bookingId: Long, sequence: Long, request: ImprisonmentStatusRequest) {
     api

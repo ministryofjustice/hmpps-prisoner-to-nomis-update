@@ -51,6 +51,7 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
       prisonId: String = "MDI",
       active: Boolean = true,
       comment: String? = null,
+      createdAt: LocalDateTime = LocalDateTime.parse("2026-01-02T10:00:00"),
     ) = ImprisonmentStatusResponse(
       bookingId = bookingId,
       bookingSequence = 1,
@@ -62,7 +63,7 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
       active = active,
       comment = comment,
       createdBy = "T.SMITH",
-      createdAt = LocalDateTime.parse("2026-01-02T10:00:00"),
+      createdAt = createdAt,
     )
   }
 
@@ -103,6 +104,26 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
   fun stubGetLatestImprisonmentStatus(offenderNo: String, status: HttpStatus) {
     nomisApi.stubFor(
       get(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses/latest")).willReturn(status(status.value())),
+    )
+  }
+
+  fun stubGetImprisonmentStatuses(
+    offenderNo: String = "A1234KT",
+    response: List<ImprisonmentStatusResponse> = listOf(imprisonmentStatusResponse(offenderNo = offenderNo)),
+  ) {
+    nomisApi.stubFor(
+      get(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses")).willReturn(
+        aResponse()
+          .withStatus(HttpStatus.OK.value())
+          .withHeader("Content-Type", "application/json")
+          .withBody(jsonMapper.writeValueAsString(response)),
+      ),
+    )
+  }
+
+  fun stubGetImprisonmentStatuses(offenderNo: String, status: HttpStatus) {
+    nomisApi.stubFor(
+      get(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses")).willReturn(status(status.value())),
     )
   }
 
