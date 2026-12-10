@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpStatus
 import org.springframework.web.reactive.function.client.WebClientResponseException
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.DuplicateMappingException
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusMappingApiMockServer.Companion.imprisonmentStatusMapping
 import java.util.UUID
@@ -61,9 +62,12 @@ class LegalStatusMappingApiServiceTest {
 
     @Test
     fun `will throw exception when mapping is a duplicate`() = runTest {
-      mockServer.stubPostMapping(HttpStatus.CONFLICT)
+      mockServer.stubPostMappingDuplicate(
+        duplicate = imprisonmentStatusMapping(),
+        existing = imprisonmentStatusMapping(nomisSequenceNumber = 2),
+      )
 
-      assertThrows<WebClientResponseException.Conflict> {
+      assertThrows<DuplicateMappingException> {
         apiService.create(imprisonmentStatusMapping())
       }
     }

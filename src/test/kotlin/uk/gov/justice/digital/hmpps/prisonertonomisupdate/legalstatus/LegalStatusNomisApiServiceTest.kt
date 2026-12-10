@@ -33,21 +33,21 @@ class LegalStatusNomisApiServiceTest {
   inner class CreateImprisonmentStatus {
     @Test
     fun `will pass oauth2 token to service`() = runTest {
-      mockServer.stubCreateImprisonmentStatus(bookingId = 1234)
+      mockServer.stubCreateImprisonmentStatus(offenderNo = "A1234KT")
 
-      apiService.createImprisonmentStatus(1234, imprisonmentStatusRequest())
+      apiService.createImprisonmentStatus("A1234KT", imprisonmentStatusRequest())
 
       mockServer.verify(postRequestedFor(anyUrl()).withHeader("Authorization", equalTo("Bearer ABCDE")))
     }
 
     @Test
-    fun `will pass booking id and request to service`() = runTest {
-      mockServer.stubCreateImprisonmentStatus(bookingId = 1234)
+    fun `will pass offender number and request to service`() = runTest {
+      mockServer.stubCreateImprisonmentStatus(offenderNo = "A1234KT")
 
-      apiService.createImprisonmentStatus(1234, imprisonmentStatusRequest(statusCode = "RECEP_REM", prisonId = "LEI", comment = "a comment"))
+      apiService.createImprisonmentStatus("A1234KT", imprisonmentStatusRequest(statusCode = "RECEP_REM", prisonId = "LEI", comment = "a comment"))
 
       mockServer.verify(
-        postRequestedFor(urlPathEqualTo("/prisoners/booking-id/1234/imprisonment-statuses"))
+        postRequestedFor(urlPathEqualTo("/prisoners/A1234KT/imprisonment-statuses"))
           .withRequestBodyJsonPath("statusCode", "RECEP_REM")
           .withRequestBodyJsonPath("prisonId", "LEI")
           .withRequestBodyJsonPath("active", "true")
@@ -58,9 +58,9 @@ class LegalStatusNomisApiServiceTest {
 
     @Test
     fun `will return booking id and sequence of created imprisonment status`() = runTest {
-      mockServer.stubCreateImprisonmentStatus(bookingId = 1234, response = createImprisonmentStatusResponse(bookingId = 1234, sequence = 3))
+      mockServer.stubCreateImprisonmentStatus(offenderNo = "A1234KT", response = createImprisonmentStatusResponse(bookingId = 1234, sequence = 3))
 
-      val response = apiService.createImprisonmentStatus(1234, imprisonmentStatusRequest())
+      val response = apiService.createImprisonmentStatus("A1234KT", imprisonmentStatusRequest())
 
       assertThat(response.bookingId).isEqualTo(1234)
       assertThat(response.sequence).isEqualTo(3)
@@ -68,10 +68,10 @@ class LegalStatusNomisApiServiceTest {
 
     @Test
     fun `will throw exception on error`() = runTest {
-      mockServer.stubCreateImprisonmentStatus(bookingId = 1234, status = HttpStatus.BAD_REQUEST)
+      mockServer.stubCreateImprisonmentStatus(offenderNo = "A1234KT", status = HttpStatus.BAD_REQUEST)
 
       assertThrows<WebClientResponseException.BadRequest> {
-        apiService.createImprisonmentStatus(1234, imprisonmentStatusRequest())
+        apiService.createImprisonmentStatus("A1234KT", imprisonmentStatusRequest())
       }
     }
   }

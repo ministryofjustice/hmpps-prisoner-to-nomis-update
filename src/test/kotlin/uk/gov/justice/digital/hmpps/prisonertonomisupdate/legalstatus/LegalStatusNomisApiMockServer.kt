@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus
 
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.delete
+import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.ok
 import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.put
@@ -40,11 +41,11 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
   }
 
   fun stubCreateImprisonmentStatus(
-    bookingId: Long = 1234,
-    response: CreateImprisonmentStatusResponse = createImprisonmentStatusResponse(bookingId = bookingId),
+    offenderNo: String = "A1234KT",
+    response: CreateImprisonmentStatusResponse = createImprisonmentStatusResponse(),
   ) {
     nomisApi.stubFor(
-      post(urlPathEqualTo("/prisoners/booking-id/$bookingId/imprisonment-statuses")).willReturn(
+      post(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses")).willReturn(
         aResponse()
           .withStatus(HttpStatus.CREATED.value())
           .withHeader("Content-Type", "application/json")
@@ -53,9 +54,9 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
     )
   }
 
-  fun stubCreateImprisonmentStatus(bookingId: Long, status: HttpStatus) {
+  fun stubCreateImprisonmentStatus(offenderNo: String, status: HttpStatus) {
     nomisApi.stubFor(
-      post(urlPathEqualTo("/prisoners/booking-id/$bookingId/imprisonment-statuses")).willReturn(status(status.value())),
+      post(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses")).willReturn(status(status.value())),
     )
   }
 

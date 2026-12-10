@@ -16,8 +16,8 @@ class LegalStatusNomisApiService(
 ) {
   private val api = LegalStatusResourceApi(webClient)
 
-  suspend fun createImprisonmentStatus(bookingId: Long, request: ImprisonmentStatusRequest): CreateImprisonmentStatusResponse = api
-    .createImprisonmentStatus(bookingId, request)
+  suspend fun createImprisonmentStatus(offenderNo: String, request: ImprisonmentStatusRequest): CreateImprisonmentStatusResponse = api
+    .createImprisonmentStatus(offenderNo, request)
     .awaitSingle()
 
   suspend fun updateImprisonmentStatus(bookingId: Long, sequence: Long, request: ImprisonmentStatusRequest) {
