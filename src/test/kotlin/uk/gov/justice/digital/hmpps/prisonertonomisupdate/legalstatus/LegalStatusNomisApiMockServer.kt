@@ -12,8 +12,10 @@ import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CodeDescription
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateImprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ImprisonmentStatusRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ImprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.NomisApiExtension.Companion.nomisApi
 import java.time.LocalDateTime
 
@@ -38,6 +40,30 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
       bookingId = bookingId,
       sequence = sequence,
     )
+
+    fun imprisonmentStatusResponse(
+      offenderNo: String = "A1234KT",
+      bookingId: Long = 1234,
+      sequence: Long = 1,
+      statusCode: String = "SENT",
+      statusDescription: String = "Adult Imprisonment Without Option",
+      effectiveDateTime: LocalDateTime = LocalDateTime.parse("2026-01-02T10:00:00"),
+      prisonId: String = "MDI",
+      active: Boolean = true,
+      comment: String? = null,
+    ) = ImprisonmentStatusResponse(
+      bookingId = bookingId,
+      bookingSequence = 1,
+      sequence = sequence,
+      offenderNo = offenderNo,
+      prisonId = prisonId,
+      status = CodeDescription(code = statusCode, description = statusDescription),
+      effectiveDateTime = effectiveDateTime,
+      active = active,
+      comment = comment,
+      createdBy = "T.SMITH",
+      createdAt = LocalDateTime.parse("2026-01-02T10:00:00"),
+    )
   }
 
   fun stubCreateImprisonmentStatus(
@@ -57,6 +83,26 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
   fun stubCreateImprisonmentStatus(offenderNo: String, status: HttpStatus) {
     nomisApi.stubFor(
       post(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses")).willReturn(status(status.value())),
+    )
+  }
+
+  fun stubGetLatestImprisonmentStatus(
+    offenderNo: String = "A1234KT",
+    response: ImprisonmentStatusResponse = imprisonmentStatusResponse(offenderNo = offenderNo),
+  ) {
+    nomisApi.stubFor(
+      get(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses/latest")).willReturn(
+        aResponse()
+          .withStatus(HttpStatus.OK.value())
+          .withHeader("Content-Type", "application/json")
+          .withBody(jsonMapper.writeValueAsString(response)),
+      ),
+    )
+  }
+
+  fun stubGetLatestImprisonmentStatus(offenderNo: String, status: HttpStatus) {
+    nomisApi.stubFor(
+      get(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses/latest")).willReturn(status(status.value())),
     )
   }
 

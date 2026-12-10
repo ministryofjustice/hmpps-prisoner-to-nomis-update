@@ -140,16 +140,14 @@ class LegalStatusDpsApiServiceTest {
         ),
       )
 
-      assertThat(apiService.getLatestImprisonmentStatus("A1234KT").id).isEqualTo(latestId)
+      assertThat(apiService.getLatestImprisonmentStatus("A1234KT")?.id).isEqualTo(latestId)
     }
 
     @Test
-    fun `will throw not found when prisoner has no imprisonment statuses`() = runTest {
+    fun `will return null when prisoner has no imprisonment statuses`() = runTest {
       legalStatusDpsApi.stubGetImprisonmentStatuses("A1234KT", response = emptyList())
 
-      assertThrows<WebClientResponseException.NotFound> {
-        apiService.getLatestImprisonmentStatus("A1234KT")
-      }
+      assertThat(apiService.getLatestImprisonmentStatus("A1234KT")).isNull()
     }
   }
 }

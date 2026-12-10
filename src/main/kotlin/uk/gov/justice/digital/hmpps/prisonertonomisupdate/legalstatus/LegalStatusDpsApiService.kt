@@ -1,11 +1,8 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus
 
 import org.springframework.beans.factory.annotation.Qualifier
-import org.springframework.http.HttpHeaders
-import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
-import org.springframework.web.reactive.function.client.WebClientResponseException
 import reactor.util.context.Context
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyWithRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.api.ImprisonmentStatusMigrationResourceApi
@@ -36,14 +33,6 @@ class LegalStatusDpsApiService(
     .imprisonmentStatuses
 
   // TODO temporary workaround until DPS provides an endpoint returning the latest imprisonment status
-  suspend fun getLatestImprisonmentStatus(prisonNumber: String): ImprisonmentStatusResponse = getImprisonmentStatuses(prisonNumber)
+  suspend fun getLatestImprisonmentStatus(prisonNumber: String): ImprisonmentStatusResponse? = getImprisonmentStatuses(prisonNumber)
     .maxByOrNull { it.createdAt }
-    ?: throw WebClientResponseException.create(
-      HttpStatus.NOT_FOUND,
-      "No imprisonment status found for prisoner $prisonNumber",
-      HttpHeaders.EMPTY,
-      ByteArray(0),
-      null,
-      null,
-    )
 }
