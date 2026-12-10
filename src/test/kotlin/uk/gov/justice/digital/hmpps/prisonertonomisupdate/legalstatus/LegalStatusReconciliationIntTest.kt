@@ -195,7 +195,7 @@ class LegalStatusReconciliationIntTest(
 
         assertThat(mismatch.reason).isEqualTo("imprisonment-status-missing-from-nomis")
         assertThat(mismatch.nomis).isNull()
-        assertThat(mismatch.dps).isEqualTo(LatestImprisonmentStatus(status = "SENT", comment = null, prisonId = "MDI"))
+        assertThat(mismatch.dps).isEqualTo(ImprisonmentStatusDetails(status = "SENT", comment = null, prisonId = "MDI"))
       }
 
       @Test
@@ -226,7 +226,7 @@ class LegalStatusReconciliationIntTest(
         val mismatch = reconciliationService.checkPrisonersMatch(OFFENDER_NO).single()
 
         assertThat(mismatch.reason).isEqualTo("imprisonment-status-missing-from-dps")
-        assertThat(mismatch.nomis).isEqualTo(LatestImprisonmentStatus(status = "SENT", comment = null, prisonId = "MDI"))
+        assertThat(mismatch.nomis).isEqualTo(ImprisonmentStatusDetails(status = "SENT", comment = null, prisonId = "MDI"))
         assertThat(mismatch.dps).isNull()
       }
     }
@@ -274,8 +274,8 @@ class LegalStatusReconciliationIntTest(
         val mismatch = reconciliationService.checkPrisonersMatch(OFFENDER_NO).single()
 
         assertThat(mismatch.differences).containsExactly("comment", "prisonId", "status")
-        assertThat(mismatch.nomis).isEqualTo(LatestImprisonmentStatus(status = "REM", comment = "NOMIS comment", prisonId = "LEI"))
-        assertThat(mismatch.dps).isEqualTo(LatestImprisonmentStatus(status = "SENT", comment = "DPS comment", prisonId = "MDI"))
+        assertThat(mismatch.nomis).isEqualTo(ImprisonmentStatusDetails(status = "REM", comment = "NOMIS comment", prisonId = "LEI"))
+        assertThat(mismatch.dps).isEqualTo(ImprisonmentStatusDetails(status = "SENT", comment = "DPS comment", prisonId = "MDI"))
       }
     }
   }

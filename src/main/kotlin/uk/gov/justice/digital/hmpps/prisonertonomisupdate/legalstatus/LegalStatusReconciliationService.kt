@@ -10,8 +10,6 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerReconc
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerSelection
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationNames
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.NomisApiService
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.model.ImprisonmentStatusResponse as DpsImprisonmentStatus
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ImprisonmentStatusResponse as NomisImprisonmentStatus
 
 @Service
 class LegalStatusReconciliationService(
@@ -30,7 +28,7 @@ class LegalStatusReconciliationService(
     val (nomis, dps) = withContext(Dispatchers.Unconfined) {
       val nomis = async { nomisApiService.getLatestImprisonmentStatus(offenderNo) }
       val dps = async { dpsApiService.getLatestImprisonmentStatus(offenderNo) }
-      nomis.await()?.toLatestImprisonmentStatus() to dps.await()?.toLatestImprisonmentStatus()
+      nomis.await()?.toImprisonmentStatusDetails() to dps.await()?.toImprisonmentStatusDetails()
     }
 
     val differences = if (nomis != null && dps != null) nomis.differencesFrom(dps) else emptyList()
@@ -57,34 +55,10 @@ class LegalStatusReconciliationService(
   )
 }
 
-data class LatestImprisonmentStatus(
-  val status: String,
-  val comment: String?,
-  val prisonId: String,
-) {
-  fun differencesFrom(other: LatestImprisonmentStatus): List<String> = listOfNotNull(
-    "comment".takeIf { comment != other.comment },
-    "prisonId".takeIf { prisonId != other.prisonId },
-    "status".takeIf { status != other.status },
-  )
-}
-
 data class MismatchedLegalStatus(
   val offenderNo: String,
   val reason: String,
   val differences: List<String> = emptyList(),
-  val nomis: LatestImprisonmentStatus? = null,
-  val dps: LatestImprisonmentStatus? = null,
-)
-
-private fun NomisImprisonmentStatus.toLatestImprisonmentStatus() = LatestImprisonmentStatus(
-  status = status.code,
-  comment = comment,
-  prisonId = prisonId,
-)
-
-private fun DpsImprisonmentStatus.toLatestImprisonmentStatus() = LatestImprisonmentStatus(
-  status = status,
-  comment = comment,
-  prisonId = prisonId,
+  val nomis: ImprisonmentStatusDetails? = null,
+  val dps: ImprisonmentStatusDetails? = null,
 )

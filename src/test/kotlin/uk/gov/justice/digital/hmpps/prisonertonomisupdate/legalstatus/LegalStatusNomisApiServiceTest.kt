@@ -144,6 +144,51 @@ class LegalStatusNomisApiServiceTest {
   }
 
   @Nested
+  inner class GetImprisonmentStatuses {
+    @Test
+    fun `will pass oauth2 token to service`() = runTest {
+      mockServer.stubGetImprisonmentStatuses(offenderNo = "A1234KT")
+
+      apiService.getImprisonmentStatuses("A1234KT")
+
+      mockServer.verify(getRequestedFor(anyUrl()).withHeader("Authorization", equalTo("Bearer ABCDE")))
+    }
+
+    @Test
+    fun `will pass offender no to service`() = runTest {
+      mockServer.stubGetImprisonmentStatuses(offenderNo = "A1234KT")
+
+      apiService.getImprisonmentStatuses("A1234KT")
+
+      mockServer.verify(getRequestedFor(urlPathEqualTo("/prisoners/A1234KT/imprisonment-statuses")))
+    }
+
+    @Test
+    fun `will return all imprisonment statuses`() = runTest {
+      mockServer.stubGetImprisonmentStatuses(
+        offenderNo = "A1234KT",
+        response = listOf(
+          imprisonmentStatusResponse(offenderNo = "A1234KT", sequence = 1, statusCode = "RECEP_REM"),
+          imprisonmentStatusResponse(offenderNo = "A1234KT", sequence = 2, statusCode = "SENT"),
+        ),
+      )
+
+      val imprisonmentStatuses = apiService.getImprisonmentStatuses("A1234KT")
+
+      assertThat(imprisonmentStatuses.map { it.status.code }).containsExactly("RECEP_REM", "SENT")
+    }
+
+    @Test
+    fun `will throw exception on error`() = runTest {
+      mockServer.stubGetImprisonmentStatuses(offenderNo = "A1234KT", status = HttpStatus.INTERNAL_SERVER_ERROR)
+
+      assertThrows<WebClientResponseException.InternalServerError> {
+        apiService.getImprisonmentStatuses("A1234KT")
+      }
+    }
+  }
+
+  @Nested
   inner class UpdateImprisonmentStatus {
     @Test
     fun `will pass oauth2 token to service`() = runTest {
