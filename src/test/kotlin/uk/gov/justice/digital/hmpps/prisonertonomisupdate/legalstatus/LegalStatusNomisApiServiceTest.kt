@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus
 import com.github.tomakehurst.wiremock.client.WireMock.anyUrl
 import com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
@@ -18,10 +19,13 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusNomisApiMockServer.Companion.createImprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusNomisApiMockServer.Companion.imprisonmentStatusRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusNomisApiMockServer.Companion.imprisonmentStatusResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.withRequestBodyJsonPath
+import java.time.LocalDateTime
 
 @SpringAPIServiceTest
-@Import(LegalStatusNomisApiService::class, LegalStatusNomisApiMockServer::class)
+@Import(LegalStatusNomisApiService::class, LegalStatusNomisApiMockServer::class, RetryApiService::class)
 class LegalStatusNomisApiServiceTest {
   @Autowired
   private lateinit var apiService: LegalStatusNomisApiService
@@ -72,6 +76,69 @@ class LegalStatusNomisApiServiceTest {
 
       assertThrows<WebClientResponseException.BadRequest> {
         apiService.createImprisonmentStatus("A1234KT", imprisonmentStatusRequest())
+      }
+    }
+  }
+
+  @Nested
+  inner class GetLatestImprisonmentStatus {
+    @Test
+    fun `will pass oauth2 token to service`() = runTest {
+      mockServer.stubGetLatestImprisonmentStatus(offenderNo = "A1234KT")
+
+      apiService.getLatestImprisonmentStatus("A1234KT")
+
+      mockServer.verify(getRequestedFor(anyUrl()).withHeader("Authorization", equalTo("Bearer ABCDE")))
+    }
+
+    @Test
+    fun `will pass offender no to service`() = runTest {
+      mockServer.stubGetLatestImprisonmentStatus(offenderNo = "A1234KT")
+
+      apiService.getLatestImprisonmentStatus("A1234KT")
+
+      mockServer.verify(getRequestedFor(urlPathEqualTo("/prisoners/A1234KT/imprisonment-statuses/latest")))
+    }
+
+    @Test
+    fun `will return latest imprisonment status`() = runTest {
+      mockServer.stubGetLatestImprisonmentStatus(
+        offenderNo = "A1234KT",
+        response = imprisonmentStatusResponse(
+          offenderNo = "A1234KT",
+          bookingId = 1234,
+          sequence = 3,
+          statusCode = "RECEP_REM",
+          prisonId = "LEI",
+          comment = "a comment",
+        ),
+      )
+
+      val imprisonmentStatus = apiService.getLatestImprisonmentStatus("A1234KT")!!
+
+      assertThat(imprisonmentStatus.offenderNo).isEqualTo("A1234KT")
+      assertThat(imprisonmentStatus.bookingId).isEqualTo(1234)
+      assertThat(imprisonmentStatus.sequence).isEqualTo(3)
+      assertThat(imprisonmentStatus.status.code).isEqualTo("RECEP_REM")
+      assertThat(imprisonmentStatus.prisonId).isEqualTo("LEI")
+      assertThat(imprisonmentStatus.comment).isEqualTo("a comment")
+      assertThat(imprisonmentStatus.effectiveDateTime).isEqualTo(LocalDateTime.parse("2026-01-02T10:00:00"))
+      assertThat(imprisonmentStatus.active).isTrue()
+    }
+
+    @Test
+    fun `will return null when no latest status found`() = runTest {
+      mockServer.stubGetLatestImprisonmentStatus(offenderNo = "A1234KT", status = HttpStatus.NOT_FOUND)
+
+      assertThat(apiService.getLatestImprisonmentStatus("A1234KT")).isNull()
+    }
+
+    @Test
+    fun `will throw exception on error`() = runTest {
+      mockServer.stubGetLatestImprisonmentStatus(offenderNo = "A1234KT", status = HttpStatus.INTERNAL_SERVER_ERROR)
+
+      assertThrows<WebClientResponseException.InternalServerError> {
+        apiService.getLatestImprisonmentStatus("A1234KT")
       }
     }
   }
