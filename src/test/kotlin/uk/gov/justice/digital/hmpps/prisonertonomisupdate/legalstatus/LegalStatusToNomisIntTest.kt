@@ -89,14 +89,9 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
         }
 
         @Test
-        fun `will look up the prisoner's latest booking in NOMIS`() {
-          nomisApi.verify(getRequestedFor(urlPathEqualTo("/prisoners/$offenderNo")))
-        }
-
-        @Test
-        fun `will create the imprisonment status in NOMIS on the latest booking`() {
+        fun `will create the imprisonment status in NOMIS`() {
           nomisApi.verify(
-            postRequestedFor(urlPathEqualTo("/prisoners/booking-id/$bookingId/imprisonment-statuses"))
+            postRequestedFor(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses"))
               .withRequestBodyJsonPath("statusCode", "TRL")
               .withRequestBodyJsonPath("effectiveDateTime", "2026-01-02T10:15:30")
               .withRequestBodyJsonPath("prisonId", "LEI")
@@ -159,8 +154,7 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
         fun setUp() {
           mappingApi.stubGetByDpsId(HttpStatus.NOT_FOUND)
           legalStatusDpsApi.stubGetImprisonmentStatus(dpsImprisonmentStatusId, dpsImprisonmentStatus())
-          nomisApi.stubGetPrisonerDetails(offenderNo, bookingId)
-          nomisApi.stubCreateImprisonmentStatus(bookingId, HttpStatus.INTERNAL_SERVER_ERROR)
+          nomisApi.stubCreateImprisonmentStatus(offenderNo, HttpStatus.INTERNAL_SERVER_ERROR)
           publishImprisonmentStatusEvent("imprisonment-status.created")
         }
 
@@ -214,7 +208,7 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
             )
             mappingApi.verify(2, postRequestedFor(urlPathEqualTo("/mapping/legal-status")))
           }
-          nomisApi.verify(1, postRequestedFor(urlPathEqualTo("/prisoners/booking-id/$bookingId/imprisonment-statuses")))
+          nomisApi.verify(1, postRequestedFor(urlPathEqualTo("/prisoners/$offenderNo/imprisonment-statuses")))
         }
 
         @Test
@@ -431,8 +425,7 @@ class LegalStatusToNomisIntTest : SqsIntegrationTestBase() {
   private fun stubCreateHappyPath() {
     mappingApi.stubGetByDpsId(HttpStatus.NOT_FOUND)
     legalStatusDpsApi.stubGetImprisonmentStatus(dpsImprisonmentStatusId, dpsImprisonmentStatus())
-    nomisApi.stubGetPrisonerDetails(offenderNo, bookingId)
-    nomisApi.stubCreateImprisonmentStatus(bookingId, createImprisonmentStatusResponse(bookingId = bookingId, sequence = sequence))
+    nomisApi.stubCreateImprisonmentStatus(offenderNo, createImprisonmentStatusResponse(bookingId = bookingId, sequence = sequence))
   }
 
   private fun dpsImprisonmentStatus() = imprisonmentStatusResponse(

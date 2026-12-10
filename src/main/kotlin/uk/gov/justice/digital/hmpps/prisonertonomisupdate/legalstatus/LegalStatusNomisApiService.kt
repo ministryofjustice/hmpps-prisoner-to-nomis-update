@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.api.LegalStatusResourceApi
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.api.PrisonersResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateImprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ImprisonmentStatusRequest
 
@@ -16,15 +15,9 @@ class LegalStatusNomisApiService(
   webClient: WebClient,
 ) {
   private val api = LegalStatusResourceApi(webClient)
-  private val prisonersApi = PrisonersResourceApi(webClient)
 
-  suspend fun getLatestBookingId(offenderNo: String): Long = prisonersApi
-    .getPrisonerDetails(offenderNo)
-    .awaitSingle()
-    .bookingId
-
-  suspend fun createImprisonmentStatus(bookingId: Long, request: ImprisonmentStatusRequest): CreateImprisonmentStatusResponse = api
-    .createImprisonmentStatus(bookingId, request)
+  suspend fun createImprisonmentStatus(offenderNo: String, request: ImprisonmentStatusRequest): CreateImprisonmentStatusResponse = api
+    .createImprisonmentStatus(offenderNo, request)
     .awaitSingle()
 
   suspend fun updateImprisonmentStatus(bookingId: Long, sequence: Long, request: ImprisonmentStatusRequest) {

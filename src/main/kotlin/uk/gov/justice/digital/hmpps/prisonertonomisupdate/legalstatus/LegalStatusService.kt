@@ -49,8 +49,7 @@ class LegalStatusService(
       }
       transform {
         val dpsStatus = dpsApiService.getImprisonmentStatus(dpsId)
-        val bookingId = nomisApiService.getLatestBookingId(dpsStatus.prisonNumber)
-        val nomisStatus = nomisApiService.createImprisonmentStatus(bookingId, dpsStatus.toNomisRequest())
+        val nomisStatus = nomisApiService.createImprisonmentStatus(dpsStatus.prisonNumber, dpsStatus.toNomisRequest())
         ImprisonmentStatusMappingDto(
           dpsId = dpsId,
           nomisBookingId = nomisStatus.bookingId,
