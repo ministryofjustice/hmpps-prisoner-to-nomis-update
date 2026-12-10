@@ -101,7 +101,7 @@ generic-service:
       suspend: true
     - name: legal-status-history-recon
       type: LEGAL_STATUS_HISTORY_RECON
-      schedule: "00 17 * * *"
+      schedule: "00 19 * * *"
       suspend: true
     - name: prison-recon
       type: PRISON_RECON
