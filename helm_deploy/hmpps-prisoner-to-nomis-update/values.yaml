@@ -218,6 +218,10 @@ generic-service:
       HMPPS_SQS_QUEUES_TRANSFERMOVEMENTS_QUEUE_NAME: "sqs_queue_name"
     domain-events-sqs-nomis-update-transfermovements-dlq:
       HMPPS_SQS_QUEUES_TRANSFERMOVEMENTS_DLQ_NAME: "sqs_queue_name"
+    domain-events-sqs-nomis-update-releaseschedules:
+      HMPPS_SQS_QUEUES_RELEASESCHEDULES_QUEUE_NAME: "sqs_queue_name"
+    domain-events-sqs-nomis-update-releaseschedules-dlq:
+      HMPPS_SQS_QUEUES_RELEASESCHEDULES_DLQ_NAME: "sqs_queue_name"
     domain-events-sqs-nomis-update-officialvisits:
       HMPPS_SQS_QUEUES_OFFICIALVISITS_QUEUE_NAME: "sqs_queue_name"
     domain-events-sqs-nomis-update-officialvisits-dlq:

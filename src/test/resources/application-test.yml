@@ -455,6 +455,22 @@ hmpps.sqs:
       dlqMaxReceiveCount: 1
       visibilityTimeout: 120
       errorVisibilityTimeout: 0
+    releaseschedules:
+      queueName: "release-schedules-${random.uuid}"
+      dlqName: "release-schedules-dlq-${random.uuid}"
+      subscribeTopicId: domainevents
+      subscribeFilter: >-
+        { "eventType":[
+          "person.release.pending",
+          "person.release.scheduled",
+          "person.release.unscheduled",
+          "person.release.verified",
+          "person.release.unverified",
+          "person.release.completed"
+        ]}
+      dlqMaxReceiveCount: 1
+      visibilityTimeout: 120
+      errorVisibilityTimeout: 0
     officialvisits:
       queueName: "officialvisits-${random.uuid}"
       dlqName: "officialvisits-dlq-${random.uuid}"

@@ -164,6 +164,8 @@ abstract class SqsIntegrationTestBase : IntegrationTestBase() {
   internal val transferMovementsQueueUrl by lazy { transferMovementsQueue.queueUrl }
   internal val transferMovementsDlqUrl by lazy { transferMovementsQueue.dlqUrl!! }
 
+  internal val releaseSchedulesQueue by lazy { hmppsQueueService.findByQueueId("releaseschedules") as HmppsQueue }
+
   internal val agencyRegistersQueue by lazy { hmppsQueueService.findByQueueId("agencyregisters") as HmppsQueue }
 
   internal val legalStatusQueue by lazy { hmppsQueueService.findByQueueId("legalstatus") as HmppsQueue }
@@ -227,6 +229,9 @@ abstract class SqsIntegrationTestBase : IntegrationTestBase() {
 
     transferMovementsQueueClient.purgeQueue(transferMovementsQueueUrl).get()
     transferMovementsDlqClient.purgeQueue(transferMovementsDlqUrl)?.get()
+
+    releaseSchedulesQueue.purgeQueue().get()
+    releaseSchedulesQueue.sqsDlqClient?.purgeQueue(releaseSchedulesQueue.dlqUrl)?.get()
 
     agencyRegistersQueue.purgeQueue().get()
     agencyRegistersQueue.sqsDlqClient?.purgeQueue(agencyRegistersQueue.dlqUrl)?.get()

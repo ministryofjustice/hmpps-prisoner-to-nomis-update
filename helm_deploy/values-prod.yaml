@@ -339,3 +339,6 @@ generic-prometheus-alerts:
     transfermovements:
       - "syscon-devs-prod-hmpps_prisoner_to_nomis_transfermovements_queue"
       - "syscon-devs-prod-hmpps_prisoner_to_nomis_transfermovements_dlq"
+    releaseschedules:
+      - "syscon-devs-prod-hmpps_prisoner_to_nomis_releaseschedules_queue"
+      - "syscon-devs-prod-hmpps_prisoner_to_nomis_releaseschedules_dlq"
