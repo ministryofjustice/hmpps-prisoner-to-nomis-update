@@ -29,6 +29,7 @@ api.base.url:
   movements-court: http://localhost:8105
   movements-taps: http://localhost:8102
   movements-transfer: http://localhost:8110
+  release-schedules: http://localhost:8115
   core.person: http://localhost:8103
   officialvisits: http://localhost:8104
   staff: http://localhost:8106
