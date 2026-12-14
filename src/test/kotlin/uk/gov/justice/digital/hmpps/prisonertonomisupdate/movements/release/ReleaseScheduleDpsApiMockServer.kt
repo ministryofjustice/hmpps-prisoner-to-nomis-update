@@ -53,6 +53,7 @@ class ReleaseScheduleDpsApiMockServer : WireMockServer(WIREMOCK_PORT) {
       reasonCode: String? = "CR",
       verified: Boolean = true,
       comments: String? = "Some release comment",
+      statusCode: String? = "SCH",
       username: String = "DPS_USER",
     ) = SyncReleaseResponse(
       occurredAt = LocalDateTime.now(),
@@ -62,7 +63,7 @@ class ReleaseScheduleDpsApiMockServer : WireMockServer(WIREMOCK_PORT) {
         dpsId = id,
         releaseDate = releaseDate,
         reasonCode = reasonCode,
-        statusCode = "VERIFIED",
+        statusCode = statusCode,
         verified = verified,
         comments = comments,
       ),
