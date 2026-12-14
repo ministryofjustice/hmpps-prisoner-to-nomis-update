@@ -4,6 +4,9 @@ import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.kotlin.await
+import org.awaitility.kotlin.matches
+import org.awaitility.kotlin.untilCallTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -14,17 +17,22 @@ import org.mockito.kotlin.check
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpStatus.BAD_REQUEST
+import org.springframework.http.HttpStatus.CONFLICT
 import org.springframework.http.HttpStatus.NOT_FOUND
 import software.amazon.awssdk.services.sns.model.MessageAttributeValue
 import software.amazon.awssdk.services.sns.model.PublishRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.SqsIntegrationTestBase
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleDpsApiExtension.Companion.releaseScheduleDpsApiServer
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleDpsApiMockServer.Companion.syncReleaseResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.DuplicateErrorContentObject
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.DuplicateMappingErrorResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReleaseDetailsMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpsertReleaseDetails
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpsertReleaseDetailsResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.MappingMockServer
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.NomisApiMockServer
+import uk.gov.justice.hmpps.sqs.countAllMessagesOnQueue
 import java.time.LocalDate
 import java.util.UUID
 
@@ -165,6 +173,139 @@ class ReleaseScheduleSyncIntTest(
       }
 
       @Nested
+      inner class MappingFailure {
+
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsReleaseId, status = NOT_FOUND)
+          dpsApi.stubGetRelease(id = dpsReleaseId)
+          nomisApi.stubUpsertReleaseDetails(offenderNo = prisonerNumber, response = UpsertReleaseDetailsResponse(bookingId = nomisBookingId))
+          mappingApi.stubUpsertReleaseDetailsMappingFailureFollowedBySuccess()
+
+          publishReleaseDomainEvent(dpsReleaseId, prisonerNumber)
+          waitForAnyProcessingToComplete("release-schedule-create-success")
+        }
+
+        @Test
+        fun `will send telemetry for initial failure`() {
+          verify(telemetryClient).trackEvent(
+            eq("release-schedule-mapping-create-error"),
+            check {
+              assertThat(it).containsEntry("offenderNo", prisonerNumber)
+              assertThat(it).containsEntry("dpsReleaseId", "$dpsReleaseId")
+              assertThat(it).containsEntry("bookingId", "$nomisBookingId")
+            },
+            isNull(),
+          )
+        }
+
+        @Test
+        fun `will upsert NOMIS release details only once`() {
+          nomisApi.verify(1, putRequestedFor(urlEqualTo("/movements/$prisonerNumber/release")))
+        }
+
+        @Test
+        fun `will create mapping on the 2nd call`() {
+          mappingApi.verify(2, putRequestedFor(urlEqualTo("/mapping/release-schedule")))
+        }
+
+        @Test
+        fun `will publish success telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("release-schedule-create-success"),
+            check {
+              assertThat(it).containsEntry("offenderNo", prisonerNumber)
+              assertThat(it).containsEntry("dpsReleaseId", "$dpsReleaseId")
+              assertThat(it).containsEntry("bookingId", "$nomisBookingId")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      inner class DuplicateMapping {
+
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsReleaseId, status = NOT_FOUND)
+          dpsApi.stubGetRelease(id = dpsReleaseId)
+          nomisApi.stubUpsertReleaseDetails(offenderNo = prisonerNumber, response = UpsertReleaseDetailsResponse(bookingId = nomisBookingId))
+          mappingApi.stubUpsertReleaseDetailsMapping(
+            status = CONFLICT,
+            error = DuplicateMappingErrorResponse(
+              moreInfo = DuplicateErrorContentObject(
+                existing = releaseDetailsMapping(nomisBookingId = 99999L, dpsId = dpsReleaseId),
+                duplicate = releaseDetailsMapping(nomisBookingId = nomisBookingId, dpsId = dpsReleaseId),
+              ),
+              errorCode = 1409,
+              status = DuplicateMappingErrorResponse.Status._409_CONFLICT,
+              userMessage = "Duplicate mapping",
+            ),
+          )
+
+          publishReleaseDomainEvent(dpsReleaseId, prisonerNumber)
+          waitForAnyProcessingToComplete("to-nomis-synch-release-schedule-duplicate")
+        }
+
+        @Test
+        fun `will upsert NOMIS release details`() {
+          nomisApi.verify(putRequestedFor(urlEqualTo("/movements/$prisonerNumber/release")))
+        }
+
+        @Test
+        fun `will NOT retry the mapping`() {
+          mappingApi.verify(1, putRequestedFor(urlEqualTo("/mapping/release-schedule")))
+        }
+
+        @Test
+        fun `will publish duplicate telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("to-nomis-synch-release-schedule-duplicate"),
+            check {
+              assertThat(it).containsEntry("offenderNo", prisonerNumber)
+              assertThat(it).containsEntry("dpsReleaseId", "$dpsReleaseId")
+              assertThat(it).containsEntry("existingNomisBookingId", "99999")
+              assertThat(it).containsEntry("duplicateNomisBookingId", "$nomisBookingId")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      inner class SyncFails {
+
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsReleaseId, status = NOT_FOUND)
+          dpsApi.stubGetRelease(id = dpsReleaseId)
+          nomisApi.stubUpsertReleaseDetails(offenderNo = prisonerNumber, status = BAD_REQUEST)
+
+          publishReleaseDomainEvent(dpsReleaseId, prisonerNumber)
+          waitForDlqMessage()
+        }
+
+        @Test
+        fun `will NOT create mapping`() {
+          mappingApi.verify(0, putRequestedFor(urlEqualTo("/mapping/release-schedule")))
+        }
+
+        @Test
+        fun `will publish error telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("release-schedule-create-error"),
+            check {
+              assertThat(it).containsEntry("offenderNo", prisonerNumber)
+              assertThat(it).containsEntry("dpsReleaseId", "$dpsReleaseId")
+              assertThat(it).containsEntry("error", "400 Bad Request from PUT http://localhost:8082/movements/$prisonerNumber/release")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
       inner class EventTypes {
 
         @BeforeEach
@@ -193,7 +334,43 @@ class ReleaseScheduleSyncIntTest(
         }
       }
     }
+
+    @Nested
+    inner class WhenNomisCreated {
+
+      @BeforeEach
+      fun setUp() {
+        publishReleaseDomainEvent(dpsReleaseId, prisonerNumber, source = "NOMIS")
+        waitForAnyProcessingToComplete("release-schedule-ignored")
+      }
+
+      @Test
+      fun `will NOT check for existing mapping`() {
+        mappingApi.verify(0, getRequestedFor(urlEqualTo("/mapping/release-schedule/dps-id/$dpsReleaseId")))
+      }
+
+      @Test
+      fun `will NOT update NOMIS`() {
+        nomisApi.verify(0, putRequestedFor(urlEqualTo("/movements/$prisonerNumber/release")))
+      }
+
+      @Test
+      fun `will publish ignored telemetry`() {
+        verify(telemetryClient).trackEvent(
+          eq("release-schedule-ignored"),
+          check {
+            assertThat(it).containsEntry("offenderNo", prisonerNumber)
+            assertThat(it).containsEntry("dpsReleaseId", "$dpsReleaseId")
+          },
+          isNull(),
+        )
+      }
+    }
   }
+
+  private fun waitForDlqMessage() = await untilCallTo {
+    releaseSchedulesQueue.sqsDlqClient!!.countAllMessagesOnQueue(releaseSchedulesQueue.dlqUrl!!).get()
+  } matches { it == 1 }
 
   private fun publishReleaseDomainEvent(
     dpsId: UUID,

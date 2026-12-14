@@ -37,6 +37,10 @@ class ReleaseScheduleSyncService(
       "offenderNo" to prisonerNumber,
       "dpsReleaseId" to dpsReleaseId.toString(),
     )
+    if (event.additionalInformation.source != "DPS") {
+      telemetryClient.trackEvent("release-schedule-ignored", telemetryMap)
+      return
+    }
     var telemetryKey = TELEMETRY_KEY_CREATE
 
     runCatching {
