@@ -31,34 +31,34 @@ class ReleaseScheduleMappingApiServiceTest {
 
   @Nested
   inner class GetReleaseDetailsMapping {
-    private val dpsId = UUID.randomUUID()
+    private val dpsReleaseId = UUID.randomUUID()
 
     @Test
     fun `should call get endpoint`() = runTest {
-      mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsId)
+      mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsReleaseId)
 
-      apiService.getReleaseDetailsMapping(dpsId)
+      apiService.getReleaseDetailsMapping(dpsReleaseId)
 
       mappingApi.verify(
-        getRequestedFor(urlPathEqualTo("/mapping/release-schedule/dps-id/$dpsId")),
+        getRequestedFor(urlPathEqualTo("/mapping/release-schedule/dps-id/$dpsReleaseId")),
       )
     }
 
     @Test
     fun `should return mapping`() = runTest {
-      mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsId)
+      mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsReleaseId)
 
-      with(apiService.getReleaseDetailsMapping(dpsId)!!) {
+      with(apiService.getReleaseDetailsMapping(dpsReleaseId)!!) {
         assertThat(nomisBookingId).isEqualTo(12345L)
-        assertThat(this.dpsId).isEqualTo(dpsId)
+        assertThat(dpsId).isEqualTo(dpsReleaseId)
       }
     }
 
     @Test
     fun `should return null if not found`() = runTest {
-      mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsId, status = NOT_FOUND)
+      mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsReleaseId, status = NOT_FOUND)
 
-      assertThat(apiService.getReleaseDetailsMapping(dpsId)).isNull()
+      assertThat(apiService.getReleaseDetailsMapping(dpsReleaseId)).isNull()
     }
   }
 
