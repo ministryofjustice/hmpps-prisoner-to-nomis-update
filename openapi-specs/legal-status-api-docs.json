@@ -6,7 +6,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-07.433.685a2e9"
+    "version" : "2026-12-11.489.513b51c"
   },
   "servers" : [ {
     "url" : "https://legal-status-api-dev.hmpps.service.justice.gov.uk",
@@ -338,6 +338,33 @@
         }
       }
     },
+    "/sync/migration/{prisonNumber}/latest" : {
+      "get" : {
+        "tags" : [ "imprisonment-status-migration-resource" ],
+        "operationId" : "syncMigrationGetLatestImprisonmentStatus",
+        "parameters" : [ {
+          "name" : "prisonNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Z]\\d{4}[A-Z]{2}$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/queue-admin/search-dlq-messages/{dlqName}" : {
       "get" : {
         "tags" : [ "hmpps-queue-resource" ],
@@ -408,6 +435,33 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/GetDlqResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imprisonment-status/{imprisonmentStatusId}" : {
+      "get" : {
+        "tags" : [ "imprisonment-status-resource" ],
+        "operationId" : "getImprisonmentStatus",
+        "parameters" : [ {
+          "name" : "imprisonmentStatusId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImprisonmentStatusResponse"
                 }
               }
             }
