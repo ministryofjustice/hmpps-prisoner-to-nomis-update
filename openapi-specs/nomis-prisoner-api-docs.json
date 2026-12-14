@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-10.2490.a781cc8"
+    "version" : "2026-12-11.2498.85d1ca4"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -43896,7 +43896,7 @@
           },
           "status" : {
             "$ref" : "#/components/schemas/CodeDescription",
-            "description" : "The imprisonment status code and description. The description is the code when the code is not in reference data"
+            "description" : "The imprisonment status code and description. When the code is not in reference data the UNKNOWN status is returned"
           },
           "effectiveDateTime" : {
             "type" : "string",
@@ -49742,16 +49742,13 @@
             "type" : [ "integer", "null" ],
             "format" : "int64"
           },
-          "txnEntryAmount" : {
-            "type" : "number"
+          "txnEntrySeq" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "txnId" : {
             "type" : "integer",
             "format" : "int64"
-          },
-          "txnEntrySeq" : {
-            "type" : "integer",
-            "format" : "int32"
           },
           "txnEntryDate" : {
             "type" : "string",
@@ -49762,6 +49759,9 @@
           },
           "txnReferenceNumber" : {
             "type" : [ "string", "null" ]
+          },
+          "txnEntryAmount" : {
+            "type" : "number"
           }
         },
         "required" : [ "txnEntryAmount", "txnEntryDate", "txnEntrySeq", "txnId" ]
