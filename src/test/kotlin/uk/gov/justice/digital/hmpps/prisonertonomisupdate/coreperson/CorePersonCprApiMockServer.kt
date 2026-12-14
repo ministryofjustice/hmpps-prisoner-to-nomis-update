@@ -4,6 +4,7 @@ import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.get
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import org.junit.jupiter.api.extension.AfterAllCallback
 import org.junit.jupiter.api.extension.BeforeAllCallback
 import org.junit.jupiter.api.extension.BeforeEachCallback
@@ -152,7 +153,7 @@ class CorePersonCprApiMockServer : WireMockServer(WIREMOCK_PORT) {
     response: List<PrisonIdentifierResponse>,
   ) {
     stubFor(
-      get("/person/prison/$prisonNumber/identifiers").willReturn(
+      get(urlPathEqualTo("/person/prison/$prisonNumber/identifiers")).willReturn(
         aResponse()
           .withHeader("Content-Type", "application/json")
           .withStatus(HttpStatus.OK.value())

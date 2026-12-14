@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-12-07.6720.ddd82f1"
+    "version" : "2026-12-11.6773.0bc75a0"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -1602,6 +1602,15 @@
             "type" : "string"
           },
           "example" : "A1234AA"
+        }, {
+          "name" : "includeAliases",
+          "in" : "query",
+          "description" : "Whether to include identifiers held against the prisoner's aliases",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {

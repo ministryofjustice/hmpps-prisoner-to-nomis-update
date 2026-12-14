@@ -1,5 +1,6 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson
 
+import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import kotlinx.coroutines.test.runTest
@@ -157,7 +158,8 @@ class CorePersonCprApiServiceTest {
       apiService.getPrisonerIdentifiers(prisonNumber)
 
       corePersonCprApi.verify(
-        getRequestedFor(urlPathEqualTo("/person/prison/$prisonNumber/identifiers")),
+        getRequestedFor(urlPathEqualTo("/person/prison/$prisonNumber/identifiers"))
+          .withQueryParam("includeAliases", equalTo("false")),
       )
     }
 
