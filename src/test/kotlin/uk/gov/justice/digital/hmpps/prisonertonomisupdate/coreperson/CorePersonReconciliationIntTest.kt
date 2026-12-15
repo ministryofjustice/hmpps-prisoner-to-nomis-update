@@ -33,11 +33,11 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.BAD_GATEWAY
 import org.springframework.http.HttpStatus.NOT_FOUND
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalReligion
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddressUsage
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion.ReligionCode
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddressUsage
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.IntegrationTestBase
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.BookingIdsWithLast
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CodeDescription
@@ -349,7 +349,7 @@ class CorePersonReconciliationIntTest(
         reconciliationDto(
           addresses = listOf(
             reconciliationAddress().copy(
-              addressUsage = listOf(reconciliationAddressUsage(), reconciliationAddressUsage(code = PrisonAddressUsage.AddressUsageCode.RELEASE)),
+              addressUsage = listOf(reconciliationAddressUsage(), reconciliationAddressUsage(code = SyncPrisonAddressUsage.AddressUsageCode.RELEASE)),
               contacts = listOf(reconciliationContact(), reconciliationContact(type = "MOBILE", value = "07700 900000")),
             ),
           ),
@@ -372,7 +372,7 @@ class CorePersonReconciliationIntTest(
       )
       cprApi.stubGetReconciliation(
         prisonNumber = "A1234BC",
-        reconciliationDto(addresses = listOf(reconciliationAddress().copy(addressUsage = listOf(reconciliationAddressUsage(code = PrisonAddressUsage.AddressUsageCode.DBA, active = true))))),
+        reconciliationDto(addresses = listOf(reconciliationAddress().copy(addressUsage = listOf(reconciliationAddressUsage(code = SyncPrisonAddressUsage.AddressUsageCode.DBA, active = true))))),
       )
 
       service.checkCorePersonMatch("A1234BC").also {
@@ -580,12 +580,12 @@ class CorePersonReconciliationIntTest(
         response = reconciliationDto().copy(
           aliases = listOf(
             cprPrisonAlias().copy(
-              titleCode = PrisonAlias.TitleCode.DME,
-              sexCode = PrisonAlias.SexCode.N,
-              birthCountry = PrisonAlias.BirthCountry.IMN,
-              ethnicity = PrisonAlias.Ethnicity.W5,
-              suffix = PrisonAlias.Suffix.Senior,
-              nameType = PrisonAlias.NameType.ALIAS,
+              titleCode = SyncPrisonAlias.TitleCode.DME,
+              sexCode = SyncPrisonAlias.SexCode.N,
+              birthCountry = SyncPrisonAlias.BirthCountry.IMN,
+              ethnicity = SyncPrisonAlias.Ethnicity.W5,
+              suffix = SyncPrisonAlias.Suffix.Senior,
+              nameType = SyncPrisonAlias.NameType.ALIAS,
               middleNames = "FRED",
             ),
           ),

@@ -18,7 +18,7 @@ import software.amazon.awssdk.services.sns.model.MessageAttributeValue
 import software.amazon.awssdk.services.sns.model.PublishRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension.Companion.corePersonCprApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonNomisApiMockServer
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.prisonerContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.SqsIntegrationTestBase
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressMappingDto
@@ -89,7 +89,7 @@ class CorePersonContactToNomisIntTest(
           corePersonCprApi.stubGetPrisonerContact(
             prisonNumber,
             cprContactId,
-            prisonerContact(prisonNumber).copy(type = PrisonContact.Type.MOBILE, value = "07700 900000", extension = "123"),
+            prisonerContact(prisonNumber).copy(type = SyncPrisonContact.Type.MOBILE, value = "07700 900000", extension = "123"),
           )
           nomisApi.stubCreateOffenderPhone(prisonNumber, phoneId = nomisId)
           mappingApi.stubCreateContactMapping()
@@ -164,7 +164,7 @@ class CorePersonContactToNomisIntTest(
             prisonNumber,
             cprContactId,
             prisonerContact(prisonNumber).copy(
-              type = PrisonContact.Type.MOBILE,
+              type = SyncPrisonContact.Type.MOBILE,
               value = "07700 900000",
               extension = "123",
               cprAddressId = cprAddressId,
@@ -216,7 +216,7 @@ class CorePersonContactToNomisIntTest(
           corePersonCprApi.stubGetPrisonerContact(
             prisonNumber,
             cprContactId,
-            prisonerContact(prisonNumber).copy(type = PrisonContact.Type.EMAIL, value = "test@justice.gov.uk"),
+            prisonerContact(prisonNumber).copy(type = SyncPrisonContact.Type.EMAIL, value = "test@justice.gov.uk"),
           )
           nomisApi.stubCreateOffenderEmail(prisonNumber, emailAddressId = nomisId)
           mappingApi.stubCreateContactMapping()
@@ -255,7 +255,7 @@ class CorePersonContactToNomisIntTest(
           corePersonCprApi.stubGetPrisonerContact(
             prisonNumber,
             cprContactId,
-            prisonerContact(prisonNumber).copy(type = PrisonContact.Type.EMAIL, value = "test@justice.gov.uk"),
+            prisonerContact(prisonNumber).copy(type = SyncPrisonContact.Type.EMAIL, value = "test@justice.gov.uk"),
           )
           nomisApi.stubCreateOffenderEmail(prisonNumber, emailAddressId = nomisId)
           mappingApi.stubCreateContactMappingFollowedBySuccess()
@@ -344,7 +344,7 @@ class CorePersonContactToNomisIntTest(
           corePersonCprApi.stubGetPrisonerContact(
             prisonNumber,
             cprContactId,
-            prisonerContact(prisonNumber).copy(type = PrisonContact.Type.MOBILE, value = "07700 900000", extension = "123"),
+            prisonerContact(prisonNumber).copy(type = SyncPrisonContact.Type.MOBILE, value = "07700 900000", extension = "123"),
           )
           nomisApi.stubUpdateOffenderPhone(prisonNumber, phoneId = nomisId)
 
@@ -409,7 +409,7 @@ class CorePersonContactToNomisIntTest(
             prisonNumber,
             cprContactId,
             prisonerContact(prisonNumber).copy(
-              type = PrisonContact.Type.MOBILE,
+              type = SyncPrisonContact.Type.MOBILE,
               value = "07700 900000",
               extension = "123",
               cprAddressId = cprAddressId,
@@ -451,7 +451,7 @@ class CorePersonContactToNomisIntTest(
           corePersonCprApi.stubGetPrisonerContact(
             prisonNumber,
             cprContactId,
-            prisonerContact(prisonNumber).copy(type = PrisonContact.Type.EMAIL, value = "test@justice.gov.uk"),
+            prisonerContact(prisonNumber).copy(type = SyncPrisonContact.Type.EMAIL, value = "test@justice.gov.uk"),
           )
           nomisApi.stubUpdateOffenderEmail(prisonNumber, emailAddressId = nomisId)
 
@@ -480,7 +480,7 @@ class CorePersonContactToNomisIntTest(
           corePersonCprApi.stubGetPrisonerContact(
             prisonNumber,
             cprContactId,
-            prisonerContact(prisonNumber).copy(type = PrisonContact.Type.EMAIL, value = "test@justice.gov.uk"),
+            prisonerContact(prisonNumber).copy(type = SyncPrisonContact.Type.EMAIL, value = "test@justice.gov.uk"),
           )
 
           publishContactDomainEvent("core-person-record.prison.contact.updated", prisonNumber, cprContactId)

@@ -18,8 +18,8 @@ import software.amazon.awssdk.services.sns.model.PublishRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension.Companion.corePersonCprApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonNomisApiMockServer
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.contact.CorePersonContactMappingApiMockServer
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddressUsage
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddressUsage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.prisonerAddress
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.SqsIntegrationTestBase
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.withRequestBodyJsonPath
@@ -167,8 +167,8 @@ class CorePersonAddressToNomisIntTest(
             cprAddressId,
             prisonerAddress().copy(
               addressUsage = listOf(
-                addressUsage(cprAddressUsageId1, PrisonAddressUsage.AddressUsageCode.HOME),
-                addressUsage(cprAddressUsageId2, PrisonAddressUsage.AddressUsageCode.HDC),
+                addressUsage(cprAddressUsageId1, SyncPrisonAddressUsage.AddressUsageCode.HOME),
+                addressUsage(cprAddressUsageId2, SyncPrisonAddressUsage.AddressUsageCode.HDC),
               ),
             ),
           )
@@ -219,7 +219,7 @@ class CorePersonAddressToNomisIntTest(
           corePersonCprApi.stubGetPrisonerAddress(
             prisonNumber,
             cprAddressId,
-            prisonerAddress().copy(countryCode = PrisonAddress.CountryCode.IMN, isMail = null),
+            prisonerAddress().copy(countryCode = SyncPrisonAddress.CountryCode.IMN, isMail = null),
           )
           nomisApi.stubCreateOffenderAddress(prisonNumber, addressId = nomisAddressId)
           mappingApi.stubCreateAddressMapping()
@@ -249,7 +249,7 @@ class CorePersonAddressToNomisIntTest(
           corePersonCprApi.stubGetPrisonerAddress(
             prisonNumber,
             cprAddressId,
-            prisonerAddress().copy(addressUsage = listOf(addressUsage(cprAddressUsageId, PrisonAddressUsage.AddressUsageCode.HOME))),
+            prisonerAddress().copy(addressUsage = listOf(addressUsage(cprAddressUsageId, SyncPrisonAddressUsage.AddressUsageCode.HOME))),
           )
           nomisApi.stubCreateOffenderAddress(prisonNumber, addressId = nomisAddressId)
           mappingApi.stubCreateAddressMappingFollowedBySuccess()
@@ -306,7 +306,7 @@ class CorePersonAddressToNomisIntTest(
     }
   }
 
-  private fun addressUsage(cprAddressUsageId: String, code: PrisonAddressUsage.AddressUsageCode) = PrisonAddressUsage(
+  private fun addressUsage(cprAddressUsageId: String, code: SyncPrisonAddressUsage.AddressUsageCode) = SyncPrisonAddressUsage(
     addressUsageCode = code,
     isActive = true,
     createDateTime = LocalDateTime.parse("2025-02-03T10:20:30"),

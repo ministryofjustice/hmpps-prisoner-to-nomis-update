@@ -13,9 +13,9 @@ import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.telemetryOf
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEventOrSuppress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncReconciliation
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationErrorPageResult
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationPageResult
@@ -338,7 +338,7 @@ fun SyncReconciliation.toPerson() = PrisonerPerson(
   aliases = aliases.map { it.toPrisonerAlias() }.sortedWith(aliasComparator),
 )
 
-private fun PrisonAlias.toPrisonerAlias() = PrisonerAlias(
+private fun SyncPrisonAlias.toPrisonerAlias() = PrisonerAlias(
   isPrimary = isPrimary,
   title = titleCode?.value,
   firstName = firstName,
@@ -362,7 +362,7 @@ private fun PrisonIdentifier.toPrisonerIdentifier() = PrisonerIdentifier(
   verified = verified,
 )
 
-private fun PrisonAddress.toPrisonerAddress() = PrisonerAddress(
+private fun SyncPrisonAddress.toPrisonerAddress() = PrisonerAddress(
   noFixedAbode = noFixedAbode,
   startDate = startDate,
   endDate = endDate,

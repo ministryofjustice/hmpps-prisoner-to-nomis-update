@@ -14,14 +14,14 @@ import org.springframework.test.context.junit.jupiter.SpringExtension
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension.Companion.jsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.CanonicalReligion
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddressUsage
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddressUsage
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAlias
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncReconciliation
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ErrorResponse
 import java.time.LocalDate
@@ -106,7 +106,7 @@ class CorePersonCprApiMockServer : WireMockServer(WIREMOCK_PORT) {
   fun stubGetPrisonerAddress(
     prisonNumber: String,
     cprAddressId: String,
-    response: PrisonAddress = prisonerAddress(),
+    response: SyncPrisonAddress = prisonerAddress(),
   ) {
     stubFor(
       get("/syscon-sync/person/$prisonNumber/address/$cprAddressId").willReturn(
@@ -121,7 +121,7 @@ class CorePersonCprApiMockServer : WireMockServer(WIREMOCK_PORT) {
   fun stubGetPrisonerContact(
     prisonNumber: String,
     cprContactId: String,
-    response: PrisonContact = prisonerContact(prisonNumber),
+    response: SyncPrisonContact = prisonerContact(prisonNumber),
   ) {
     stubFor(
       get("/syscon-sync/person/$prisonNumber/contact/$cprContactId").willReturn(
@@ -136,7 +136,7 @@ class CorePersonCprApiMockServer : WireMockServer(WIREMOCK_PORT) {
   fun stubGetPrisonerAlias(
     prisonNumber: String,
     cprAliasId: String,
-    response: PrisonAlias = cprPrisonAlias().copy(cprAliasId = cprAliasId),
+    response: SyncPrisonAlias = cprPrisonAlias().copy(cprAliasId = cprAliasId),
   ) {
     stubFor(
       get("/syscon-sync/person/$prisonNumber/alias/$cprAliasId").willReturn(
@@ -197,7 +197,7 @@ fun prisonReligionReadResponse(prisonNumber: String, cprReligionId: String) = Pr
   ),
 )
 
-fun prisonerAddress() = PrisonAddress(
+fun prisonerAddress() = SyncPrisonAddress(
   isPrimary = true,
   isMail = false,
   addressUsage = listOf(),
@@ -215,7 +215,7 @@ fun prisonerAddress() = PrisonAddress(
   dependentLocality = "Westminster",
   postTown = "London",
   county = "Greater London",
-  countryCode = PrisonAddress.CountryCode.GBR,
+  countryCode = SyncPrisonAddress.CountryCode.GBR,
   comment = "Some comment",
 )
 
@@ -231,15 +231,15 @@ fun prisonerIdentifier(prisonNumber: String, cprIdentifierId: String) = PrisonId
   verified = true,
 )
 
-fun prisonerContact(prisonNumber: String) = PrisonContact(
-  type = PrisonContact.Type.HOME,
+fun prisonerContact(prisonNumber: String) = SyncPrisonContact(
+  type = SyncPrisonContact.Type.HOME,
   createDateTime = LocalDateTime.parse("2025-02-03T10:20:30"),
   createUserId = "ME",
   value = "01234567890",
   prisonNumber = prisonNumber,
 )
 
-fun reconciliationAddress() = PrisonAddress(
+fun reconciliationAddress() = SyncPrisonAddress(
   cprAddressId = "ec4c7479-218c-4f11-a02d-edd749820679",
   isPrimary = false,
   addressUsage = listOf(),
@@ -254,23 +254,23 @@ fun reconciliationAddress() = PrisonAddress(
   dependentLocality = "Westminster",
   postTown = "London",
   county = "Greater London",
-  countryCode = PrisonAddress.CountryCode.GBR,
+  countryCode = SyncPrisonAddress.CountryCode.GBR,
   comment = "Some comment",
 )
 
-fun reconciliationAddressUsage(code: PrisonAddressUsage.AddressUsageCode = PrisonAddressUsage.AddressUsageCode.HOME, active: Boolean = true) = PrisonAddressUsage(
+fun reconciliationAddressUsage(code: SyncPrisonAddressUsage.AddressUsageCode = SyncPrisonAddressUsage.AddressUsageCode.HOME, active: Boolean = true) = SyncPrisonAddressUsage(
   isActive = active,
   addressUsageCode = code,
 )
 
-fun reconciliationContact(value: String = "0114 555 5555", type: String = "HOME", extension: String? = null) = PrisonContact(
+fun reconciliationContact(value: String = "0114 555 5555", type: String = "HOME", extension: String? = null) = SyncPrisonContact(
   cprContactId = "ef4c7479-218c-4f11-a02d-edd749820679",
-  type = PrisonContact.Type.valueOf(type),
+  type = SyncPrisonContact.Type.valueOf(type),
   value = value,
   extension = extension,
 )
 
-fun reconciliationDto(religion: String? = null, addresses: List<PrisonAddress> = listOf()) = SyncReconciliation(
+fun reconciliationDto(religion: String? = null, addresses: List<SyncPrisonAddress> = listOf()) = SyncReconciliation(
   prisonNumber = "A1234BC",
   addresses = addresses,
   aliases = listOf(),
@@ -284,20 +284,20 @@ fun reconciliationDto(religion: String? = null, addresses: List<PrisonAddress> =
   contacts = emptyList(),
 )
 
-fun cprPrisonAlias(identifiers: List<PrisonIdentifier> = emptyList()) = PrisonAlias(
+fun cprPrisonAlias(identifiers: List<PrisonIdentifier> = emptyList()) = SyncPrisonAlias(
   cprAliasId = "4f2b1d8a-9f3c-4a1f-8b2d-112233445566",
   isPrimary = true,
-  titleCode = PrisonAlias.TitleCode.MR,
+  titleCode = SyncPrisonAlias.TitleCode.MR,
   firstName = "JOHN",
   middleNames = "FRED JAMES",
   lastName = "SMITH",
   dateOfBirth = LocalDate.parse("1980-01-01"),
-  sexCode = PrisonAlias.SexCode.M,
+  sexCode = SyncPrisonAlias.SexCode.M,
   birthPlace = "LEEDS",
-  birthCountry = PrisonAlias.BirthCountry.GBR,
-  ethnicity = PrisonAlias.Ethnicity.W1,
-  suffix = PrisonAlias.Suffix.Junior,
-  nameType = PrisonAlias.NameType.CN,
+  birthCountry = SyncPrisonAlias.BirthCountry.GBR,
+  ethnicity = SyncPrisonAlias.Ethnicity.W1,
+  suffix = SyncPrisonAlias.Suffix.Junior,
+  nameType = SyncPrisonAlias.NameType.CN,
   identifiers = identifiers,
   createDateTime = LocalDateTime.parse("2025-02-03T10:20:30"),
   createUserId = "ME",
