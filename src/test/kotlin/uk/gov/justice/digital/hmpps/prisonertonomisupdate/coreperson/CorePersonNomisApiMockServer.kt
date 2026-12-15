@@ -13,6 +13,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.Er
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CodeDescription
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CoreOffender
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePerson
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateCorePersonAliasResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderAddressResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderEmailResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersResponse
@@ -216,6 +217,28 @@ class CorePersonNomisApiMockServer(private val jsonMapper: JsonMapper) {
           .withHeader("Content-Type", "application/json")
           .withStatus(status.value())
           .apply { if (status != HttpStatus.OK) withBody(jsonMapper.writeValueAsString(ErrorResponse(status = status.value()))) },
+      ),
+    )
+  }
+
+  fun stubCreateAlias(prisonNumber: String, offenderId: Long = 12345L) {
+    nomisApi.stubFor(
+      post(urlEqualTo("/core-person/$prisonNumber/alias")).willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(HttpStatus.CREATED.value())
+          .withBody(jsonMapper.writeValueAsString(CreateCorePersonAliasResponse(offenderId = offenderId))),
+      ),
+    )
+  }
+
+  fun stubCreateAlias(prisonNumber: String, status: HttpStatus) {
+    nomisApi.stubFor(
+      post(urlEqualTo("/core-person/$prisonNumber/alias")).willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(status.value())
+          .withBody(jsonMapper.writeValueAsString(ErrorResponse(status = status.value()))),
       ),
     )
   }

@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-15.2509.3474a8a"
+    "version" : "2026-12-15.2511.fcbe0c3"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -9000,7 +9000,7 @@
       "put" : {
         "tags" : [ "core-person-resource" ],
         "summary" : "Updates an alias by offender id",
-        "description" : "Updates the name and personal details of an alias (offender record). Names are trimmed and upper cased. The working name (alias linked to the latest booking) and identifiers are not changed. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "description" : "Updates the name and personal details of an alias (offender record). Names are trimmed, upper cased and truncated to 35 characters. The working name (alias linked to the latest booking) and identifiers are not changed. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
         "operationId" : "updateAlias",
         "parameters" : [ {
           "name" : "offenderId",
@@ -16468,6 +16468,88 @@
           },
           "404" : {
             "description" : "Offender does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core-person/{prisonNumber}/alias" : {
+      "post" : {
+        "tags" : [ "core-person-resource" ],
+        "summary" : "Creates an alias for a prisoner",
+        "description" : "Creates a new alias (offender record) linked to the prisoner's root offender. Names are trimmed, upper cased and truncated to 35 characters. The new alias is never made the working name and no identifiers are moved to it. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "createAlias",
+        "parameters" : [ {
+          "name" : "prisonNumber",
+          "in" : "path",
+          "description" : "Prison number aka noms id / offender id display",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prison number aka noms id / offender id display",
+            "example" : "A1234BC"
+          },
+          "example" : "A1234BC"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCorePersonAliasRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Alias created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateCorePersonAliasResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request, e.g. a blank name or a reference code that does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Prisoner does not exist",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -41385,6 +41467,88 @@
         },
         "required" : [ "email" ]
       },
+      "CreateCorePersonAliasResponse" : {
+        "type" : "object",
+        "properties" : {
+          "offenderId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id of the new alias",
+            "example" : 1234567
+          }
+        },
+        "required" : [ "offenderId" ]
+      },
+      "CreateCorePersonAliasRequest" : {
+        "type" : "object",
+        "description" : "Create request for an alias (offender record)",
+        "properties" : {
+          "firstName" : {
+            "type" : "string",
+            "description" : "First name, truncated to 35 characters if longer",
+            "example" : "JOHN",
+            "minLength" : 1
+          },
+          "middleName1" : {
+            "type" : [ "string", "null" ],
+            "description" : "First middle name, truncated to 35 characters if longer",
+            "example" : "FRED"
+          },
+          "middleName2" : {
+            "type" : [ "string", "null" ],
+            "description" : "Second middle name, truncated to 35 characters if longer",
+            "example" : "JAMES"
+          },
+          "lastName" : {
+            "type" : "string",
+            "description" : "Last name, truncated to 35 characters if longer",
+            "example" : "SMITH",
+            "minLength" : 1
+          },
+          "dateOfBirth" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Date of birth",
+            "example" : "1980-01-01"
+          },
+          "sexCode" : {
+            "type" : "string",
+            "description" : "Sex code",
+            "example" : "M"
+          },
+          "titleCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Title code",
+            "example" : "MR"
+          },
+          "suffixCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Suffix code",
+            "example" : "JR"
+          },
+          "ethnicityCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Ethnicity code",
+            "example" : "W1"
+          },
+          "nameTypeCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Alias name type code",
+            "example" : "CN"
+          },
+          "birthPlace" : {
+            "type" : [ "string", "null" ],
+            "description" : "Birth place, truncated to 25 characters if longer",
+            "example" : "SHEFFIELD"
+          },
+          "birthCountryCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Birth country code",
+            "example" : "ENG"
+          }
+        },
+        "required" : [ "dateOfBirth", "firstName", "lastName", "sexCode" ]
+      },
       "CreateOffenderAddressResponse" : {
         "type" : "object",
         "properties" : {
@@ -50023,12 +50187,12 @@
       "PrisonerHoldProjection" : {
         "type" : "object",
         "properties" : {
-          "clientUniqueRef" : {
-            "type" : [ "string", "null" ]
-          },
           "holdNumber" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          },
+          "clientUniqueRef" : {
+            "type" : [ "string", "null" ]
           },
           "txnId" : {
             "type" : "integer",
