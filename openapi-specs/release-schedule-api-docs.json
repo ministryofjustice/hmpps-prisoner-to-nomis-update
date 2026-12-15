@@ -1,0 +1,1019 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "HMPPS Release Scheduler Api",
+    "contact" : {
+      "name" : "HMPPS Digital Studio",
+      "email" : "feedback@digital.justice.gov.uk"
+    },
+    "version" : "2026-12-11.122.9b85a07"
+  },
+  "servers" : [ {
+    "url" : "https://release-scheduler-api-dev.hmpps.service.justice.gov.uk",
+    "description" : "Development"
+  }, {
+    "url" : "https://release-scheduler-api-preprod.hmpps.service.justice.gov.uk",
+    "description" : "Pre-Production"
+  }, {
+    "url" : "https://release-scheduler-api.hmpps.service.justice.gov.uk",
+    "description" : "Production"
+  }, {
+    "url" : "http://localhost:8080",
+    "description" : "Local"
+  } ],
+  "tags" : [ {
+    "name" : "Integrations",
+    "description" : "DPS integration endpoints"
+  }, {
+    "name" : "UI",
+    "description" : "UI endpoints - not to be use by any other client"
+  }, {
+    "name" : "Sync",
+    "description" : "Legacy sync endpoints - not to be use by any other client"
+  } ],
+  "paths" : {
+    "/sync/releases/{personIdentifier}" : {
+      "put" : {
+        "tags" : [ "Sync" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__SYNC__RW",
+        "operationId" : "syncRelease",
+        "parameters" : [ {
+          "name" : "personIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SyncReleaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReferenceId"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__SYNC__RW" : [ "read" ]
+        } ]
+      }
+    },
+    "/resync/releases/{personIdentifier}" : {
+      "put" : {
+        "tags" : [ "Sync" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__SYNC__RW",
+        "operationId" : "resync",
+        "parameters" : [ {
+          "name" : "personIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResyncReleasesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResyncResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__SYNC__RW" : [ "read" ]
+        } ]
+      }
+    },
+    "/releases/{id}" : {
+      "get" : {
+        "tags" : [ "UI" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__RELEASE_SCHEDULER_UI",
+        "operationId" : "getReleaseDetail",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "CaseloadId",
+          "in" : "header",
+          "description" : "\n    Relevant caseload id for the client identity in context e.g. the active caseload id of the logged in user.\n    ",
+          "content" : {
+            "*/*" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReleaseDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__RELEASE_SCHEDULER_UI" : [ "read" ]
+        } ]
+      },
+      "put" : {
+        "tags" : [ "UI" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__RELEASE_SCHEDULER_UI",
+        "operationId" : "manageReleaseDetail",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "CaseloadId",
+          "in" : "header",
+          "description" : "\n    Relevant caseload id for the client identity in context e.g. the active caseload id of the logged in user.\n    ",
+          "content" : {
+            "*/*" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReleaseActions"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditHistory"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__RELEASE_SCHEDULER_UI" : [ "read" ]
+        } ]
+      }
+    },
+    "/search/prisons/{prisonCode}/releases" : {
+      "post" : {
+        "tags" : [ "UI" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__RELEASE_SCHEDULER_UI",
+        "operationId" : "findPersonReleases",
+        "parameters" : [ {
+          "name" : "prisonCode",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReleaseSearchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReleaseSearchResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__RELEASE_SCHEDULER_UI" : [ "read" ]
+        } ]
+      }
+    },
+    "/sync/releases/{id}" : {
+      "get" : {
+        "tags" : [ "Sync" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__SYNC__RW",
+        "operationId" : "getRelease",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SyncReleaseResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__SYNC__RW" : [ "read" ]
+        } ]
+      }
+    },
+    "/releases/{id}/history" : {
+      "get" : {
+        "tags" : [ "UI" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__RELEASE_SCHEDULER_UI",
+        "operationId" : "getReleaseHistory",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "CaseloadId",
+          "in" : "header",
+          "description" : "\n    Relevant caseload id for the client identity in context e.g. the active caseload id of the logged in user.\n    ",
+          "content" : {
+            "*/*" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditHistory"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__RELEASE_SCHEDULER_UI" : [ "read" ]
+        } ]
+      }
+    },
+    "/reference-data/{domain}" : {
+      "get" : {
+        "tags" : [ "UI" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__RELEASE_SCHEDULER_UI",
+        "operationId" : "getDomain",
+        "parameters" : [ {
+          "name" : "domain",
+          "in" : "path",
+          "description" : "The reference data domain required. This is case insensitive.",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "release-reason", "release-status" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReferenceDataResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__RELEASE_SCHEDULER_UI" : [ "read" ]
+        } ]
+      }
+    },
+    "/reconciliation/releases/{personIdentifier}" : {
+      "get" : {
+        "tags" : [ "Sync" ],
+        "description" : "        Requires one of the following roles:\n        * ROLE_RELEASES__SYNC__RW",
+        "operationId" : "reconcile",
+        "parameters" : [ {
+          "name" : "personIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReconciliationResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_RELEASES__SYNC__RW" : [ "read" ]
+        } ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "SyncRelease" : {
+        "type" : "object",
+        "properties" : {
+          "legacyBookingId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "legacySequenceNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "dpsId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "releaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "reasonCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "statusCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "verified" : {
+            "type" : "boolean"
+          },
+          "comments" : {
+            "type" : [ "string", "null" ]
+          },
+          "approvedReleaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "autoReleaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "dtoApprovedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "dtoMidTermDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        },
+        "required" : [ "verified" ]
+      },
+      "SyncReleaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "syncUser" : {
+            "$ref" : "#/components/schemas/SyncUser"
+          },
+          "release" : {
+            "$ref" : "#/components/schemas/SyncRelease"
+          }
+        },
+        "required" : [ "occurredAt", "release", "syncUser" ]
+      },
+      "SyncUser" : {
+        "type" : "object",
+        "properties" : {
+          "username" : {
+            "type" : "string"
+          },
+          "activeCaseloadId" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "username" ]
+      },
+      "ReferenceId" : {
+        "type" : "object",
+        "properties" : {
+          "dpsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "dpsId" ]
+      },
+      "AtAndBy" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "by" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "by" ]
+      },
+      "ResyncRelease" : {
+        "type" : "object",
+        "properties" : {
+          "release" : {
+            "$ref" : "#/components/schemas/SyncRelease"
+          },
+          "created" : {
+            "$ref" : "#/components/schemas/AtAndBy"
+          },
+          "modified" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AtAndBy"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "created", "release" ]
+      },
+      "ResyncReleasesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "releases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ResyncRelease"
+            }
+          }
+        },
+        "required" : [ "releases" ]
+      },
+      "ReleaseMapping" : {
+        "type" : "object",
+        "properties" : {
+          "dpsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "legacyBookingId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "legacySequenceNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "dpsId", "legacyBookingId" ]
+      },
+      "ResyncResponse" : {
+        "type" : "object",
+        "properties" : {
+          "releases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReleaseMapping"
+            }
+          }
+        },
+        "required" : [ "releases" ]
+      },
+      "CompleteRelease" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseAction"
+        } ]
+      },
+      "ReleaseAction" : {
+        "discriminator" : {
+          "propertyName" : "type"
+        },
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "ReleaseActions" : {
+        "type" : "object",
+        "properties" : {
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "oneOf" : [ {
+                "$ref" : "#/components/schemas/CompleteRelease"
+              }, {
+                "$ref" : "#/components/schemas/ScheduleRelease"
+              }, {
+                "$ref" : "#/components/schemas/UnscheduleRelease"
+              }, {
+                "$ref" : "#/components/schemas/UnverifyRelease"
+              }, {
+                "$ref" : "#/components/schemas/VerifyRelease"
+              } ]
+            }
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "actions" ]
+      },
+      "ScheduleRelease" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseAction"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "confirmedReleaseDate" : {
+              "type" : "string",
+              "format" : "date"
+            },
+            "reasonCode" : {
+              "type" : "string"
+            },
+            "comments" : {
+              "type" : [ "string", "null" ]
+            }
+          }
+        } ],
+        "required" : [ "confirmedReleaseDate", "reasonCode" ]
+      },
+      "UnscheduleRelease" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseAction"
+        } ]
+      },
+      "UnverifyRelease" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseAction"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "confirmedReleaseDate" : {
+              "type" : "string",
+              "format" : "date"
+            },
+            "reasonCode" : {
+              "type" : "string"
+            },
+            "comments" : {
+              "type" : [ "string", "null" ]
+            }
+          }
+        } ],
+        "required" : [ "confirmedReleaseDate", "reasonCode" ]
+      },
+      "VerifyRelease" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseAction"
+        } ]
+      },
+      "AuditHistory" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuditedAction"
+            }
+          }
+        },
+        "required" : [ "content" ]
+      },
+      "AuditedAction" : {
+        "type" : "object",
+        "properties" : {
+          "user" : {
+            "$ref" : "#/components/schemas/User"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "domainEvents" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "changes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Change"
+            }
+          }
+        },
+        "required" : [ "changes", "domainEvents", "occurredAt", "user" ]
+      },
+      "Change" : {
+        "type" : "object",
+        "properties" : {
+          "propertyName" : {
+            "type" : "string"
+          },
+          "previous" : {
+            "type" : "null",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "integer",
+              "format" : "int64"
+            }, {
+              "type" : "number",
+              "format" : "double"
+            }, {
+              "type" : "boolean"
+            }, { }, { }, {
+              "type" : "null"
+            } ]
+          },
+          "change" : {
+            "type" : "null",
+            "oneOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "integer",
+              "format" : "int64"
+            }, {
+              "type" : "number",
+              "format" : "double"
+            }, {
+              "type" : "boolean"
+            }, { }, { }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "propertyName" ]
+      },
+      "User" : {
+        "type" : "object",
+        "properties" : {
+          "username" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "username" ]
+      },
+      "ReleaseSearchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "start" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "end" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "statusCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PENDING", "UNVERIFIED", "VERIFIED", "COMPLETED" ]
+            },
+            "uniqueItems" : true
+          },
+          "query" : {
+            "type" : [ "string", "null" ]
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        },
+        "required" : [ "page", "size" ]
+      },
+      "CodedDescription" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "description" ]
+      },
+      "PageMetadata" : {
+        "type" : "object",
+        "properties" : {
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "totalElements" ]
+      },
+      "Person" : {
+        "type" : "object",
+        "properties" : {
+          "identifier" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "firstName", "identifier", "lastName" ]
+      },
+      "ReleaseSearchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReleaseSummary"
+            }
+          },
+          "metadata" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "metadata" ]
+      },
+      "ReleaseSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/CodedDescription"
+          },
+          "reason" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CodedDescription"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "confirmedReleaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "autoReleaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "approvedReleaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        },
+        "required" : [ "id", "person", "status" ]
+      },
+      "SyncReleaseResponse" : {
+        "type" : "object",
+        "properties" : {
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "username" : {
+            "type" : "string"
+          },
+          "release" : {
+            "$ref" : "#/components/schemas/SyncRelease"
+          }
+        },
+        "required" : [ "occurredAt", "release", "username" ]
+      },
+      "ApprovedReleaseDate" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseDateReleaseDateType"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "type" : {
+              "type" : "string",
+              "enum" : [ "HDCAD", "APD", "PRRD", "LTD", "ETD" ]
+            }
+          }
+        } ],
+        "required" : [ "date", "type" ]
+      },
+      "ApprovedReleaseType" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseDateType"
+        } ],
+        "enum" : [ "HDCAD", "APD", "PRRD", "LTD", "ETD" ]
+      },
+      "AutoReleaseDate" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseDateReleaseDateType"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "type" : {
+              "type" : "string",
+              "enum" : [ "CRD", "ARD", "NPD", "PRRD", "MTD", "DPRRD" ]
+            }
+          }
+        } ],
+        "required" : [ "date", "type" ]
+      },
+      "AutoReleaseType" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/ReleaseDateType"
+        } ],
+        "enum" : [ "CRD", "ARD", "NPD", "PRRD", "MTD", "DPRRD" ]
+      },
+      "ReleaseDateReleaseDateType" : {
+        "type" : "object",
+        "discriminator" : {
+          "propertyName" : "category"
+        },
+        "properties" : {
+          "type" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ApprovedReleaseType"
+            }, {
+              "$ref" : "#/components/schemas/AutoReleaseType"
+            } ]
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "category" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "date", "type" ]
+      },
+      "ReleaseDateType" : { },
+      "ReleaseDetail" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/Person"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/CodedDescription"
+          },
+          "reason" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CodedDescription"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "confirmedReleaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "autoReleaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "approvedReleaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "comments" : {
+            "type" : [ "string", "null" ]
+          },
+          "calculatedDates" : {
+            "type" : "array",
+            "items" : {
+              "oneOf" : [ {
+                "$ref" : "#/components/schemas/ApprovedReleaseDate"
+              }, {
+                "$ref" : "#/components/schemas/AutoReleaseDate"
+              } ]
+            }
+          }
+        },
+        "required" : [ "calculatedDates", "id", "person", "status" ]
+      },
+      "ReferenceDataResponse" : {
+        "type" : "object",
+        "properties" : {
+          "domain" : {
+            "$ref" : "#/components/schemas/CodedDescription"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CodedDescription"
+            }
+          }
+        },
+        "required" : [ "domain", "items" ]
+      },
+      "ReconciliationRelease" : {
+        "type" : "object",
+        "properties" : {
+          "release" : {
+            "$ref" : "#/components/schemas/SyncRelease"
+          }
+        },
+        "required" : [ "release" ]
+      },
+      "ReconciliationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "releases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReconciliationRelease"
+            }
+          }
+        },
+        "required" : [ "releases" ]
+      }
+    }
+  }
+}
