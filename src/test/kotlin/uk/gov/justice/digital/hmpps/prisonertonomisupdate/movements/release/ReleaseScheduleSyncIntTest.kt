@@ -111,6 +111,60 @@ class ReleaseScheduleSyncIntTest(
       }
 
       @Nested
+      inner class HappyPathUpdated {
+
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsReleaseId, mapping = releaseDetailsMapping(nomisBookingId = nomisBookingId, dpsId = dpsReleaseId))
+          dpsApi.stubGetRelease(id = dpsReleaseId)
+          nomisApi.stubUpsertReleaseDetails(offenderNo = prisonerNumber, response = UpsertReleaseDetailsResponse(bookingId = nomisBookingId))
+
+          publishReleaseDomainEvent(dpsReleaseId, prisonerNumber)
+          waitForAnyProcessingToComplete("release-schedule-update-success")
+        }
+
+        @Test
+        fun `will check for existing mapping`() {
+          mappingApi.verify(getRequestedFor(urlEqualTo("/mapping/release-schedule/dps-id/$dpsReleaseId")))
+        }
+
+        @Test
+        fun `will get DPS release`() {
+          dpsApi.verify(getRequestedFor(urlEqualTo("/sync/releases/$dpsReleaseId")))
+        }
+
+        @Test
+        fun `will upsert NOMIS release details for the mapped booking`() {
+          NomisApiMockServer.getRequestBody<UpsertReleaseDetails>(
+            putRequestedFor(urlEqualTo("/movements/$prisonerNumber/release")),
+          ).also { request ->
+            assertThat(request.bookingId).isEqualTo(nomisBookingId)
+          }
+        }
+
+        @Test
+        fun `will NOT create mapping`() {
+          mappingApi.verify(
+            count = 0,
+            putRequestedFor(urlEqualTo("/mapping/release-schedule")),
+          )
+        }
+
+        @Test
+        fun `will publish success telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("release-schedule-update-success"),
+            check {
+              assertThat(it).containsEntry("offenderNo", prisonerNumber)
+              assertThat(it).containsEntry("dpsReleaseId", "$dpsReleaseId")
+              assertThat(it).containsEntry("bookingId", "$nomisBookingId")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
       inner class EventTypes {
 
         @BeforeEach

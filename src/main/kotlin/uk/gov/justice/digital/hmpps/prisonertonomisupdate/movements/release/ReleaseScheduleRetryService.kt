@@ -27,7 +27,7 @@ class ReleaseScheduleRetryService(
   override suspend fun retryCreateMapping(message: String) {
     val baseMapping: CreateMappingRetryMessage<*> = message.fromJson()
     when (MappingTypes.fromEntityName(baseMapping.entityName)) {
-      RELEASE_SCHEDULE -> syncService.createReleaseScheduleMapping(message.fromJson())
+      RELEASE_SCHEDULE -> syncService.upsertReleaseScheduleMapping(message.fromJson())
     }
   }
 
