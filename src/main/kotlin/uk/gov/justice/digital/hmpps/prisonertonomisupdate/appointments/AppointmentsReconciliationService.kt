@@ -104,13 +104,13 @@ class AppointmentsReconciliationService(
                 ?: run {
                   val nomisDetails = nomisApiService.getAppointment(nomisId)
 
-                  checkForNomisDuplicateAndDelete(nomisDetails)
-
-                  log.info("No mapping found for appointment $nomisId, prisoner ${nomisDetails.offenderNo}")
-                  telemetryClient.trackEvent(
-                    "appointments-reports-reconciliation-mismatch-missing-mapping",
-                    mapOf("nomisId" to nomisId.toString(), "prisonId" to prisonId, "offenderNo" to nomisDetails.offenderNo),
-                  )
+                  if (!isNomisDuplicateFoundAndDeleted(nomisDetails)) {
+                    log.info("No mapping found for appointment $nomisId, prisoner ${nomisDetails.offenderNo}")
+                    telemetryClient.trackEvent(
+                      "appointments-reports-reconciliation-mismatch-missing-mapping",
+                      mapOf("nomisId" to nomisId.toString(), "prisonId" to prisonId, "offenderNo" to nomisDetails.offenderNo),
+                    )
+                  }
                   null
                 }
             }.onFailure {
@@ -130,9 +130,9 @@ class AppointmentsReconciliationService(
     return results + checkForMissingDpsRecords(allDpsIdsInNomisPrison, prisonId, startDate, endDate, nomisTotal - nomisExcludedCount)
   }
 
-  internal suspend fun checkForNomisDuplicateAndDelete(nomisDetails: AppointmentResponse) {
+  internal suspend fun isNomisDuplicateFoundAndDeleted(nomisDetails: AppointmentResponse): Boolean {
     if (nomisDetails.internalLocation == null || nomisDetails.startDateTime == null) {
-      return
+      return false
     }
     val possibleDuplicates: List<AppointmentResponse> = nomisApiService
       .getAppointmentsByFilter(nomisDetails.bookingId, nomisDetails.internalLocation, nomisDetails.startDateTime)
@@ -142,17 +142,18 @@ class AppointmentsReconciliationService(
       val d2 = possibleDuplicates.last()
       if (d1.subtype == d2.subtype) {
         nomisApiService.deleteAppointment(nomisDetails.eventId)
-        telemetryClient.trackEvent(
-          "appointments-reports-reconciliation-mismatch-deleted",
-          mapOf(
-            "nomisId" to nomisDetails.eventId.toString(),
-            "offenderNo" to nomisDetails.offenderNo,
-            "duplicate-of" to (if (d1.eventId == nomisDetails.eventId) d2.eventId else d1.eventId),
-          ),
+        log.warn(
+          "Deleted duplicate appointment {} for prisoner {} at {} in {}, duplicate of {}",
+          nomisDetails.eventId,
+          nomisDetails.offenderNo,
+          nomisDetails.startDateTime,
+          nomisDetails.internalLocation,
+          if (d1.eventId == nomisDetails.eventId) d2.eventId else d1.eventId,
         )
+        return true
       }
     }
-
+    return false
     // TODO: also delete if there are no dupes in nomis but in dps there is a soft-deleted appointment with the same prisoner / start time.
   }
 

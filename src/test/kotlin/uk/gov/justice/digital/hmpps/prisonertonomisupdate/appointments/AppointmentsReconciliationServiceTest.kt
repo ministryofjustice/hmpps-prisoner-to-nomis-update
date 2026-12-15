@@ -393,18 +393,9 @@ class AppointmentsReconciliationServiceTest {
       whenever(nomisApiService.getAppointmentsByFilter(BOOKING_ID, 100, startDateTime))
         .thenReturn(listOf(dupe, matching))
 
-      appointmentsReconciliationService.checkForNomisDuplicateAndDelete(dupe)
+      appointmentsReconciliationService.isNomisDuplicateFoundAndDeleted(dupe)
 
       verify(nomisApiService).deleteAppointment(1)
-      verify(telemetryClient).trackEvent(
-        "appointments-reports-reconciliation-mismatch-deleted",
-        mapOf(
-          "nomisId" to "1",
-          "offenderNo" to OFFENDER_NO,
-          "duplicate-of" to "2",
-        ),
-        null,
-      )
     }
 
     @Test
@@ -425,10 +416,9 @@ class AppointmentsReconciliationServiceTest {
       whenever(nomisApiService.getAppointmentsByFilter(BOOKING_ID, 100, startDateTime))
         .thenReturn(listOf(dupe, matching))
 
-      appointmentsReconciliationService.checkForNomisDuplicateAndDelete(dupe)
+      appointmentsReconciliationService.isNomisDuplicateFoundAndDeleted(dupe)
 
       verify(nomisApiService, times(0)).deleteAppointment(any())
-      verify(telemetryClient, times(0)).trackEvent(eq("appointments-reports-reconciliation-mismatch-deleted"), any(), any())
     }
 
     @Test
@@ -448,10 +438,9 @@ class AppointmentsReconciliationServiceTest {
       whenever(nomisApiService.getAppointmentsByFilter(BOOKING_ID, 100, startDateTime))
         .thenReturn(listOf(candidate))
 
-      appointmentsReconciliationService.checkForNomisDuplicateAndDelete(candidate)
+      appointmentsReconciliationService.isNomisDuplicateFoundAndDeleted(candidate)
 
       verify(nomisApiService, times(0)).deleteAppointment(any())
-      verify(telemetryClient, times(0)).trackEvent(eq("appointments-reports-reconciliation-mismatch-deleted"), any(), any())
     }
   }
 
