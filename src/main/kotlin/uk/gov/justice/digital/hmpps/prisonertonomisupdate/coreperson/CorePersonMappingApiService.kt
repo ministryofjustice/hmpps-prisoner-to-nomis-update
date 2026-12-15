@@ -8,11 +8,13 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodilessE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyOrNullForNotFound
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyWithRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.CorePersonAddressMappingResourceApi
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.CorePersonAliasMappingResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.CorePersonContactMappingResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.CorePersonIdentifierMappingResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.api.ReligionResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonContactMappingDto
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.OffenderAliasMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.OffenderIdentifierMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReligionMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
@@ -26,6 +28,7 @@ class CorePersonMappingApiService(
   private val addressApi = CorePersonAddressMappingResourceApi(webClient)
   private val religionApi = ReligionResourceApi(webClient)
   private val identifierApi = CorePersonIdentifierMappingResourceApi(webClient)
+  private val aliasApi = CorePersonAliasMappingResourceApi(webClient)
 
   private val corePersonBackoffSpec = retryApiService.getBackoffSpec().withRetryContext(
     Context.of("api", "CorePersonMappingApiService"),
@@ -78,6 +81,10 @@ class CorePersonMappingApiService(
 
   suspend fun getByCprIdentifierId(cprIdentifierId: String): OffenderIdentifierMappingDto = identifierApi
     .getOffenderIdentifierMappingByCprId(cprIdentifierId)
+    .awaitBodyWithRetry(corePersonBackoffSpec)
+
+  suspend fun getByCprAliasId(cprAliasId: String): OffenderAliasMappingDto = aliasApi
+    .getOffenderAliasMappingByCprId(cprAliasId)
     .awaitBodyWithRetry(corePersonBackoffSpec)
 
   suspend fun createIdentifierMapping(mapping: OffenderIdentifierMappingDto) = identifierApi

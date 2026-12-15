@@ -7,6 +7,7 @@ import reactor.util.context.Context
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.api.PrisonApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.api.SysconSyncApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
@@ -48,6 +49,10 @@ class CorePersonCprApiService(
 
   suspend fun getPrisonerContact(prisonNumber: String, cprContactId: String): PrisonContact = syncApi
     .getPrisonerContact(prisonNumber, cprContactId)
+    .awaitSingle()
+
+  suspend fun getPrisonerAlias(prisonNumber: String, cprAliasId: String): PrisonAlias = syncApi
+    .getPrisonerAlias(prisonNumber, cprAliasId)
     .awaitSingle()
 
   suspend fun getPrisonerIdentifier(prisonNumber: String, cprIdentifierId: String): PrisonIdentifierResponse = personApi

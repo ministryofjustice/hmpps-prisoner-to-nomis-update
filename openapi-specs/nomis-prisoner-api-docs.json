@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-14.2506.d7dec41"
+    "version" : "2026-12-15.2509.3474a8a"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -8924,6 +8924,143 @@
           },
           "404" : {
             "description" : "Identifier or offender does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core-person/{offenderId}/alias" : {
+      "get" : {
+        "tags" : [ "core-person-resource" ],
+        "summary" : "Get an alias by offender id",
+        "description" : "Retrieves an alias. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "getAlias",
+        "parameters" : [ {
+          "name" : "offenderId",
+          "in" : "path",
+          "description" : "The offender id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id",
+            "example" : 1234567
+          },
+          "example" : 1234567
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Alias returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoreOffender"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Alias does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "core-person-resource" ],
+        "summary" : "Updates an alias by offender id",
+        "description" : "Updates the name and personal details of an alias (offender record). Names are trimmed and upper cased. The working name (alias linked to the latest booking) and identifiers are not changed. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "updateAlias",
+        "parameters" : [ {
+          "name" : "offenderId",
+          "in" : "path",
+          "description" : "The offender id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id",
+            "example" : 1234567
+          },
+          "example" : 1234567
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateCorePersonAliasRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Alias updated"
+          },
+          "400" : {
+            "description" : "Invalid request, e.g. a blank name or a reference code that does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Alias does not exist",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -29443,69 +29580,6 @@
         }
       }
     },
-    "/core-person/{offenderId}/alias" : {
-      "get" : {
-        "tags" : [ "core-person-resource" ],
-        "summary" : "Get an alias by offender id",
-        "description" : "Retrieves an alias. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
-        "operationId" : "getAlias",
-        "parameters" : [ {
-          "name" : "offenderId",
-          "in" : "path",
-          "description" : "The offender id",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "The offender id",
-            "example" : 1234567
-          },
-          "example" : 1234567
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Alias returned",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/CoreOffender"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Unauthorized to access this endpoint",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Alias does not exist",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/core-person/{offenderId}/address/{addressId}" : {
       "get" : {
         "tags" : [ "core-person-resource" ],
@@ -36653,6 +36727,76 @@
           }
         },
         "required" : [ "identifier" ]
+      },
+      "UpdateCorePersonAliasRequest" : {
+        "type" : "object",
+        "description" : "Update request for an alias (offender record)",
+        "properties" : {
+          "firstName" : {
+            "type" : "string",
+            "description" : "First name, truncated to 35 characters if longer",
+            "example" : "JOHN",
+            "minLength" : 1
+          },
+          "middleName1" : {
+            "type" : [ "string", "null" ],
+            "description" : "First middle name, truncated to 35 characters if longer",
+            "example" : "FRED"
+          },
+          "middleName2" : {
+            "type" : [ "string", "null" ],
+            "description" : "Second middle name, truncated to 35 characters if longer",
+            "example" : "JAMES"
+          },
+          "lastName" : {
+            "type" : "string",
+            "description" : "Last name, truncated to 35 characters if longer",
+            "example" : "SMITH",
+            "minLength" : 1
+          },
+          "dateOfBirth" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Date of birth",
+            "example" : "1980-01-01"
+          },
+          "sexCode" : {
+            "type" : "string",
+            "description" : "Sex code",
+            "example" : "M"
+          },
+          "titleCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Title code",
+            "example" : "MR"
+          },
+          "suffixCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Suffix code",
+            "example" : "JR"
+          },
+          "ethnicityCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Ethnicity code",
+            "example" : "W1"
+          },
+          "nameTypeCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Alias name type code",
+            "example" : "CN"
+          },
+          "birthPlace" : {
+            "type" : [ "string", "null" ],
+            "description" : "Birth place, truncated to 25 characters if longer",
+            "example" : "SHEFFIELD"
+          },
+          "birthCountryCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Birth country code",
+            "example" : "ENG"
+          }
+        },
+        "required" : [ "dateOfBirth", "firstName", "lastName", "sexCode" ]
       },
       "UpdateAmendment" : {
         "type" : "object",
