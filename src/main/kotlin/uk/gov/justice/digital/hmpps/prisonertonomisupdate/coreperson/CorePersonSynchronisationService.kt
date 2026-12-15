@@ -11,6 +11,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_ALIAS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_CONTACT
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_IDENTIFIER
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_IDENTIFIER_MOVE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_RELIGION
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
@@ -22,6 +23,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.Co
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressUsageMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonContactMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonContactMappingDto.NomisContactType
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.MovedOffenderIdentifierMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.OffenderAliasMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.OffenderIdentifierMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReligionMappingDto
@@ -34,6 +36,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Cr
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MovedOffenderIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateCorePersonAliasRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderIdentifierRequest
@@ -63,6 +66,7 @@ class CorePersonSynchronisationService(
       CORE_PERSON_CONTACT("core-person-contact"),
       CORE_PERSON_IDENTIFIER("core-person-identifier"),
       CORE_PERSON_ALIAS("core-person-alias"),
+      CORE_PERSON_IDENTIFIER_MOVE("core-person-identifier-move"),
       ;
 
       companion object {
@@ -434,11 +438,15 @@ class CorePersonSynchronisationService(
       }
       transform {
         val cprAlias = corePersonCprApiService.getPrisonerAlias(prisonNumber, cprAliasId)
-        val nomisOffenderId = corePersonNomisApiService.createAlias(
+        val response = corePersonNomisApiService.createAlias(
           prisonNumber = prisonNumber,
           request = cprAlias.toNomisCreateRequest(),
-        ).offenderId
+        )
+        val nomisOffenderId = response.offenderId
         telemetryMap["nomisOffenderId"] = nomisOffenderId.toString()
+        telemetryMap["workingName"] = cprAlias.isPrimary.toString()
+        telemetryMap["movedIdentifierCount"] = response.movedIdentifiers.size.toString()
+        moveIdentifierMappings(response.movedIdentifiers, telemetryMap)
 
         OffenderAliasMappingDto(
           cprId = cprAliasId,
@@ -469,15 +477,35 @@ class CorePersonSynchronisationService(
         telemetryMap["nomisOffenderId"] = it.nomisOffenderId.toString()
       }
       val cprAlias = corePersonCprApiService.getPrisonerAlias(prisonNumber, cprAliasId)
-      corePersonNomisApiService.updateAlias(
+      val response = corePersonNomisApiService.updateAlias(
         offenderId = mapping.nomisOffenderId,
         request = cprAlias.toNomisUpdateRequest(),
       )
+      telemetryMap["workingName"] = cprAlias.isPrimary.toString()
+      telemetryMap["movedIdentifierCount"] = response.movedIdentifiers.size.toString()
+      // NOMIS only reports the moves once, so a failure to move the mappings is retried on its own rather than repeating the update
+      moveIdentifierMappings(response.movedIdentifiers, telemetryMap)
     }.onSuccess {
       telemetryClient.trackEvent("${CORE_PERSON_ALIAS.entityName}-update-success", telemetryMap)
     }.onFailure { e ->
       telemetryClient.trackEvent("${CORE_PERSON_ALIAS.entityName}-update-failed", telemetryMap + ("reason" to (e.message ?: e.javaClass.name)))
       throw e
+    }
+  }
+
+  private suspend fun moveIdentifierMappings(movedIdentifiers: List<MovedOffenderIdentifier>, eventTelemetry: Map<String, String>) {
+    if (movedIdentifiers.isEmpty()) return
+    val telemetry = eventTelemetry.toMap()
+    createMapping(
+      mapping = MovedIdentifierMappings(movedIdentifiers.map { it.toMappingDto() }),
+      telemetryClient = telemetryClient,
+      postMapping = { corePersonMappingApiService.moveIdentifierMappings(it.moves) },
+      eventTelemetry = telemetry,
+      retryQueueService = corePersonRetryQueueService,
+      name = CORE_PERSON_IDENTIFIER_MOVE.entityName,
+      log = log,
+    ).onSuccess {
+      telemetryClient.trackEvent("${CORE_PERSON_IDENTIFIER_MOVE.entityName}-success", telemetry)
     }
   }
 
@@ -489,6 +517,7 @@ class CorePersonSynchronisationService(
       CORE_PERSON_CONTACT -> createContactMapping(message.fromJson())
       CORE_PERSON_IDENTIFIER -> createIdentifierMapping(message.fromJson())
       CORE_PERSON_ALIAS -> createAliasMapping(message.fromJson())
+      CORE_PERSON_IDENTIFIER_MOVE -> moveIdentifierMappings(message.fromJson())
     }
   }
 
@@ -536,6 +565,19 @@ class CorePersonSynchronisationService(
       )
     }
   }
+
+  suspend fun moveIdentifierMappings(message: CreateMappingRetryMessage<MovedIdentifierMappings>) {
+    corePersonMappingApiService.moveIdentifierMappings(message.mapping.moves).also {
+      telemetryClient.trackEvent(
+        "${CORE_PERSON_IDENTIFIER_MOVE.entityName}-success",
+        message.telemetryAttributes,
+      )
+    }
+  }
+
+  data class MovedIdentifierMappings(
+    val moves: List<MovedOffenderIdentifierMappingDto>,
+  )
 
   data class ReligionEvent(
     val eventType: String,
@@ -656,8 +698,7 @@ private fun SyncPrisonAlias.toNomisCreateRequest(): CreateCorePersonAliasRequest
     nameTypeCode = nameType?.value?.toNomisNameTypeCode(),
     birthPlace = birthPlace,
     birthCountryCode = birthCountry?.value?.toNomisCountryCode(),
-    // TODO: creating an alias as the working name (isPrimary) and the resulting move of identifiers is not yet synchronised
-    workingName = false,
+    workingName = isPrimary,
   )
 }
 
@@ -676,10 +717,16 @@ private fun SyncPrisonAlias.toNomisUpdateRequest(): UpdateCorePersonAliasRequest
     nameTypeCode = nameType?.value?.toNomisNameTypeCode(),
     birthPlace = birthPlace,
     birthCountryCode = birthCountry?.value?.toNomisCountryCode(),
-    // TODO: a change of working name (isPrimary) and the resulting move of identifiers is not yet synchronised
-    workingName = false,
+    workingName = isPrimary,
   )
 }
+
+private fun MovedOffenderIdentifier.toMappingDto() = MovedOffenderIdentifierMappingDto(
+  oldOffenderId = oldOffenderId,
+  oldSequence = oldSequence.toInt(),
+  newOffenderId = newOffenderId,
+  newSequence = newSequence.toInt(),
+)
 
 private fun <T> T?.required(field: String): T = this ?: throw IllegalStateException("Alias is missing mandatory field $field")
 

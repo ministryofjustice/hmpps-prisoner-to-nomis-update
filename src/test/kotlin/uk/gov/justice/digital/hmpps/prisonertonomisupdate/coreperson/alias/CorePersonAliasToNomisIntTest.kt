@@ -12,10 +12,12 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.check
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -24,13 +26,16 @@ import software.amazon.awssdk.services.sns.model.PublishRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension.Companion.corePersonCprApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonNomisApiMockServer
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.cprPrisonAlias
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.identifier.CorePersonIdentifierMappingApiMockServer
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.SqsIntegrationTestBase
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MovedOffenderIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.withRequestBodyJsonPath
 
 class CorePersonAliasToNomisIntTest(
   @Autowired private val nomisApi: CorePersonNomisApiMockServer,
   @Autowired private val mappingApi: CorePersonAliasMappingApiMockServer,
+  @Autowired private val identifierMappingApi: CorePersonIdentifierMappingApiMockServer,
 ) : SqsIntegrationTestBase() {
 
   @Nested
@@ -129,8 +134,13 @@ class CorePersonAliasToNomisIntTest(
               .withRequestBodyJsonPath("nameTypeCode", "CN")
               .withRequestBodyJsonPath("birthPlace", "LEEDS")
               .withRequestBodyJsonPath("birthCountryCode", "GBR")
-              .withRequestBodyJsonPath("workingName", false),
+              .withRequestBodyJsonPath("workingName", true),
           )
+        }
+
+        @Test
+        fun `will not move any identifier mappings when no identifiers moved`() {
+          identifierMappingApi.verify(0, putRequestedFor(urlPathEqualTo("/mapping/core-person/identifier/move")))
         }
 
         @Test
@@ -155,6 +165,139 @@ class CorePersonAliasToNomisIntTest(
             },
             isNull(),
           )
+        }
+      }
+
+      @Nested
+      @DisplayName("when the alias is not the working name")
+      inner class NotWorkingName {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, mapping = null)
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId, cprPrisonAlias().copy(cprAliasId = cprAliasId, isPrimary = false))
+          nomisApi.stubCreateAlias(prisonNumber, offenderId = nomisOffenderId)
+          mappingApi.stubCreateAliasMapping()
+
+          publishAliasCreatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-create-success")
+        }
+
+        @Test
+        fun `will not make the alias the working name in NOMIS`() {
+          nomisApi.verify(
+            postRequestedFor(urlPathEqualTo("/core-person/$prisonNumber/alias"))
+              .withRequestBodyJsonPath("workingName", false),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when the alias becomes the working name and identifiers are moved")
+      inner class WorkingNameChanged {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, mapping = null)
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+          nomisApi.stubCreateAlias(prisonNumber, offenderId = nomisOffenderId, movedIdentifiers = movedIdentifiers(newOffenderId = nomisOffenderId))
+          identifierMappingApi.stubMoveIdentifierMappings()
+          mappingApi.stubCreateAliasMapping()
+
+          publishAliasCreatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-create-success")
+        }
+
+        @Test
+        fun `will make the alias the working name in NOMIS`() {
+          nomisApi.verify(
+            postRequestedFor(urlPathEqualTo("/core-person/$prisonNumber/alias"))
+              .withRequestBodyJsonPath("workingName", true),
+          )
+        }
+
+        @Test
+        fun `will move the identifier mappings`() {
+          identifierMappingApi.verify(
+            putRequestedFor(urlPathEqualTo("/mapping/core-person/identifier/move"))
+              .withRequestBodyJsonPath("$[0].oldOffenderId", previousWorkingNameOffenderId)
+              .withRequestBodyJsonPath("$[0].oldSequence", 1)
+              .withRequestBodyJsonPath("$[0].newOffenderId", nomisOffenderId)
+              .withRequestBodyJsonPath("$[0].newSequence", 1)
+              .withRequestBodyJsonPath("$[1].oldSequence", 2)
+              .withRequestBodyJsonPath("$[1].newSequence", 2),
+          )
+        }
+
+        @Test
+        fun `will create a mapping for the alias`() {
+          mappingApi.verify(postRequestedFor(urlPathEqualTo("/mapping/core-person/alias")))
+        }
+
+        @Test
+        fun `will send telemetry for the moved identifiers`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-identifier-move-success"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+              assertThat(it).containsEntry("nomisOffenderId", nomisOffenderId.toString())
+              assertThat(it).containsEntry("movedIdentifierCount", "2")
+            },
+            isNull(),
+          )
+        }
+
+        @Test
+        fun `will send success telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-alias-create-success"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+              assertThat(it).containsEntry("workingName", "true")
+              assertThat(it).containsEntry("movedIdentifierCount", "2")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when moving the identifier mappings fails once")
+      inner class WorkingNameMoveFailure {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, mapping = null)
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+          nomisApi.stubCreateAlias(prisonNumber, offenderId = nomisOffenderId, movedIdentifiers = movedIdentifiers(newOffenderId = nomisOffenderId))
+          identifierMappingApi.stubMoveIdentifierMappingsFollowedBySuccess()
+          mappingApi.stubCreateAliasMapping()
+
+          publishAliasCreatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-identifier-move-success")
+        }
+
+        @Test
+        fun `will send telemetry for initial failure`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-identifier-move-mapping-create-failed"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+            },
+            isNull(),
+          )
+        }
+
+        @Test
+        fun `will create the alias in NOMIS once`() {
+          nomisApi.verify(1, postRequestedFor(urlPathEqualTo("/core-person/$prisonNumber/alias")))
+        }
+
+        @Test
+        fun `will create the alias mapping once`() {
+          mappingApi.verify(1, postRequestedFor(urlPathEqualTo("/mapping/core-person/alias")))
+        }
+
+        @Test
+        fun `will try to move the identifier mappings twice`() {
+          identifierMappingApi.verify(2, putRequestedFor(urlPathEqualTo("/mapping/core-person/identifier/move")))
         }
       }
 
@@ -351,8 +494,13 @@ class CorePersonAliasToNomisIntTest(
               .withRequestBodyJsonPath("nameTypeCode", "CN")
               .withRequestBodyJsonPath("birthPlace", "LEEDS")
               .withRequestBodyJsonPath("birthCountryCode", "GBR")
-              .withRequestBodyJsonPath("workingName", false),
+              .withRequestBodyJsonPath("workingName", true),
           )
+        }
+
+        @Test
+        fun `will not move any identifier mappings when no identifiers moved`() {
+          identifierMappingApi.verify(0, putRequestedFor(urlPathEqualTo("/mapping/core-person/identifier/move")))
         }
 
         @Test
@@ -366,6 +514,156 @@ class CorePersonAliasToNomisIntTest(
             },
             isNull(),
           )
+        }
+      }
+
+      @Nested
+      @DisplayName("when the alias is not the working name")
+      inner class NotWorkingName {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId, cprPrisonAlias().copy(cprAliasId = cprAliasId, isPrimary = false))
+          nomisApi.stubUpdateAlias(nomisOffenderId)
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-update-success")
+        }
+
+        @Test
+        fun `will not make the alias the working name in NOMIS`() {
+          nomisApi.verify(
+            putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/alias"))
+              .withRequestBodyJsonPath("workingName", false),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when the alias becomes the working name and identifiers are moved")
+      inner class WorkingNameChanged {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+          nomisApi.stubUpdateAlias(nomisOffenderId, movedIdentifiers = movedIdentifiers(newOffenderId = nomisOffenderId, sequenceOffset = 2))
+          identifierMappingApi.stubMoveIdentifierMappings()
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-update-success")
+        }
+
+        @Test
+        fun `will make the alias the working name in NOMIS`() {
+          nomisApi.verify(
+            putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/alias"))
+              .withRequestBodyJsonPath("workingName", true),
+          )
+        }
+
+        @Test
+        fun `will move the identifier mappings`() {
+          identifierMappingApi.verify(
+            putRequestedFor(urlPathEqualTo("/mapping/core-person/identifier/move"))
+              .withRequestBodyJsonPath("$[0].oldOffenderId", previousWorkingNameOffenderId)
+              .withRequestBodyJsonPath("$[0].oldSequence", 1)
+              .withRequestBodyJsonPath("$[0].newOffenderId", nomisOffenderId)
+              .withRequestBodyJsonPath("$[0].newSequence", 3)
+              .withRequestBodyJsonPath("$[1].oldSequence", 2)
+              .withRequestBodyJsonPath("$[1].newSequence", 4),
+          )
+        }
+
+        @Test
+        fun `will send telemetry for the moved identifiers`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-identifier-move-success"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+              assertThat(it).containsEntry("nomisOffenderId", nomisOffenderId.toString())
+              assertThat(it).containsEntry("movedIdentifierCount", "2")
+            },
+            isNull(),
+          )
+        }
+
+        @Test
+        fun `will send success telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-alias-update-success"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+              assertThat(it).containsEntry("workingName", "true")
+              assertThat(it).containsEntry("movedIdentifierCount", "2")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when moving the identifier mappings fails once")
+      inner class WorkingNameMoveFailure {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+          nomisApi.stubUpdateAlias(nomisOffenderId, movedIdentifiers = movedIdentifiers(newOffenderId = nomisOffenderId))
+          identifierMappingApi.stubMoveIdentifierMappingsFollowedBySuccess()
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-identifier-move-success")
+        }
+
+        @Test
+        fun `will send telemetry for initial failure`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-identifier-move-mapping-create-failed"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+            },
+            isNull(),
+          )
+        }
+
+        @Test
+        fun `will update the alias in NOMIS once`() {
+          nomisApi.verify(1, putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/alias")))
+        }
+
+        @Test
+        fun `will still report the update as successful`() {
+          verify(telemetryClient).trackEvent(eq("core-person-alias-update-success"), check {}, isNull())
+        }
+
+        @Test
+        fun `will try to move the identifier mappings twice`() {
+          identifierMappingApi.verify(2, putRequestedFor(urlPathEqualTo("/mapping/core-person/identifier/move")))
+        }
+      }
+
+      @Nested
+      @DisplayName("when moving the identifier mappings conflicts once")
+      inner class WorkingNameMoveConflict {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+          nomisApi.stubUpdateAlias(nomisOffenderId, movedIdentifiers = movedIdentifiers(newOffenderId = nomisOffenderId))
+          identifierMappingApi.stubMoveIdentifierMappingsFollowedBySuccess(HttpStatus.CONFLICT)
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-identifier-move-success")
+        }
+
+        @Test
+        fun `will not treat the conflict as a duplicate`() {
+          verify(telemetryClient, never()).trackEvent(eq("to-nomis-synch-core-person-identifier-move-duplicate"), any(), isNull())
+        }
+
+        @Test
+        fun `will retry moving the identifier mappings`() {
+          identifierMappingApi.verify(2, putRequestedFor(urlPathEqualTo("/mapping/core-person/identifier/move")))
         }
       }
 
@@ -546,6 +844,12 @@ class CorePersonAliasToNomisIntTest(
         }
       }
     }
+  }
+
+  private val previousWorkingNameOffenderId = 55555L
+
+  private fun movedIdentifiers(newOffenderId: Long, sequenceOffset: Long = 0) = listOf(1L, 2L).map {
+    MovedOffenderIdentifier(oldOffenderId = previousWorkingNameOffenderId, oldSequence = it, newOffenderId = newOffenderId, newSequence = it + sequenceOffset)
   }
 
   private fun publishAliasCreatedDomainEvent(prisonNumber: String, cprAliasId: String, source: String = "core-person-record") = publishAliasDomainEvent("core-person-record.prison.alias.created", prisonNumber, cprAliasId, source)
