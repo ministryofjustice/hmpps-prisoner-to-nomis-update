@@ -20,6 +20,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Cr
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateCorePersonAliasRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderPhoneRequest
@@ -355,6 +356,37 @@ class CorePersonNomisApiServiceTest {
 
       mockServer.verify(
         putRequestedFor(urlPathEqualTo("/core-person/$offenderId/identifier/$sequence"))
+          .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
+      )
+    }
+  }
+
+  @Nested
+  inner class UpdateAlias {
+    private val offenderId = 12345L
+    private val request = UpdateCorePersonAliasRequest(
+      firstName = "JOHN",
+      lastName = "SMITH",
+      dateOfBirth = LocalDate.parse("1980-01-01"),
+      sexCode = "M",
+      middleName1 = "FRED",
+      middleName2 = "JAMES",
+      titleCode = "MR",
+      suffixCode = "JR",
+      ethnicityCode = "W1",
+      nameTypeCode = "CN",
+      birthPlace = "LEEDS",
+      birthCountryCode = "ENG",
+    )
+
+    @Test
+    fun `will put the alias request`() = runTest {
+      mockServer.stubUpdateAlias(offenderId)
+
+      apiService.updateAlias(offenderId, request)
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/core-person/$offenderId/alias"))
           .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
       )
     }

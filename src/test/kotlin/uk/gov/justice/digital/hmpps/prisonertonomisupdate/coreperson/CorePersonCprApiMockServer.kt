@@ -133,6 +133,21 @@ class CorePersonCprApiMockServer : WireMockServer(WIREMOCK_PORT) {
     )
   }
 
+  fun stubGetPrisonerAlias(
+    prisonNumber: String,
+    cprAliasId: String,
+    response: PrisonAlias = cprPrisonAlias().copy(cprAliasId = cprAliasId),
+  ) {
+    stubFor(
+      get("/syscon-sync/person/$prisonNumber/alias/$cprAliasId").willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(HttpStatus.OK.value())
+          .withBody(response),
+      ),
+    )
+  }
+
   fun stubGetPrisonerIdentifier(
     prisonNumber: String,
     cprIdentifierId: String,

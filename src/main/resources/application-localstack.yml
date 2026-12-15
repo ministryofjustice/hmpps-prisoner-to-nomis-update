@@ -11,7 +11,8 @@ hmpps.sqs:
         "core-person-record.prison.address.created",
         "core-person-record.prison.contact.created",
         "core-person-record.prison.contact.updated",
-        "core-person-record.prison.identifiers.created", "core-person-record.prison.identifier.updated"]}
+        "core-person-record.prison.identifiers.created", "core-person-record.prison.identifier.updated",
+        "core-person-record.prison.alias.updated"]}
     visit:
       queueName: hmpps_prisoner_to_nomis_visit_queue
       dlqName: hmpps_prisoner_to_nomis_visit_dlq

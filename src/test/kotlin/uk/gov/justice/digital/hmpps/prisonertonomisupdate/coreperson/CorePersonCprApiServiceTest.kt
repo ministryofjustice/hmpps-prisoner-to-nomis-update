@@ -119,6 +119,34 @@ class CorePersonCprApiServiceTest {
   }
 
   @Nested
+  inner class GetPrisonerAlias {
+    private val prisonNumber = "A1234BC"
+    private val cprAliasId = "4f2b1d8a-9f3c-4a1f-8b2d-112233445566"
+
+    @Test
+    fun `will call the GET prisoner alias endpoint`() = runTest {
+      corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+
+      apiService.getPrisonerAlias(prisonNumber, cprAliasId)
+
+      corePersonCprApi.verify(
+        getRequestedFor(urlPathEqualTo("/syscon-sync/person/$prisonNumber/alias/$cprAliasId")),
+      )
+    }
+
+    @Test
+    fun `will return the prisoner alias`() = runTest {
+      corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+
+      val response = apiService.getPrisonerAlias(prisonNumber, cprAliasId)
+
+      assertThat(response.cprAliasId).isEqualTo(cprAliasId)
+      assertThat(response.firstName).isEqualTo("JOHN")
+      assertThat(response.lastName).isEqualTo("SMITH")
+    }
+  }
+
+  @Nested
   inner class GetPrisonerIdentifier {
     private val prisonNumber = "A1234BC"
     private val cprIdentifierId = "9c3e2d1b-1ccc-4ad3-a9f1-7c529645b0a1"
