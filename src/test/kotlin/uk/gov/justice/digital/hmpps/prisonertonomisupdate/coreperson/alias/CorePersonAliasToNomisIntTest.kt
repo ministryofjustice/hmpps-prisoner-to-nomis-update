@@ -1,0 +1,329 @@
+package uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.alias
+
+import com.github.tomakehurst.wiremock.client.WireMock.absent
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
+import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.check
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
+import org.mockito.kotlin.verify
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpStatus
+import software.amazon.awssdk.services.sns.model.MessageAttributeValue
+import software.amazon.awssdk.services.sns.model.PublishRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonCprApiExtension.Companion.corePersonCprApi
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonNomisApiMockServer
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.cprPrisonAlias
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAlias
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.SqsIntegrationTestBase
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.withRequestBodyJsonPath
+
+class CorePersonAliasToNomisIntTest(
+  @Autowired private val nomisApi: CorePersonNomisApiMockServer,
+  @Autowired private val mappingApi: CorePersonAliasMappingApiMockServer,
+) : SqsIntegrationTestBase() {
+
+  @Nested
+  @DisplayName("core-person-record.prison.alias.updated")
+  inner class AliasUpdated {
+    private val prisonNumber = "A1234BC"
+    private val cprAliasId = "11111111-2222-3333-4444-555555555555"
+    private val nomisOffenderId = 98765L
+
+    @Nested
+    @DisplayName("when NOMIS is the origin of an alias update")
+    inner class WhenNomisUpdated {
+      @BeforeEach
+      fun setUp() {
+        publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId, source = "nomis")
+        waitForAnyProcessingToComplete("core-person-alias-update-ignored")
+      }
+
+      @Test
+      fun `will send telemetry event showing the ignore`() {
+        verify(telemetryClient).trackEvent(
+          eq("core-person-alias-update-ignored"),
+          check {
+            assertThat(it).containsEntry("prisonNumber", prisonNumber)
+            assertThat(it).containsEntry("cprAliasId", cprAliasId)
+          },
+          isNull(),
+        )
+      }
+
+      @Test
+      fun `will not update the alias in NOMIS`() {
+        nomisApi.verify(0, putRequestedFor(urlPathMatching("/core-person/.*/alias")))
+      }
+    }
+
+    @Nested
+    @DisplayName("when CPR is the origin of an alias update")
+    inner class WhenCprUpdated {
+      @Nested
+      @DisplayName("when the alias is mapped")
+      inner class HappyPath {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+          nomisApi.stubUpdateAlias(nomisOffenderId)
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-update-success")
+        }
+
+        @Test
+        fun `will get the alias from CPR`() {
+          corePersonCprApi.verify(
+            getRequestedFor(urlPathEqualTo("/syscon-sync/person/$prisonNumber/alias/$cprAliasId")),
+          )
+        }
+
+        @Test
+        fun `will update the alias in NOMIS using the mapped offender id`() {
+          nomisApi.verify(
+            putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/alias"))
+              .withRequestBodyJsonPath("firstName", "JOHN")
+              .withRequestBodyJsonPath("lastName", "SMITH")
+              .withRequestBodyJsonPath("middleName1", "FRED")
+              .withRequestBodyJsonPath("middleName2", "JAMES")
+              .withRequestBodyJsonPath("dateOfBirth", "1980-01-01")
+              .withRequestBodyJsonPath("sexCode", "M")
+              .withRequestBodyJsonPath("titleCode", "MR")
+              .withRequestBodyJsonPath("suffixCode", "JR")
+              .withRequestBodyJsonPath("ethnicityCode", "W1")
+              .withRequestBodyJsonPath("nameTypeCode", "CN")
+              .withRequestBodyJsonPath("birthPlace", "LEEDS")
+              .withRequestBodyJsonPath("birthCountryCode", "GBR")
+              .withRequestBodyJsonPath("workingName", false),
+          )
+        }
+
+        @Test
+        fun `will send success telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-alias-update-success"),
+            check {
+              assertThat(it).containsEntry("prisonNumber", prisonNumber)
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+              assertThat(it).containsEntry("nomisOffenderId", nomisOffenderId.toString())
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when CPR codes differ from NOMIS codes")
+      inner class CodeTranslation {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(
+            prisonNumber,
+            cprAliasId,
+            cprPrisonAlias().copy(
+              cprAliasId = cprAliasId,
+              titleCode = SyncPrisonAlias.TitleCode.LDY,
+              sexCode = SyncPrisonAlias.SexCode.N,
+              ethnicity = SyncPrisonAlias.Ethnicity.W5,
+              suffix = SyncPrisonAlias.Suffix.Senior,
+              nameType = SyncPrisonAlias.NameType.ALIAS,
+              birthCountry = SyncPrisonAlias.BirthCountry.IMN,
+              middleNames = "  FRED  JAMES  PETER ",
+            ),
+          )
+          nomisApi.stubUpdateAlias(nomisOffenderId)
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-update-success")
+        }
+
+        @Test
+        fun `will translate CPR codes to NOMIS codes`() {
+          nomisApi.verify(
+            putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/alias"))
+              .withRequestBodyJsonPath("titleCode", "LADY")
+              .withRequestBodyJsonPath("sexCode", "NK")
+              .withRequestBodyJsonPath("ethnicityCode", "W10")
+              .withRequestBodyJsonPath("suffixCode", "SR")
+              .withRequestBodyJsonPath("nameTypeCode", "A")
+              .withRequestBodyJsonPath("birthCountryCode", "IOM"),
+          )
+        }
+
+        @Test
+        fun `will split middle names into the first and the rest`() {
+          nomisApi.verify(
+            putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/alias"))
+              .withRequestBodyJsonPath("middleName1", "FRED")
+              .withRequestBodyJsonPath("middleName2", "JAMES  PETER"),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when optional fields are not set in CPR")
+      inner class NullableFields {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(
+            prisonNumber,
+            cprAliasId,
+            cprPrisonAlias().copy(
+              cprAliasId = cprAliasId,
+              titleCode = null,
+              middleNames = " ",
+              suffix = null,
+              ethnicity = null,
+              nameType = null,
+              birthPlace = null,
+              birthCountry = null,
+            ),
+          )
+          nomisApi.stubUpdateAlias(nomisOffenderId)
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-update-success")
+        }
+
+        @Test
+        fun `will not send optional fields to NOMIS`() {
+          nomisApi.verify(
+            putRequestedFor(urlPathEqualTo("/core-person/$nomisOffenderId/alias"))
+              .withRequestBody(matchingJsonPath("$.titleCode", absent()))
+              .withRequestBody(matchingJsonPath("$.middleName1", absent()))
+              .withRequestBody(matchingJsonPath("$.middleName2", absent()))
+              .withRequestBody(matchingJsonPath("$.suffixCode", absent()))
+              .withRequestBody(matchingJsonPath("$.ethnicityCode", absent()))
+              .withRequestBody(matchingJsonPath("$.nameTypeCode", absent()))
+              .withRequestBody(matchingJsonPath("$.birthPlace", absent()))
+              .withRequestBody(matchingJsonPath("$.birthCountryCode", absent())),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when a mandatory field is missing in CPR")
+      inner class MandatoryFieldMissing {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId, cprPrisonAlias().copy(cprAliasId = cprAliasId, dateOfBirth = null))
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-update-failed")
+        }
+
+        @Test
+        fun `will not update NOMIS`() {
+          nomisApi.verify(0, putRequestedFor(urlPathMatching("/core-person/.*/alias")))
+        }
+
+        @Test
+        fun `will send failure telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-alias-update-failed"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+              assertThat(it["reason"]).contains("dateOfBirth")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when the alias is not mapped")
+      inner class MappingMissing {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, mapping = null)
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-update-failed")
+        }
+
+        @Test
+        fun `will not update NOMIS`() {
+          nomisApi.verify(0, putRequestedFor(urlPathMatching("/core-person/.*/alias")))
+        }
+
+        @Test
+        fun `will send failure telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-alias-update-failed"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+              assertThat(it).containsKey("reason")
+            },
+            isNull(),
+          )
+        }
+      }
+
+      @Nested
+      @DisplayName("when NOMIS rejects the update")
+      inner class NomisFailure {
+        @BeforeEach
+        fun setUp() {
+          mappingApi.stubGetAliasMapping(cprAliasId, aliasMapping(cprAliasId).copy(nomisOffenderId = nomisOffenderId))
+          corePersonCprApi.stubGetPrisonerAlias(prisonNumber, cprAliasId)
+          nomisApi.stubUpdateAlias(nomisOffenderId, status = HttpStatus.BAD_REQUEST)
+
+          publishAliasUpdatedDomainEvent(prisonNumber, cprAliasId)
+          waitForAnyProcessingToComplete("core-person-alias-update-failed")
+        }
+
+        @Test
+        fun `will send failure telemetry`() {
+          verify(telemetryClient).trackEvent(
+            eq("core-person-alias-update-failed"),
+            check {
+              assertThat(it).containsEntry("cprAliasId", cprAliasId)
+              assertThat(it).containsEntry("nomisOffenderId", nomisOffenderId.toString())
+              assertThat(it["reason"]).contains("400")
+            },
+            isNull(),
+          )
+        }
+      }
+    }
+  }
+
+  private fun publishAliasUpdatedDomainEvent(prisonNumber: String, cprAliasId: String, source: String = "core-person-record") {
+    val eventType = "core-person-record.prison.alias.updated"
+    val payload = """
+      {
+        "eventType": "$eventType",
+        "additionalInformation": { "cprAliasId": "$cprAliasId" },
+        "personReference": {
+          "identifiers": [{ "type": "prisonNumber", "value": "$prisonNumber" }]
+        }
+      }
+    """.trimIndent()
+
+    awsSnsClient.publish(
+      PublishRequest.builder()
+        .topicArn(topicArn)
+        .message(payload)
+        .messageAttributes(
+          mapOf(
+            "eventType" to MessageAttributeValue.builder().dataType("String").stringValue(eventType).build(),
+            "eventSource" to MessageAttributeValue.builder().dataType("String").stringValue(source).build(),
+          ),
+        )
+        .build(),
+    ).get()
+  }
+}

@@ -44,6 +44,7 @@ class CorePersonDomainEventListener(
       "core-person-record.prison.contact.updated" -> corePersonSynchronisationService.contactUpdated(message.fromJson(), eventSource)
       "core-person-record.prison.identifiers.created" -> corePersonSynchronisationService.identifiersCreated(message.fromJson(), eventSource)
       "core-person-record.prison.identifier.updated" -> corePersonSynchronisationService.identifierUpdated(message.fromJson(), eventSource)
+      "core-person-record.prison.alias.updated" -> corePersonSynchronisationService.aliasUpdated(message.fromJson(), eventSource)
       else -> log.info("Received a message I wasn't expecting: {}", eventType)
     }
   }

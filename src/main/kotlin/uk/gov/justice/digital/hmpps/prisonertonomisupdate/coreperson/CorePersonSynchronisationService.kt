@@ -8,18 +8,21 @@ import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.readValue
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_ADDRESS
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_ALIAS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_CONTACT
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_IDENTIFIER
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_RELIGION
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAlias
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ParentEntityNotFoundRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressUsageMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonContactMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonContactMappingDto.NomisContactType
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.OffenderAliasMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.OffenderIdentifierMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReligionMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonInsertReligionRequest
@@ -30,6 +33,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Cr
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateCorePersonAliasRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderPhoneRequest
@@ -57,6 +61,7 @@ class CorePersonSynchronisationService(
       CORE_PERSON_ADDRESS("core-person-address"),
       CORE_PERSON_CONTACT("core-person-contact"),
       CORE_PERSON_IDENTIFIER("core-person-identifier"),
+      CORE_PERSON_ALIAS("core-person-alias"),
       ;
 
       companion object {
@@ -404,6 +409,36 @@ class CorePersonSynchronisationService(
     }
   }
 
+  suspend fun aliasUpdated(event: AliasEvent, eventSource: EventSource?) {
+    val prisonNumber = event.personReference.identifiers.first { it.type == "prisonNumber" }.value
+    val cprAliasId = event.additionalInformation.cprAliasId.toString()
+    val telemetryMap = mutableMapOf(
+      "prisonNumber" to prisonNumber,
+      "cprAliasId" to cprAliasId,
+    )
+
+    if (!eventSource.didOriginateInCpr()) {
+      telemetryClient.trackEvent("${CORE_PERSON_ALIAS.entityName}-update-ignored", telemetryMap)
+      return
+    }
+
+    runCatching {
+      val mapping = corePersonMappingApiService.getByCprAliasId(cprAliasId).also {
+        telemetryMap["nomisOffenderId"] = it.nomisOffenderId.toString()
+      }
+      val cprAlias = corePersonCprApiService.getPrisonerAlias(prisonNumber, cprAliasId)
+      corePersonNomisApiService.updateAlias(
+        offenderId = mapping.nomisOffenderId,
+        request = cprAlias.toNomisUpdateRequest(),
+      )
+    }.onSuccess {
+      telemetryClient.trackEvent("${CORE_PERSON_ALIAS.entityName}-update-success", telemetryMap)
+    }.onFailure { e ->
+      telemetryClient.trackEvent("${CORE_PERSON_ALIAS.entityName}-update-failed", telemetryMap + ("reason" to (e.message ?: e.javaClass.name)))
+      throw e
+    }
+  }
+
   override suspend fun retryCreateMapping(message: String) {
     val baseMapping: CreateMappingRetryMessage<*> = message.fromJson()
     when (MappingTypes.fromEntityName(baseMapping.entityName)) {
@@ -411,6 +446,7 @@ class CorePersonSynchronisationService(
       CORE_PERSON_ADDRESS -> createAddressMapping(message.fromJson())
       CORE_PERSON_CONTACT -> createContactMapping(message.fromJson())
       CORE_PERSON_IDENTIFIER -> createIdentifierMapping(message.fromJson())
+      CORE_PERSON_ALIAS -> createAliasMapping(message.fromJson())
     }
   }
 
@@ -445,6 +481,15 @@ class CorePersonSynchronisationService(
     corePersonMappingApiService.createIdentifierMapping(message.mapping).also {
       telemetryClient.trackEvent(
         "${CORE_PERSON_IDENTIFIER.entityName}-create-success",
+        message.telemetryAttributes,
+      )
+    }
+  }
+
+  suspend fun createAliasMapping(message: CreateMappingRetryMessage<OffenderAliasMappingDto>) {
+    corePersonMappingApiService.createAliasMapping(message.mapping).also {
+      telemetryClient.trackEvent(
+        "${CORE_PERSON_ALIAS.entityName}-create-success",
         message.telemetryAttributes,
       )
     }
@@ -501,6 +546,16 @@ class CorePersonSynchronisationService(
     val personReference: PersonReferenceList,
   )
 
+  data class AliasEvent(
+    val eventType: String,
+    val additionalInformation: CprAliasInfo,
+    val personReference: PersonReferenceList,
+  )
+
+  data class CprAliasInfo(
+    val cprAliasId: UUID,
+  )
+
   private inline fun <reified T> String.fromJson(): T = jsonMapper.readValue(this)
 }
 
@@ -541,6 +596,48 @@ private fun PrisonIdentifierResponse.toNomisUpdateRequest() = UpdateOffenderIden
   issuedAuthority = comment,
   verified = verified,
 )
+
+private fun SyncPrisonAlias.toNomisUpdateRequest(): UpdateCorePersonAliasRequest {
+  val middleNameParts = middleNames?.trim()?.split(Regex("\\s+"), limit = 2)?.filter { it.isNotBlank() }.orEmpty()
+  return UpdateCorePersonAliasRequest(
+    firstName = firstName.required("firstName"),
+    lastName = lastName.required("lastName"),
+    dateOfBirth = dateOfBirth.required("dateOfBirth"),
+    sexCode = sexCode.required("sexCode").value.toNomisSexCode(),
+    middleName1 = middleNameParts.getOrNull(0),
+    middleName2 = middleNameParts.getOrNull(1),
+    titleCode = titleCode?.value?.toNomisTitleCode(),
+    suffixCode = suffix?.value?.toNomisSuffixCode(),
+    ethnicityCode = ethnicity?.value?.toNomisEthnicityCode(),
+    nameTypeCode = nameType?.value?.toNomisNameTypeCode(),
+    birthPlace = birthPlace,
+    birthCountryCode = birthCountry?.value?.toNomisCountryCode(),
+    // TODO: a change of working name (isPrimary) and the resulting move of identifiers is not yet synchronised
+    workingName = false,
+  )
+}
+
+private fun <T> T?.required(field: String): T = this ?: throw IllegalStateException("Alias is missing mandatory field $field")
+
+// The following CPR to NOMIS code translations are the reverse of those used when migrating aliases to CPR
+private fun String.toNomisTitleCode(): String = when (this) {
+  "DME" -> "DAME"
+  "LDY" -> "LADY"
+  "LRD" -> "LORD"
+  else -> this
+}
+
+private fun String.toNomisSexCode(): String = if (this == "N") "NK" else this
+
+private fun String.toNomisEthnicityCode(): String = if (this == "W5") "W10" else this
+
+private fun String.toNomisSuffixCode(): String = when (this) {
+  "Junior" -> "JR"
+  "Senior" -> "SR"
+  else -> this
+}
+
+private fun String.toNomisNameTypeCode(): String = if (this == "ALIAS") "A" else this
 
 // reverse of the identifier type mapping performed when migrating from NOMIS to CPR
 private fun String.toNomisIdentifierType(): String = when (this) {

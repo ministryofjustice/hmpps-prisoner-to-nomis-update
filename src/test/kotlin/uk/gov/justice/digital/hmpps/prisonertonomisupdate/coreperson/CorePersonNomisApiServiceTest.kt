@@ -378,6 +378,7 @@ class CorePersonNomisApiServiceTest {
       nameTypeCode = "CN",
       birthPlace = "LEEDS",
       birthCountryCode = "ENG",
+      workingName = false,
     )
 
     @Test
@@ -418,6 +419,7 @@ class CorePersonNomisApiServiceTest {
       nameTypeCode = "CN",
       birthPlace = "LEEDS",
       birthCountryCode = "ENG",
+      workingName = false,
     )
 
     @Test
