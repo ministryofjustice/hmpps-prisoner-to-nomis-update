@@ -17,7 +17,6 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatu
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatusDpsApiExtension.Companion.legalStatusDpsApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.model.ImprisonmentStatusResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
-import java.time.LocalDateTime
 import java.util.UUID
 
 @SpringAPIServiceTest
@@ -129,25 +128,55 @@ class LegalStatusDpsApiServiceTest {
   @Nested
   inner class GetLatestImprisonmentStatus {
     @Test
-    fun `will return the most recently created imprisonment status`() = runTest {
-      val latestId = UUID.randomUUID()
-      legalStatusDpsApi.stubGetImprisonmentStatuses(
+    fun `will pass oauth2 token to endpoint`() = runTest {
+      legalStatusDpsApi.stubGetLatestImprisonmentStatus("A1234KT")
+
+      apiService.getLatestImprisonmentStatus("A1234KT")
+
+      legalStatusDpsApi.verify(
+        getRequestedFor(anyUrl()).withHeader("Authorization", equalTo("Bearer ABCDE")),
+      )
+    }
+
+    @Test
+    fun `will call the latest endpoint with the prison number`() = runTest {
+      legalStatusDpsApi.stubGetLatestImprisonmentStatus("A1234KT")
+
+      apiService.getLatestImprisonmentStatus("A1234KT")
+
+      legalStatusDpsApi.verify(
+        getRequestedFor(urlPathEqualTo("/sync/migration/A1234KT/latest")),
+      )
+    }
+
+    @Test
+    fun `will return the latest imprisonment status`() = runTest {
+      legalStatusDpsApi.stubGetLatestImprisonmentStatus(
         "A1234KT",
-        response = listOf(
-          imprisonmentStatusResponse(id = imprisonmentStatusId, createdAt = LocalDateTime.parse("2026-01-02T10:15:30")),
-          imprisonmentStatusResponse(id = latestId, createdAt = LocalDateTime.parse("2026-03-02T10:15:30")),
-          imprisonmentStatusResponse(id = UUID.randomUUID(), createdAt = LocalDateTime.parse("2026-02-02T10:15:30")),
-        ),
+        response = imprisonmentStatusResponse(id = imprisonmentStatusId, status = "RECEP_REM", comment = "a comment"),
       )
 
-      assertThat(apiService.getLatestImprisonmentStatus("A1234KT")?.id).isEqualTo(latestId)
+      val imprisonmentStatus = apiService.getLatestImprisonmentStatus("A1234KT")!!
+
+      assertThat(imprisonmentStatus.id).isEqualTo(imprisonmentStatusId)
+      assertThat(imprisonmentStatus.status).isEqualTo("RECEP_REM")
+      assertThat(imprisonmentStatus.comment).isEqualTo("a comment")
     }
 
     @Test
     fun `will return null when prisoner has no imprisonment statuses`() = runTest {
-      legalStatusDpsApi.stubGetImprisonmentStatuses("A1234KT", response = emptyList())
+      legalStatusDpsApi.stubGetLatestImprisonmentStatus("A1234KT", status = 404)
 
       assertThat(apiService.getLatestImprisonmentStatus("A1234KT")).isNull()
+    }
+
+    @Test
+    fun `will throw exception for other errors`() = runTest {
+      legalStatusDpsApi.stubGetLatestImprisonmentStatus("A1234KT", status = 500)
+
+      assertThrows<WebClientResponseException.InternalServerError> {
+        apiService.getLatestImprisonmentStatus("A1234KT")
+      }
     }
   }
 }
