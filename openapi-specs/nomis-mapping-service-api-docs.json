@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-09.1044.8a45d4d"
+    "version" : "2026-12-14.1051.573421a"
   },
   "servers" : [ {
     "url" : "https://nomis-sync-prisoner-mapping.hmpps.service.justice.gov.uk",
@@ -4209,8 +4209,8 @@
     "/mapping/legal-status/batch" : {
       "post" : {
         "tags" : [ "legal-status-mapping-resource" ],
-        "summary" : "Creates a batch of new legal status mappings",
-        "description" : "Creates mappings between a batch of NOMIS booking ids and sequence numbers, and DPS legal status ids. No mappings are created if any are rejected. Requires ROLE_NOMIS_MAPPING_API__SYNCHRONISATION__RW",
+        "summary" : "Creates or replaces a batch of legal status mappings",
+        "description" : "Creates mappings between a batch of NOMIS booking ids and sequence numbers, and DPS legal status ids. Any existing mappings with the same DPS id or NOMIS booking id and sequence number are replaced. Requires ROLE_NOMIS_MAPPING_API__SYNCHRONISATION__RW",
         "operationId" : "createLegalStatusMappings",
         "requestBody" : {
           "content" : {
@@ -4256,16 +4256,6 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409" : {
-            "description" : "Indicates a duplicate mapping has been rejected. If Error code = 1409 the body will return a DuplicateErrorResponse",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/DuplicateMappingErrorResponse"
                 }
               }
             }
@@ -12204,6 +12194,65 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Release details mapping returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReleaseDetailsMappingDto"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Access forbidden for this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "The mapping does not exist.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mapping/release-schedule/dps-id/{dpsId}" : {
+      "get" : {
+        "tags" : [ "release-details-mapping-resource" ],
+        "summary" : "Gets the release details mapping for a booking by DPS ID",
+        "description" : "Gets the release details mapping for a booking by DPS release details ID. Requires ROLE_NOMIS_MAPPING_API__SYNCHRONISATION__RW",
+        "operationId" : "getReleaseDetailsMappingByDpsId",
+        "parameters" : [ {
+          "name" : "dpsId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {

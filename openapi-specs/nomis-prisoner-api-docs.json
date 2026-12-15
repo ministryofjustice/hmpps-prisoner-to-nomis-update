@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-11.2498.85d1ca4"
+    "version" : "2026-12-14.2506.d7dec41"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -5737,6 +5737,158 @@
           },
           "404" : {
             "description" : "Prisoner does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/movements/{offenderNo}/release" : {
+      "get" : {
+        "tags" : [ "release-details-resource" ],
+        "summary" : "Get release details and history for an offender",
+        "description" : "Get the current release details and history for each of an offender's bookings. This is used to migrate release schedules to DPS. Requires role NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "getOffenderRelease",
+        "parameters" : [ {
+          "name" : "offenderNo",
+          "in" : "path",
+          "description" : "Offender number (NOMS ID)",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Offender number (NOMS ID)",
+            "example" : "A1234BC"
+          },
+          "example" : "A1234BC"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Offender release details returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OffenderReleaseResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden, requires role NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Offender not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "release-details-resource" ],
+        "summary" : "Inserts or updates the release details for an offender",
+        "description" : "Updates the release details for the booking if a booking ID is provided, otherwise creates release details on the prisoner's latest booking, moving any existing release details to history. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "upsertReleaseDetails",
+        "parameters" : [ {
+          "name" : "offenderNo",
+          "in" : "path",
+          "description" : "Offender no (aka prisoner number)",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Offender no (aka prisoner number)",
+            "example" : "A1234AK"
+          },
+          "example" : "A1234AK"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpsertReleaseDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Release details created or updated",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UpsertReleaseDetailsResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "One or more fields in the request contains invalid data",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Prisoner or booking does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "The booking belongs to a different prisoner or has no release details to update",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -24426,68 +24578,6 @@
         }
       }
     },
-    "/movements/{offenderNo}/release" : {
-      "get" : {
-        "tags" : [ "release-details-resource" ],
-        "summary" : "Get release details and history for an offender",
-        "description" : "Get the current release details and history for each of an offender's bookings. This is used to migrate release schedules to DPS. Requires role NOMIS_PRISONER_API__SYNCHRONISATION__RW",
-        "operationId" : "getOffenderRelease",
-        "parameters" : [ {
-          "name" : "offenderNo",
-          "in" : "path",
-          "description" : "Offender number (NOMS ID)",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "description" : "Offender number (NOMS ID)",
-            "example" : "A1234BC"
-          },
-          "example" : "A1234BC"
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Offender release details returned",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/OffenderReleaseResponse"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Unauthorized to access this endpoint",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Forbidden, requires role NOMIS_PRISONER_API__SYNCHRONISATION__RW",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Offender not found",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/movements/{offenderNo}/person-locations" : {
       "get" : {
         "tags" : [ "offender-person-locations-resource" ],
@@ -34965,6 +35055,55 @@
         },
         "required" : [ "bookingId", "tapApplicationId" ]
       },
+      "UpsertReleaseDetails" : {
+        "type" : "object",
+        "description" : "Upsert release details request",
+        "properties" : {
+          "bookingId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Booking ID of the release details to update. When null the release details are created on the latest booking"
+          },
+          "releaseDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "Release date"
+          },
+          "movementReasonCode" : {
+            "type" : [ "string", "null" ],
+            "description" : "Release movement reason code"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ],
+            "description" : "Comment"
+          },
+          "verified" : {
+            "type" : "boolean",
+            "description" : "Whether the release details have been verified"
+          },
+          "eventStatus" : {
+            "type" : "string",
+            "description" : "Event status"
+          },
+          "username" : {
+            "type" : [ "string", "null" ],
+            "description" : "The user making the change, recorded on any workflow logs. When null the database user is used"
+          }
+        },
+        "required" : [ "eventStatus", "verified" ]
+      },
+      "UpsertReleaseDetailsResponse" : {
+        "type" : "object",
+        "description" : "Upsert release details response",
+        "properties" : {
+          "bookingId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Booking ID"
+          }
+        },
+        "required" : [ "bookingId" ]
+      },
       "UpsertCourtScheduleOut" : {
         "type" : "object",
         "description" : "Upsert court schedule request",
@@ -44045,6 +44184,11 @@
             "description" : "The user who created the CSRA",
             "example" : "NQP56Y"
           },
+          "auditModuleName" : {
+            "type" : [ "string", "null" ],
+            "description" : "The screen, api etc which created or updated the CSRA",
+            "example" : "OCDNOQUE"
+          },
           "reviewLevel" : {
             "description" : "The review CSRA level",
             "oneOf" : [ {
@@ -49742,13 +49886,13 @@
             "type" : [ "integer", "null" ],
             "format" : "int64"
           },
-          "txnEntrySeq" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
           "txnId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "txnEntrySeq" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "txnEntryDate" : {
             "type" : "string",

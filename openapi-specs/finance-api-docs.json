@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-10.1352.2d67f8f"
+    "version" : "2026-12-14.1358.5798ed0"
   },
   "servers" : [ {
     "url" : "https://prisoner-finance-sync-api-dev.hmpps.service.justice.gov.uk/",
@@ -1781,7 +1781,7 @@
         "type" : "object",
         "properties" : {
           "startDate" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "format" : "date",
             "description" : "The updated subscription start date - Must be before the end date of the subscription",
             "example" : "2026-06-14"
@@ -1803,7 +1803,7 @@
             "example" : "A739XYY"
           }
         },
-        "required" : [ "updatedBy" ]
+        "required" : [ "startDate", "updatedBy" ]
       },
       "SyncUpdateSubscriptionResponse" : {
         "type" : "object",
@@ -2889,12 +2889,12 @@
             "type" : "string",
             "format" : "date-time"
           },
-          "synchronizedTransactionId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "requestTypeIdentifier" : {
+          "caseloadId" : {
             "type" : [ "string", "null" ]
+          },
+          "transactionTimestamp" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           },
           "requestId" : {
             "type" : "string",
@@ -2903,16 +2903,16 @@
           "transactionType" : {
             "type" : [ "string", "null" ]
           },
-          "caseloadId" : {
-            "type" : [ "string", "null" ]
-          },
-          "transactionTimestamp" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
-          },
           "legacyTransactionId" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          },
+          "synchronizedTransactionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "requestTypeIdentifier" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "id", "requestId", "synchronizedTransactionId", "timestamp" ]
