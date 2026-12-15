@@ -115,4 +115,29 @@ class LegalStatusDpsApiMockServer : WireMockServer(WIREMOCK_PORT) {
       ),
     )
   }
+
+  fun stubGetLatestImprisonmentStatus(
+    prisonNumber: String,
+    response: ImprisonmentStatusResponse = imprisonmentStatusResponse(prisonNumber = prisonNumber),
+  ) {
+    stubFor(
+      get("/sync/migration/$prisonNumber/latest").willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withBody(jsonMapper.writeValueAsString(response))
+          .withStatus(200),
+      ),
+    )
+  }
+
+  fun stubGetLatestImprisonmentStatus(prisonNumber: String, status: Int) {
+    stubFor(
+      get("/sync/migration/$prisonNumber/latest").willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withBody("""{"status":$status,"userMessage":"error"}""")
+          .withStatus(status),
+      ),
+    )
+  }
 }

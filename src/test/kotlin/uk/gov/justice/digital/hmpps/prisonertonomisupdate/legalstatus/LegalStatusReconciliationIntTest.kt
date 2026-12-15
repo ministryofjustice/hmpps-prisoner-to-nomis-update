@@ -96,7 +96,7 @@ class LegalStatusReconciliationIntTest(
     @Test
     fun `will output mismatch telemetry and include prisoner in report`() = runTest {
       nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, nomisImprisonmentStatus(offenderNo = OFFENDER_NO, statusCode = "REM"))
-      legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO)
+      legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO)
 
       reconciliationService.generateReport(ALL_PRISONERS)
       awaitReportFinished()
@@ -123,7 +123,7 @@ class LegalStatusReconciliationIntTest(
     @Test
     fun `will report failure to reconcile prisoner`() = runTest {
       nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, INTERNAL_SERVER_ERROR)
-      legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO)
+      legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO)
 
       reconciliationService.generateReport(ALL_PRISONERS)
       awaitReportFinished()
@@ -151,7 +151,7 @@ class LegalStatusReconciliationIntTest(
       @BeforeEach
       fun setUp() {
         nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, nomisImprisonmentStatus(offenderNo = OFFENDER_NO, comment = "Remanded", prisonId = "LEI"))
-        legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO, listOf(dpsImprisonmentStatus(comment = "Remanded", prisonId = "LEI")))
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, dpsImprisonmentStatus(comment = "Remanded", prisonId = "LEI"))
       }
 
       @Test
@@ -172,7 +172,7 @@ class LegalStatusReconciliationIntTest(
       @BeforeEach
       fun setUp() {
         nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, NOT_FOUND)
-        legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO, emptyList())
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, status = 404)
       }
 
       @Test
@@ -186,7 +186,7 @@ class LegalStatusReconciliationIntTest(
       @BeforeEach
       fun setUp() {
         nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, NOT_FOUND)
-        legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO, listOf(dpsImprisonmentStatus()))
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, dpsImprisonmentStatus())
       }
 
       @Test
@@ -218,7 +218,7 @@ class LegalStatusReconciliationIntTest(
       @BeforeEach
       fun setUp() {
         nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, nomisImprisonmentStatus(offenderNo = OFFENDER_NO))
-        legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO, emptyList())
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, status = 404)
       }
 
       @Test
@@ -236,7 +236,7 @@ class LegalStatusReconciliationIntTest(
       @Test
       fun `will report a different status`() = runTest {
         nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, nomisImprisonmentStatus(offenderNo = OFFENDER_NO, statusCode = "REM"))
-        legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO, listOf(dpsImprisonmentStatus(status = "SENT")))
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, dpsImprisonmentStatus(status = "SENT"))
 
         val mismatch = reconciliationService.checkPrisonersMatch(OFFENDER_NO).single()
 
@@ -247,7 +247,7 @@ class LegalStatusReconciliationIntTest(
       @Test
       fun `will report a different comment`() = runTest {
         nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, nomisImprisonmentStatus(offenderNo = OFFENDER_NO, comment = "NOMIS comment"))
-        legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO, listOf(dpsImprisonmentStatus(comment = null)))
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, dpsImprisonmentStatus(comment = null))
 
         val mismatch = reconciliationService.checkPrisonersMatch(OFFENDER_NO).single()
 
@@ -258,7 +258,7 @@ class LegalStatusReconciliationIntTest(
       @Test
       fun `will report a different prison`() = runTest {
         nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, nomisImprisonmentStatus(offenderNo = OFFENDER_NO, prisonId = "LEI"))
-        legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO, listOf(dpsImprisonmentStatus(prisonId = "MDI")))
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, dpsImprisonmentStatus(prisonId = "MDI"))
 
         val mismatch = reconciliationService.checkPrisonersMatch(OFFENDER_NO).single()
 
@@ -269,7 +269,7 @@ class LegalStatusReconciliationIntTest(
       @Test
       fun `will report all differences`() = runTest {
         nomisApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, nomisImprisonmentStatus(offenderNo = OFFENDER_NO, statusCode = "REM", comment = "NOMIS comment", prisonId = "LEI"))
-        legalStatusDpsApi.stubGetImprisonmentStatuses(OFFENDER_NO, listOf(dpsImprisonmentStatus(status = "SENT", comment = "DPS comment", prisonId = "MDI")))
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus(OFFENDER_NO, dpsImprisonmentStatus(status = "SENT", comment = "DPS comment", prisonId = "MDI"))
 
         val mismatch = reconciliationService.checkPrisonersMatch(OFFENDER_NO).single()
 
@@ -364,7 +364,7 @@ class LegalStatusReconciliationIntTest(
       fun `will return mismatches without telemetry`() {
         reset(telemetryClient)
         nomisApi.stubGetLatestImprisonmentStatus("A1234BC", nomisImprisonmentStatus(offenderNo = "A1234BC", statusCode = "REM"))
-        legalStatusDpsApi.stubGetImprisonmentStatuses("A1234BC", listOf(dpsImprisonmentStatus(prisonNumber = "A1234BC")))
+        legalStatusDpsApi.stubGetLatestImprisonmentStatus("A1234BC", dpsImprisonmentStatus(prisonNumber = "A1234BC"))
 
         webTestClient.get().uri(url)
           .headers(setAuthorisation(roles = listOf("PRISONER_TO_NOMIS__UPDATE__RW")))
@@ -397,7 +397,7 @@ class LegalStatusReconciliationIntTest(
 
   private fun stubMatchingStatuses(offenderNo: String) {
     nomisApi.stubGetLatestImprisonmentStatus(offenderNo, nomisImprisonmentStatus(offenderNo = offenderNo))
-    legalStatusDpsApi.stubGetImprisonmentStatuses(offenderNo, listOf(dpsImprisonmentStatus(prisonNumber = offenderNo)))
+    legalStatusDpsApi.stubGetLatestImprisonmentStatus(offenderNo, dpsImprisonmentStatus(prisonNumber = offenderNo))
   }
 
   private fun dpsImprisonmentStatus(

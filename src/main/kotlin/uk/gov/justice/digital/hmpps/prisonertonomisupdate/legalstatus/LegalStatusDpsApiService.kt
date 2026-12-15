@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
 import reactor.util.context.Context
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyOrNullForNotFound
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyWithRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.api.ImprisonmentStatusMigrationResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.api.ImprisonmentStatusSyncResourceApi
@@ -32,7 +33,7 @@ class LegalStatusDpsApiService(
     .awaitBodyWithRetry(retrySpec)
     .imprisonmentStatuses
 
-  // TODO temporary workaround until DPS provides an endpoint returning the latest imprisonment status
-  suspend fun getLatestImprisonmentStatus(prisonNumber: String): ImprisonmentStatusResponse? = getImprisonmentStatuses(prisonNumber)
-    .maxByOrNull { it.createdAt }
+  suspend fun getLatestImprisonmentStatus(prisonNumber: String): ImprisonmentStatusResponse? = migrationApi
+    .syncMigrationGetLatestImprisonmentStatus(prisonNumber)
+    .awaitBodyOrNullForNotFound(retrySpec)
 }
