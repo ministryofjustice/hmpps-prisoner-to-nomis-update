@@ -11,6 +11,8 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.api.Core
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePerson
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonInsertReligionRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonMergeRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateCorePersonAliasRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateCorePersonAliasResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderAddressRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderAddressResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderEmailRequest
@@ -94,6 +96,10 @@ class CorePersonNomisApiService(
   suspend fun updateOffenderIdentifier(offenderId: Long, sequence: Long, request: UpdateOffenderIdentifierRequest) {
     api.updateOffenderIdentifier(offenderId, sequence, request).awaitSingleOrNull()
   }
+
+  suspend fun createAlias(prisonNumber: String, request: CreateCorePersonAliasRequest): CreateCorePersonAliasResponse = api
+    .createAlias(prisonNumber, request)
+    .awaitSingle()
 
   suspend fun updateAlias(offenderId: Long, request: UpdateCorePersonAliasRequest) {
     api.updateAlias(offenderId, request).awaitSingleOrNull()

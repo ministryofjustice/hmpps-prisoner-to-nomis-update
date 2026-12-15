@@ -16,6 +16,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonInsertReligionRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonMergeRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonReligionRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateCorePersonAliasRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderEmailRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
@@ -358,6 +359,46 @@ class CorePersonNomisApiServiceTest {
         putRequestedFor(urlPathEqualTo("/core-person/$offenderId/identifier/$sequence"))
           .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
       )
+    }
+  }
+
+  @Nested
+  inner class CreateAlias {
+    private val prisonNumber = "A1234BC"
+    private val request = CreateCorePersonAliasRequest(
+      firstName = "JOHN",
+      lastName = "SMITH",
+      dateOfBirth = LocalDate.parse("1980-01-01"),
+      sexCode = "M",
+      middleName1 = "FRED",
+      middleName2 = "JAMES",
+      titleCode = "MR",
+      suffixCode = "JR",
+      ethnicityCode = "W1",
+      nameTypeCode = "CN",
+      birthPlace = "LEEDS",
+      birthCountryCode = "ENG",
+    )
+
+    @Test
+    fun `will post the alias request`() = runTest {
+      mockServer.stubCreateAlias(prisonNumber)
+
+      apiService.createAlias(prisonNumber, request)
+
+      mockServer.verify(
+        postRequestedFor(urlPathEqualTo("/core-person/$prisonNumber/alias"))
+          .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
+      )
+    }
+
+    @Test
+    fun `will return the created alias offender id`() = runTest {
+      mockServer.stubCreateAlias(prisonNumber, offenderId = 98765L)
+
+      val response = apiService.createAlias(prisonNumber, request)
+
+      assertThat(response.offenderId).isEqualTo(98765L)
     }
   }
 

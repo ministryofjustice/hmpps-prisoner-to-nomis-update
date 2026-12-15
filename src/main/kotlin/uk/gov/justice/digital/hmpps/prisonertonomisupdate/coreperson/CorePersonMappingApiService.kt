@@ -87,6 +87,16 @@ class CorePersonMappingApiService(
     .getOffenderAliasMappingByCprId(cprAliasId)
     .awaitBodyWithRetry(corePersonBackoffSpec)
 
+  suspend fun getByCprAliasIdOrNull(cprAliasId: String): OffenderAliasMappingDto? = aliasApi
+    .prepare(aliasApi.getOffenderAliasMappingByCprIdRequestConfig(cprAliasId))
+    .retrieve()
+    .awaitBodyOrNullForNotFound(corePersonBackoffSpec)
+
+  suspend fun createAliasMapping(mapping: OffenderAliasMappingDto) = aliasApi
+    .prepare(aliasApi.createOffenderAliasMappingRequestConfig(mapping))
+    .retrieve()
+    .awaitBodilessEntityOrThrowOnConflict()
+
   suspend fun createIdentifierMapping(mapping: OffenderIdentifierMappingDto) = identifierApi
     .prepare(identifierApi.createOffenderIdentifierMappingRequestConfig(mapping))
     .retrieve()
