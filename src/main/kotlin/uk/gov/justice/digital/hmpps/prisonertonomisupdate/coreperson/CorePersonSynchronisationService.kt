@@ -11,10 +11,10 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_CONTACT
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_IDENTIFIER
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonSynchronisationService.Companion.MappingTypes.CORE_PERSON_RELIGION
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ParentEntityNotFoundRetry
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.CorePersonAddressUsageMappingDto
@@ -200,7 +200,7 @@ class CorePersonSynchronisationService(
       transform {
         val cprContact = corePersonCprApiService.getPrisonerContact(prisonNumber, cprContactId)
         val contactValue = cprContact.value ?: throw IllegalStateException("Contact $cprContactId for $prisonNumber has no value")
-        val (nomisContactType, nomisId) = if (cprContact.type == PrisonContact.Type.EMAIL) {
+        val (nomisContactType, nomisId) = if (cprContact.type == SyncPrisonContact.Type.EMAIL) {
           NomisContactType.EMAIL to corePersonNomisApiService.createOffenderEmail(
             prisonNumber,
             CreateOffenderEmailRequest(email = contactValue),
@@ -261,7 +261,7 @@ class CorePersonSynchronisationService(
       }
       val cprContact = corePersonCprApiService.getPrisonerContact(prisonNumber, cprContactId)
       val contactValue = cprContact.value ?: throw IllegalStateException("Contact $cprContactId for $prisonNumber has no value")
-      val cprContactType = if (cprContact.type == PrisonContact.Type.EMAIL) NomisContactType.EMAIL else NomisContactType.PHONE
+      val cprContactType = if (cprContact.type == SyncPrisonContact.Type.EMAIL) NomisContactType.EMAIL else NomisContactType.PHONE
       if (cprContactType != mapping.nomisContactType) {
         throw IllegalStateException("Contact $cprContactId for $prisonNumber has changed from ${mapping.nomisContactType} to $cprContactType")
       }
@@ -510,7 +510,7 @@ private fun PrisonReligionReadResponse.toNomisCreateRequest() = CorePersonInsert
   comments = religion.comments,
 )
 
-private fun PrisonAddress.toNomisCreateRequest() = CreateOffenderAddressRequest(
+private fun SyncPrisonAddress.toNomisCreateRequest() = CreateOffenderAddressRequest(
   primaryAddress = isPrimary,
   mailAddress = isMail ?: false,
   flat = subBuildingName,
@@ -557,4 +557,4 @@ private fun String.toNomisCountryCode(): String = when (this) {
 }
 
 // NOMIS and CPR have slightly different phone type codes so need to translate
-private fun PrisonContact.Type.toNomisPhoneType(): String = if (this == PrisonContact.Type.MOBILE) "MOB" else value
+private fun SyncPrisonContact.Type.toNomisPhoneType(): String = if (this == SyncPrisonContact.Type.MOBILE) "MOB" else value

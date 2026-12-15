@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-12-11.6773.0bc75a0"
+    "version" : "2026-12-15.6795.ab577d6"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -85,7 +85,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonReligionUpdateRequest"
+                "$ref" : "#/components/schemas/SyncPrisonReligionUpdateRequest"
               }
             }
           },
@@ -127,7 +127,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PrisonContact"
+                  "$ref" : "#/components/schemas/SyncPrisonContact"
                 }
               }
             }
@@ -160,7 +160,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonContact"
+                "$ref" : "#/components/schemas/SyncPrisonContact"
               }
             }
           },
@@ -230,7 +230,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PrisonAlias"
+                  "$ref" : "#/components/schemas/SyncPrisonAlias"
                 }
               }
             }
@@ -263,7 +263,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonAlias"
+                "$ref" : "#/components/schemas/SyncPrisonAlias"
               }
             }
           },
@@ -331,7 +331,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonIdentifiersRequest"
+                "$ref" : "#/components/schemas/SyncPrisonIdentifiersRequest"
               }
             }
           },
@@ -377,7 +377,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PrisonAddress"
+                  "$ref" : "#/components/schemas/SyncPrisonAddress"
                 }
               }
             }
@@ -410,7 +410,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonAddress"
+                "$ref" : "#/components/schemas/SyncPrisonAddress"
               }
             }
           },
@@ -485,7 +485,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonAddressUsage"
+                "$ref" : "#/components/schemas/SyncPrisonAddressUsage"
               }
             }
           },
@@ -567,7 +567,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonContact"
+                "$ref" : "#/components/schemas/SyncPrisonContact"
               }
             }
           },
@@ -1083,7 +1083,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonReligionRequest"
+                "$ref" : "#/components/schemas/SyncPrisonReligionRequest"
               }
             }
           },
@@ -1120,7 +1120,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonMerge"
+                "$ref" : "#/components/schemas/SyncPrisonMerge"
               }
             }
           },
@@ -1160,7 +1160,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonReligionHistory"
+                "$ref" : "#/components/schemas/SyncPrisonReligionHistory"
               }
             }
           },
@@ -1230,7 +1230,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonContact"
+                "$ref" : "#/components/schemas/SyncPrisonContact"
               }
             }
           },
@@ -1270,7 +1270,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonAlias"
+                "$ref" : "#/components/schemas/SyncPrisonAlias"
               }
             }
           },
@@ -1310,7 +1310,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonAddress"
+                "$ref" : "#/components/schemas/SyncPrisonAddress"
               }
             }
           },
@@ -1357,7 +1357,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonAddressUsage"
+                "$ref" : "#/components/schemas/SyncPrisonAddressUsage"
               }
             }
           },
@@ -1404,7 +1404,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonContact"
+                "$ref" : "#/components/schemas/SyncPrisonContact"
               }
             }
           },
@@ -1444,7 +1444,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonAliasesAndIdentifiersRequest"
+                "$ref" : "#/components/schemas/SyncPrisonAliasesAndIdentifiersRequest"
               }
             }
           },
@@ -1484,7 +1484,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PrisonAddressesAndContactsRequest"
+                "$ref" : "#/components/schemas/SyncPrisonAddressesAndContactsRequest"
               }
             }
           },
@@ -2514,7 +2514,7 @@
   },
   "components" : {
     "schemas" : {
-      "PrisonReligionUpdateRequest" : {
+      "SyncPrisonReligionUpdateRequest" : {
         "type" : "object",
         "properties" : {
           "modifyUserId" : {
@@ -2530,7 +2530,7 @@
         },
         "required" : [ "modifyDateTime", "modifyUserId" ]
       },
-      "PrisonContact" : {
+      "SyncPrisonContact" : {
         "type" : "object",
         "properties" : {
           "nomisContactId" : {
@@ -2613,7 +2613,68 @@
         },
         "required" : [ "nomisOffenderId", "nomisSequence" ]
       },
-      "PrisonAlias" : {
+      "PrisonIdentifier" : {
+        "type" : "object",
+        "properties" : {
+          "nomisIdentifierId" : {
+            "description" : "The nomis identifier id",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/NomisIdentifierId"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "cprIdentifierId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The cpr identifier id",
+            "example" : "4f2c1d8a-9e3c-4a1f-8b2d-112233445566"
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "The identifier type",
+            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DL", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PASS", "PNC", "PORT_REF", "NOMS", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "UNKNOWN" ],
+            "example" : "PNC"
+          },
+          "value" : {
+            "type" : "string",
+            "description" : "The identifier value",
+            "example" : "2000/1234567A"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ],
+            "description" : "The identifier comment",
+            "example" : "Some comment"
+          },
+          "verified" : {
+            "type" : "boolean",
+            "description" : "Verified"
+          },
+          "createDateTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The identifier create date and time",
+            "example" : "2000-01-01T12:00:00"
+          },
+          "createUserId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The identifier create user id",
+            "example" : "12345"
+          },
+          "modifyDateTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The identifier modify date and time",
+            "example" : "2000-01-01T12:00:00"
+          },
+          "modifyUserId" : {
+            "type" : [ "string", "null" ],
+            "description" : "The identifier modify user id",
+            "example" : "12345"
+          }
+        },
+        "required" : [ "type", "value", "verified" ]
+      },
+      "SyncPrisonAlias" : {
         "type" : "object",
         "properties" : {
           "nomisOffenderId" : {
@@ -2721,68 +2782,7 @@
         },
         "required" : [ "identifiers", "isPrimary", "nomisOffenderId" ]
       },
-      "PrisonIdentifier" : {
-        "type" : "object",
-        "properties" : {
-          "nomisIdentifierId" : {
-            "description" : "The nomis identifier id",
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/NomisIdentifierId"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "cprIdentifierId" : {
-            "type" : [ "string", "null" ],
-            "description" : "The cpr identifier id",
-            "example" : "4f2c1d8a-9e3c-4a1f-8b2d-112233445566"
-          },
-          "type" : {
-            "type" : "string",
-            "description" : "The identifier type",
-            "enum" : [ "AAMR", "ACC", "APNC", "AMRL", "ASN", "CID", "URN", "CRO", "TBRI", "DL", "DNOMS", "XIMMN", "XNOMS", "HOREF", "IMMN", "DOFF", "LCRN", "LBCN", "LIFN", "MFCRN", "MERGE_HMPS", "MERGED", "MTCRN", "MSVN", "NINO", "NHS", "OTHR", "PCRN", "PARK", "PARN", "PASS", "PNC", "PORT_REF", "NOMS", "PRNOMS", "HMPS", "NPD", "SPNC", "SHARED_ALIAS", "STAFF", "SYSIDENT", "ULN", "NPNC", "VISO", "YJAF", "YCRN", "UNKNOWN" ],
-            "example" : "PNC"
-          },
-          "value" : {
-            "type" : "string",
-            "description" : "The identifier value",
-            "example" : "2000/1234567A"
-          },
-          "comment" : {
-            "type" : [ "string", "null" ],
-            "description" : "The identifier comment",
-            "example" : "Some comment"
-          },
-          "verified" : {
-            "type" : "boolean",
-            "description" : "Verified"
-          },
-          "createDateTime" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time",
-            "description" : "The identifier create date and time",
-            "example" : "2000-01-01T12:00:00"
-          },
-          "createUserId" : {
-            "type" : [ "string", "null" ],
-            "description" : "The identifier create user id",
-            "example" : "12345"
-          },
-          "modifyDateTime" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time",
-            "description" : "The identifier modify date and time",
-            "example" : "2000-01-01T12:00:00"
-          },
-          "modifyUserId" : {
-            "type" : [ "string", "null" ],
-            "description" : "The identifier modify user id",
-            "example" : "12345"
-          }
-        },
-        "required" : [ "type", "value", "verified" ]
-      },
-      "PrisonIdentifiersRequest" : {
+      "SyncPrisonIdentifiersRequest" : {
         "type" : "object",
         "properties" : {
           "identifiers" : {
@@ -2822,7 +2822,7 @@
         },
         "required" : [ "identifiersMappings", "prisonNumber" ]
       },
-      "PrisonAddress" : {
+      "SyncPrisonAddress" : {
         "type" : "object",
         "properties" : {
           "nomisAddressId" : {
@@ -2923,14 +2923,14 @@
             "type" : "array",
             "description" : "List of address usages",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonAddressUsage"
+              "$ref" : "#/components/schemas/SyncPrisonAddressUsage"
             }
           },
           "contacts" : {
             "type" : "array",
             "description" : "List of address contacts",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonContact"
+              "$ref" : "#/components/schemas/SyncPrisonContact"
             }
           },
           "createDateTime" : {
@@ -2958,7 +2958,7 @@
         },
         "required" : [ "addressUsage", "contacts", "isPrimary" ]
       },
-      "PrisonAddressUsage" : {
+      "SyncPrisonAddressUsage" : {
         "type" : "object",
         "properties" : {
           "cprAddressUsageId" : {
@@ -3789,7 +3789,7 @@
         },
         "required" : [ "identifier", "userId" ]
       },
-      "PrisonReligionHistory" : {
+      "SyncPrisonReligionHistory" : {
         "type" : "object",
         "properties" : {
           "nomisReligionId" : {
@@ -3855,13 +3855,13 @@
         },
         "required" : [ "changeReasonKnown", "createDateTime", "createUserId", "current", "nomisReligionId", "religionCode", "startDate" ]
       },
-      "PrisonReligionRequest" : {
+      "SyncPrisonReligionRequest" : {
         "type" : "object",
         "properties" : {
           "religions" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonReligionHistory"
+              "$ref" : "#/components/schemas/SyncPrisonReligionHistory"
             },
             "minItems" : 1
           }
@@ -3895,40 +3895,40 @@
         },
         "required" : [ "prisonNumber", "religionMappings" ]
       },
-      "PrisonAddressesAndContactsRequest" : {
+      "SyncPrisonAddressesAndContactsRequest" : {
         "type" : "object",
         "properties" : {
           "addresses" : {
             "type" : "array",
             "description" : "List of addresses",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonAddress"
+              "$ref" : "#/components/schemas/SyncPrisonAddress"
             }
           },
           "contacts" : {
             "type" : "array",
             "description" : "List of address contacts",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonContact"
+              "$ref" : "#/components/schemas/SyncPrisonContact"
             }
           }
         },
         "required" : [ "addresses", "contacts" ]
       },
-      "PrisonAliasesAndIdentifiersRequest" : {
+      "SyncPrisonAliasesAndIdentifiersRequest" : {
         "type" : "object",
         "properties" : {
           "aliases" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonAlias"
+              "$ref" : "#/components/schemas/SyncPrisonAlias"
             },
             "minItems" : 1
           }
         },
         "required" : [ "aliases" ]
       },
-      "PrisonMerge" : {
+      "SyncPrisonMerge" : {
         "type" : "object",
         "properties" : {
           "fromPrisonNumber" : {
@@ -3937,11 +3937,11 @@
             "example" : "A1234BC"
           },
           "toPrisonAddressesAndContactsRequest" : {
-            "$ref" : "#/components/schemas/PrisonAddressesAndContactsRequest",
+            "$ref" : "#/components/schemas/SyncPrisonAddressesAndContactsRequest",
             "description" : "The merged addresses and contacts to overwrite on the person being merged to"
           },
           "toPrisonAliasesAndIdentifiersRequest" : {
-            "$ref" : "#/components/schemas/PrisonAliasesAndIdentifiersRequest",
+            "$ref" : "#/components/schemas/SyncPrisonAliasesAndIdentifiersRequest",
             "description" : "The merged aliases and identifiers to overwrite on the person being merged to"
           }
         },
@@ -4832,7 +4832,7 @@
             "type" : "array",
             "description" : "The primary name and aliases, each with their associated identifiers",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonAlias"
+              "$ref" : "#/components/schemas/SyncPrisonAlias"
             }
           },
           "identifiers" : {
@@ -4846,14 +4846,14 @@
             "type" : "array",
             "description" : "The addresses, each with their address usages and address contacts",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonAddress"
+              "$ref" : "#/components/schemas/SyncPrisonAddress"
             }
           },
           "contacts" : {
             "type" : "array",
             "description" : "The contacts owned by the person rather than an address",
             "items" : {
-              "$ref" : "#/components/schemas/PrisonContact"
+              "$ref" : "#/components/schemas/SyncPrisonContact"
             }
           },
           "religion" : {

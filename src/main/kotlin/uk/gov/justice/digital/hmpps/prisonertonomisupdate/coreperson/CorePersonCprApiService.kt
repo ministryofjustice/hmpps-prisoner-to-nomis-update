@@ -6,12 +6,12 @@ import org.springframework.web.reactive.function.client.WebClient
 import reactor.util.context.Context
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.api.PrisonApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.api.SysconSyncApi
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAddress
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonAlias
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonIdentifierResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligion
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.PrisonReligionReadResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAddress
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonAlias
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncPrisonContact
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.model.SyncReconciliation
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyOrNullForNotFound
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.awaitBodyWithRetry
@@ -43,15 +43,15 @@ class CorePersonCprApiService(
     .getPrisonReligion(prisonNumber, cprReligionId)
     .awaitSingle()
 
-  suspend fun getPrisonerAddress(prisonNumber: String, cprAddressId: String): PrisonAddress = syncApi
+  suspend fun getPrisonerAddress(prisonNumber: String, cprAddressId: String): SyncPrisonAddress = syncApi
     .getPrisonerAddress(prisonNumber, cprAddressId)
     .awaitSingle()
 
-  suspend fun getPrisonerContact(prisonNumber: String, cprContactId: String): PrisonContact = syncApi
+  suspend fun getPrisonerContact(prisonNumber: String, cprContactId: String): SyncPrisonContact = syncApi
     .getPrisonerContact(prisonNumber, cprContactId)
     .awaitSingle()
 
-  suspend fun getPrisonerAlias(prisonNumber: String, cprAliasId: String): PrisonAlias = syncApi
+  suspend fun getPrisonerAlias(prisonNumber: String, cprAliasId: String): SyncPrisonAlias = syncApi
     .getPrisonerAlias(prisonNumber, cprAliasId)
     .awaitSingle()
 
