@@ -7,15 +7,19 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.listeners.EventFeatureSwitch
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.DomainEventListenerNoMapping
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.DomainEventListener
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
 @Service
 class ReleaseScheduleDomainEventListener(
   jsonMapper: JsonMapper,
   eventFeatureSwitch: EventFeatureSwitch,
+  retryService: ReleaseScheduleRetryService,
+  private val syncService: ReleaseScheduleSyncService,
   telemetryClient: TelemetryClient,
-) : DomainEventListenerNoMapping(
+) : DomainEventListener(
+  service = retryService,
   jsonMapper = jsonMapper,
   eventFeatureSwitch = eventFeatureSwitch,
   telemetryClient = telemetryClient,
@@ -29,7 +33,7 @@ class ReleaseScheduleDomainEventListener(
   @SqsListener("releaseschedules", factory = "hmppsQueueContainerFactoryProxy")
   fun onMessage(
     rawMessage: String,
-  ): CompletableFuture<Void?> = onDomainEvent(rawMessage) { eventType, _ ->
+  ): CompletableFuture<Void?> = onDomainEvent(rawMessage) { eventType, message ->
     when (eventType) {
       "person.release.pending",
       "person.release.scheduled",
@@ -37,10 +41,25 @@ class ReleaseScheduleDomainEventListener(
       "person.release.verified",
       "person.release.unverified",
       "person.release.completed",
-      // TODO SDIT-4541 sync release schedule to NOMIS
-      -> log.info("Ignoring release schedule event: {}", eventType)
+      -> syncService.releaseScheduleChanged(message.fromJson())
 
       else -> log.info("Received a message I wasn't expecting: {}", eventType)
     }
   }
+}
+
+data class ReleaseScheduleEvent(
+  val eventType: String,
+  val personReference: PersonReference,
+  val additionalInformation: ReleaseScheduleAdditionalInformation,
+)
+
+data class ReleaseScheduleAdditionalInformation(
+  val id: UUID,
+  val source: String,
+)
+
+data class PersonReference(val identifiers: List<Identifier> = listOf()) {
+  fun prisonerNumber() = identifiers.find { it.type == "NOMS" }!!.value
+  data class Identifier(val type: String, val value: String)
 }
