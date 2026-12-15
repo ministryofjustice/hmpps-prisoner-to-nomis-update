@@ -6,7 +6,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-11.489.513b51c"
+    "version" : "2026-12-14.523.31c5d54"
   },
   "servers" : [ {
     "url" : "https://legal-status-api-dev.hmpps.service.justice.gov.uk",
@@ -483,9 +483,9 @@
           },
           "prisonId" : {
             "type" : "string",
-            "description" : "The ID of the prison.",
+            "description" : "The ID of the prison. In most cases this should be 3 upper case letters such as `BXI`, but supports up to 6 to  cater for special prison/establishment IDs such as `ZZGHI` ",
             "example" : "BXI",
-            "pattern" : "^[A-Z]{3}$"
+            "pattern" : "^[A-Z]{3,6}$"
           },
           "status" : {
             "type" : "string",
@@ -562,9 +562,9 @@
           },
           "prisonId" : {
             "type" : "string",
-            "description" : "The ID of the prison.",
+            "description" : "The ID of the prison. In most cases this should be 3 upper case letters such as `BXI`, but supports up to 6 to  cater for special prison/establishment IDs such as `ZZGHI` ",
             "example" : "BXI",
-            "pattern" : "^[A-Z]{3}$"
+            "pattern" : "^[A-Z]{3,6}$"
           },
           "status" : {
             "type" : "string",
@@ -710,9 +710,9 @@
           },
           "prisonId" : {
             "type" : "string",
-            "description" : "The ID of the prison.",
+            "description" : "The ID of the prison. In most cases this should be 3 upper case letters such as `BXI`, but supports up to 6 to  cater for special prison/establishment IDs such as `ZZGHI` ",
             "example" : "BXI",
-            "pattern" : "^[A-Z]{3}$"
+            "pattern" : "^[A-Z]{3,6}$"
           },
           "status" : {
             "type" : "string",
@@ -810,9 +810,9 @@
           },
           "prisonId" : {
             "type" : "string",
-            "description" : "The ID of the prison.",
+            "description" : "The ID of the prison. In most cases this should be 3 upper case letters such as `BXI`, but supports up to 6 to  cater for special prison/establishment IDs such as `ZZGHI` ",
             "example" : "BXI",
-            "pattern" : "^[A-Z]{3}$"
+            "pattern" : "^[A-Z]{3,6}$"
           },
           "status" : {
             "type" : "string",
