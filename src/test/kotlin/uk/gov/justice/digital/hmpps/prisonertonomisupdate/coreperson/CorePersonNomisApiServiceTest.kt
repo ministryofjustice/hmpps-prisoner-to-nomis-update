@@ -21,6 +21,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Cr
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifierRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifiersRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MovedOffenderIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateCorePersonAliasRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderEmailRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateOffenderIdentifierRequest
@@ -401,6 +402,16 @@ class CorePersonNomisApiServiceTest {
 
       assertThat(response.offenderId).isEqualTo(98765L)
     }
+
+    @Test
+    fun `will return any moved identifiers`() = runTest {
+      val moved = MovedOffenderIdentifier(oldOffenderId = 12345L, oldSequence = 1, newOffenderId = 98765L, newSequence = 1)
+      mockServer.stubCreateAlias(prisonNumber, offenderId = 98765L, movedIdentifiers = listOf(moved))
+
+      val response = apiService.createAlias(prisonNumber, request)
+
+      assertThat(response.movedIdentifiers).containsExactly(moved)
+    }
   }
 
   @Nested
@@ -432,6 +443,16 @@ class CorePersonNomisApiServiceTest {
         putRequestedFor(urlPathEqualTo("/core-person/$offenderId/alias"))
           .withRequestBody(equalToJson(jsonMapper.writeValueAsString(request))),
       )
+    }
+
+    @Test
+    fun `will return any moved identifiers`() = runTest {
+      val moved = MovedOffenderIdentifier(oldOffenderId = 98765L, oldSequence = 1, newOffenderId = offenderId, newSequence = 3)
+      mockServer.stubUpdateAlias(offenderId, movedIdentifiers = listOf(moved))
+
+      val response = apiService.updateAlias(offenderId, request)
+
+      assertThat(response.movedIdentifiers).containsExactly(moved)
     }
   }
 

@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.identifier
 import com.github.tomakehurst.wiremock.client.WireMock.equalToJson
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
@@ -11,10 +12,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpStatus
 import org.springframework.web.reactive.function.client.WebClientResponseException
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.CorePersonMappingApiService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.MovedOffenderIdentifierMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
 
 @SpringAPIServiceTest
@@ -104,6 +107,35 @@ class CorePersonMappingApiServiceIdentifierTest(
         postRequestedFor(urlPathEqualTo("/mapping/core-person/identifier"))
           .withRequestBody(equalToJson(jsonMapper.writeValueAsString(mapping))),
       )
+    }
+  }
+
+  @Nested
+  inner class MoveIdentifierMappings {
+    @Test
+    fun `will pass moves to service`() = runTest {
+      val moves = listOf(
+        MovedOffenderIdentifierMappingDto(oldOffenderId = 12345L, oldSequence = 1, newOffenderId = 98765L, newSequence = 3),
+      )
+      mockServer.stubMoveIdentifierMappings()
+
+      apiService.moveIdentifierMappings(moves)
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/mapping/core-person/identifier/move"))
+          .withRequestBody(equalToJson(jsonMapper.writeValueAsString(moves))),
+      )
+    }
+
+    @Test
+    fun `will throw a non-duplicate error on conflict so the move is retried`() = runTest {
+      mockServer.stubMoveIdentifierMappings(HttpStatus.CONFLICT)
+
+      assertThrows<WebClientResponseException.Conflict> {
+        apiService.moveIdentifierMappings(
+          listOf(MovedOffenderIdentifierMappingDto(oldOffenderId = 12345L, oldSequence = 1, newOffenderId = 98765L, newSequence = 3)),
+        )
+      }
     }
   }
 }

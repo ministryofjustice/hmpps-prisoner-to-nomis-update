@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-15.2514.7803acc"
+    "version" : "2026-12-15.2516.fbbac50"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -9000,7 +9000,7 @@
       "put" : {
         "tags" : [ "core-person-resource" ],
         "summary" : "Updates an alias by offender id",
-        "description" : "Updates the name and personal details of an alias (offender record). Names are trimmed, upper cased and truncated to 35 characters. If workingName is true the alias becomes the working name: the latest booking is moved to it along with the identifiers of the previous working name, renumbered after any it already has. A workingName of false never changes the working name. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "description" : "Updates the name and personal details of an alias (offender record). Names are trimmed, upper cased and truncated to 35 characters. If workingName is true the alias becomes the working name: the latest booking is moved to it along with the identifiers of the previous working name, renumbered after any it already has. The moved identifiers are returned so that mappings can be updated. A workingName of false never changes the working name. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
         "operationId" : "updateAlias",
         "parameters" : [ {
           "name" : "offenderId",
@@ -9027,7 +9027,14 @@
         },
         "responses" : {
           "200" : {
-            "description" : "Alias updated"
+            "description" : "Alias updated",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UpdateCorePersonAliasResponse"
+                }
+              }
+            }
           },
           "400" : {
             "description" : "Invalid request, e.g. a blank name, a reference code that does not exist or a working name change for a prisoner with no bookings",
@@ -16483,7 +16490,7 @@
       "post" : {
         "tags" : [ "core-person-resource" ],
         "summary" : "Creates an alias for a prisoner",
-        "description" : "Creates a new alias (offender record) linked to the prisoner's root offender. Names are trimmed, upper cased and truncated to 35 characters. If workingName is true the new alias becomes the working name: the latest booking is moved to it along with the identifiers of the previous working name. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "description" : "Creates a new alias (offender record) linked to the prisoner's root offender. Names are trimmed, upper cased and truncated to 35 characters. If workingName is true the new alias becomes the working name: the latest booking is moved to it along with the identifiers of the previous working name, which are returned so that mappings can be updated. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
         "operationId" : "createAlias",
         "parameters" : [ {
           "name" : "prisonNumber",
@@ -36810,6 +36817,50 @@
         },
         "required" : [ "identifier" ]
       },
+      "MovedOffenderIdentifier" : {
+        "type" : "object",
+        "description" : "An identifier that has been moved to a different offender id and sequence, so any mapping needs updating",
+        "properties" : {
+          "oldOffenderId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id the identifier was previously against",
+            "example" : 1234567
+          },
+          "oldSequence" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The previous sequence of the identifier",
+            "example" : 1
+          },
+          "newOffenderId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The offender id the identifier is now against",
+            "example" : 7654321
+          },
+          "newSequence" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The new sequence of the identifier",
+            "example" : 3
+          }
+        },
+        "required" : [ "newOffenderId", "newSequence", "oldOffenderId", "oldSequence" ]
+      },
+      "UpdateCorePersonAliasResponse" : {
+        "type" : "object",
+        "properties" : {
+          "movedIdentifiers" : {
+            "type" : "array",
+            "description" : "Identifiers moved from the previous working name to this alias, empty if the working name did not change",
+            "items" : {
+              "$ref" : "#/components/schemas/MovedOffenderIdentifier"
+            }
+          }
+        },
+        "required" : [ "movedIdentifiers" ]
+      },
       "UpdateCorePersonAliasRequest" : {
         "type" : "object",
         "description" : "Update request for an alias (offender record)",
@@ -41479,9 +41530,16 @@
             "format" : "int64",
             "description" : "The offender id of the new alias",
             "example" : 1234567
+          },
+          "movedIdentifiers" : {
+            "type" : "array",
+            "description" : "Identifiers moved from the previous working name to this alias, empty if the working name did not change",
+            "items" : {
+              "$ref" : "#/components/schemas/MovedOffenderIdentifier"
+            }
           }
         },
-        "required" : [ "offenderId" ]
+        "required" : [ "movedIdentifiers", "offenderId" ]
       },
       "CreateCorePersonAliasRequest" : {
         "type" : "object",
@@ -50206,6 +50264,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "txnEntrySeq" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "txnEntryDate" : {
             "type" : "string",
             "format" : "date-time"
@@ -50218,10 +50280,6 @@
           },
           "txnEntryAmount" : {
             "type" : "number"
-          },
-          "txnEntrySeq" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         },
         "required" : [ "txnEntryAmount", "txnEntryDate", "txnEntrySeq", "txnId" ]

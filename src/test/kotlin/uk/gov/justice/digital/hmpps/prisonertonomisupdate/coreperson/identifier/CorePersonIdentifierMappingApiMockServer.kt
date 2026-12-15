@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.coreperson.identifier
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.post
+import com.github.tomakehurst.wiremock.client.WireMock.put
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder
@@ -61,6 +62,53 @@ class CorePersonIdentifierMappingApiMockServer(private val jsonMapper: JsonMappe
           aResponse()
             .withHeader("Content-Type", "application/json")
             .withStatus(HttpStatus.CREATED.value()),
+        ),
+    )
+  }
+
+  fun stubMoveIdentifierMappings() {
+    mappingServer.stubFor(
+      put(urlEqualTo("/mapping/core-person/identifier/move"))
+        .willReturn(
+          aResponse()
+            .withHeader("Content-Type", "application/json")
+            .withStatus(HttpStatus.OK.value()),
+        ),
+    )
+  }
+
+  fun stubMoveIdentifierMappings(status: HttpStatus) {
+    mappingServer.stubFor(
+      put(urlEqualTo("/mapping/core-person/identifier/move"))
+        .willReturn(
+          aResponse()
+            .withHeader("Content-Type", "application/json")
+            .withStatus(status.value())
+            .withBody(jsonMapper.writeValueAsString(ErrorResponse(status = status.value()))),
+        ),
+    )
+  }
+
+  fun stubMoveIdentifierMappingsFollowedBySuccess(status: HttpStatus = HttpStatus.INTERNAL_SERVER_ERROR) {
+    mappingServer.stubFor(
+      put(urlEqualTo("/mapping/core-person/identifier/move"))
+        .inScenario("Retry Move Core Person Identifier Mappings Scenario")
+        .whenScenarioStateIs(Scenario.STARTED)
+        .willReturn(
+          aResponse()
+            .withHeader("Content-Type", "application/json")
+            .withStatus(status.value())
+            .withBody(jsonMapper.writeValueAsString(ErrorResponse(status = status.value()))),
+        ).willSetStateTo("Cause Move Core Person Identifier Mappings Success"),
+    )
+    mappingServer.stubFor(
+      put(urlEqualTo("/mapping/core-person/identifier/move"))
+        .inScenario("Retry Move Core Person Identifier Mappings Scenario")
+        .whenScenarioStateIs("Cause Move Core Person Identifier Mappings Success")
+        .willReturn(
+          aResponse()
+            .withHeader("Content-Type", "application/json")
+            .withStatus(HttpStatus.OK.value()),
         ),
     )
   }

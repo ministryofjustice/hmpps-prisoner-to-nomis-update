@@ -20,12 +20,14 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Cr
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderPhoneResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreatedOffenderIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Identifier
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.MovedOffenderIdentifier
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.NomisAudit
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderAddress
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderAddressUsage
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderBelief
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderPhoneNumber
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.PrisonerDetails
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateCorePersonAliasResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.NomisApiExtension.Companion.nomisApi
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -221,13 +223,13 @@ class CorePersonNomisApiMockServer(private val jsonMapper: JsonMapper) {
     )
   }
 
-  fun stubCreateAlias(prisonNumber: String, offenderId: Long = 12345L) {
+  fun stubCreateAlias(prisonNumber: String, offenderId: Long = 12345L, movedIdentifiers: List<MovedOffenderIdentifier> = emptyList()) {
     nomisApi.stubFor(
       post(urlEqualTo("/core-person/$prisonNumber/alias")).willReturn(
         aResponse()
           .withHeader("Content-Type", "application/json")
           .withStatus(HttpStatus.CREATED.value())
-          .withBody(jsonMapper.writeValueAsString(CreateCorePersonAliasResponse(offenderId = offenderId))),
+          .withBody(jsonMapper.writeValueAsString(CreateCorePersonAliasResponse(offenderId = offenderId, movedIdentifiers = movedIdentifiers))),
       ),
     )
   }
@@ -243,13 +245,24 @@ class CorePersonNomisApiMockServer(private val jsonMapper: JsonMapper) {
     )
   }
 
-  fun stubUpdateAlias(offenderId: Long, status: HttpStatus = HttpStatus.OK) {
+  fun stubUpdateAlias(offenderId: Long, movedIdentifiers: List<MovedOffenderIdentifier> = emptyList()) {
+    nomisApi.stubFor(
+      put(urlEqualTo("/core-person/$offenderId/alias")).willReturn(
+        aResponse()
+          .withHeader("Content-Type", "application/json")
+          .withStatus(HttpStatus.OK.value())
+          .withBody(jsonMapper.writeValueAsString(UpdateCorePersonAliasResponse(movedIdentifiers = movedIdentifiers))),
+      ),
+    )
+  }
+
+  fun stubUpdateAlias(offenderId: Long, status: HttpStatus) {
     nomisApi.stubFor(
       put(urlEqualTo("/core-person/$offenderId/alias")).willReturn(
         aResponse()
           .withHeader("Content-Type", "application/json")
           .withStatus(status.value())
-          .apply { if (status != HttpStatus.OK) withBody(jsonMapper.writeValueAsString(ErrorResponse(status = status.value()))) },
+          .withBody(jsonMapper.writeValueAsString(ErrorResponse(status = status.value()))),
       ),
     )
   }

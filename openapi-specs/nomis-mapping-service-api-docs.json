@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-14.1051.573421a"
+    "version" : "2026-12-15.1053.80a762e"
   },
   "servers" : [ {
     "url" : "https://nomis-sync-prisoner-mapping.hmpps.service.justice.gov.uk",
@@ -1586,6 +1586,73 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mapping/core-person/identifier/move" : {
+      "put" : {
+        "tags" : [ "core-person-identifier-mapping-resource" ],
+        "summary" : "Moves offender identifier mappings to new nomis offender ids and sequences",
+        "description" : "Moves identifier mappings after NOMIS has moved the identifiers to a different offender id, e.g. when the working name changes.\n      NOMIS renumbers the sequences of moved identifiers, so each move gives the old and new offender id and sequence.\n      The CPR id and prison number of each mapping are unchanged.\n      Moves whose old mapping no longer exists are ignored, so repeating the request is safe.\n      Requires ROLE_NOMIS_MAPPING_API__SYNCHRONISATION__RW",
+        "operationId" : "moveOffenderIdentifierMappings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "$ref" : "#/components/schemas/MovedOffenderIdentifierMappingDto"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Mappings moved, or there were no mappings to move",
+            "content" : { }
+          },
+          "400" : {
+            "description" : "Invalid moves, e.g. an identifier is moved twice, two identifiers are moved to the same place, or an offender is both a source and a target",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Access forbidden for this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "A new offender id and sequence is already mapped. No mappings are moved",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DuplicateMappingErrorResponse"
                 }
               }
             }
@@ -26970,6 +27037,37 @@
           }
         },
         "required" : [ "bookings", "migrationId", "offenderNo" ]
+      },
+      "MovedOffenderIdentifierMappingDto" : {
+        "type" : "object",
+        "description" : "An identifier that NOMIS has moved to a different offender id and sequence",
+        "properties" : {
+          "oldOffenderId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The NOMIS offender id the identifier was previously against",
+            "example" : 1234567
+          },
+          "oldSequence" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The previous NOMIS identifier sequence",
+            "example" : 1
+          },
+          "newOffenderId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The NOMIS offender id the identifier is now against",
+            "example" : 7654321
+          },
+          "newSequence" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The new NOMIS identifier sequence",
+            "example" : 3
+          }
+        },
+        "required" : [ "newOffenderId", "newSequence", "oldOffenderId", "oldSequence" ]
       },
       "ReligionMappingDto" : {
         "type" : "object",
