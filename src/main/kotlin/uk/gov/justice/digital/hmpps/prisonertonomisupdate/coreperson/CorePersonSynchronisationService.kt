@@ -28,6 +28,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.Re
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonInsertReligionRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonMergeRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CorePersonReligionRequest
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateCorePersonAliasRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderAddressRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderEmailRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.CreateOffenderIdentifierRequest
@@ -409,6 +410,47 @@ class CorePersonSynchronisationService(
     }
   }
 
+  suspend fun aliasCreated(event: AliasEvent, eventSource: EventSource?) {
+    val prisonNumber = event.personReference.identifiers.first { it.type == "prisonNumber" }.value
+    val cprAliasId = event.additionalInformation.cprAliasId.toString()
+    val telemetryMap = mutableMapOf(
+      "prisonNumber" to prisonNumber,
+      "cprAliasId" to cprAliasId,
+    )
+
+    if (!eventSource.didOriginateInCpr()) {
+      telemetryClient.trackEvent("${CORE_PERSON_ALIAS.entityName}-create-ignored", telemetryMap)
+      return
+    }
+
+    synchronise {
+      name = CORE_PERSON_ALIAS.entityName
+      telemetryClient = this@CorePersonSynchronisationService.telemetryClient
+      retryQueueService = corePersonRetryQueueService
+      eventTelemetry = telemetryMap
+
+      checkMappingDoesNotExist {
+        corePersonMappingApiService.getByCprAliasIdOrNull(cprAliasId)
+      }
+      transform {
+        val cprAlias = corePersonCprApiService.getPrisonerAlias(prisonNumber, cprAliasId)
+        val nomisOffenderId = corePersonNomisApiService.createAlias(
+          prisonNumber = prisonNumber,
+          request = cprAlias.toNomisCreateRequest(),
+        ).offenderId
+        telemetryMap["nomisOffenderId"] = nomisOffenderId.toString()
+
+        OffenderAliasMappingDto(
+          cprId = cprAliasId,
+          nomisOffenderId = nomisOffenderId,
+          nomisPrisonNumber = prisonNumber,
+          mappingType = OffenderAliasMappingDto.MappingType.CPR_CREATED,
+        )
+      }
+      saveMapping { corePersonMappingApiService.createAliasMapping(it) }
+    }
+  }
+
   suspend fun aliasUpdated(event: AliasEvent, eventSource: EventSource?) {
     val prisonNumber = event.personReference.identifiers.first { it.type == "prisonNumber" }.value
     val cprAliasId = event.additionalInformation.cprAliasId.toString()
@@ -597,8 +639,30 @@ private fun PrisonIdentifierResponse.toNomisUpdateRequest() = UpdateOffenderIden
   verified = verified,
 )
 
+private fun SyncPrisonAlias.middleNameParts(): List<String> = middleNames?.trim()?.split(Regex("\\s+"), limit = 2)?.filter { it.isNotBlank() }.orEmpty()
+
+private fun SyncPrisonAlias.toNomisCreateRequest(): CreateCorePersonAliasRequest {
+  val middleNameParts = middleNameParts()
+  return CreateCorePersonAliasRequest(
+    firstName = firstName.required("firstName"),
+    lastName = lastName.required("lastName"),
+    dateOfBirth = dateOfBirth.required("dateOfBirth"),
+    sexCode = sexCode.required("sexCode").value.toNomisSexCode(),
+    middleName1 = middleNameParts.getOrNull(0),
+    middleName2 = middleNameParts.getOrNull(1),
+    titleCode = titleCode?.value?.toNomisTitleCode(),
+    suffixCode = suffix?.value?.toNomisSuffixCode(),
+    ethnicityCode = ethnicity?.value?.toNomisEthnicityCode(),
+    nameTypeCode = nameType?.value?.toNomisNameTypeCode(),
+    birthPlace = birthPlace,
+    birthCountryCode = birthCountry?.value?.toNomisCountryCode(),
+    // TODO: creating an alias as the working name (isPrimary) and the resulting move of identifiers is not yet synchronised
+    workingName = false,
+  )
+}
+
 private fun SyncPrisonAlias.toNomisUpdateRequest(): UpdateCorePersonAliasRequest {
-  val middleNameParts = middleNames?.trim()?.split(Regex("\\s+"), limit = 2)?.filter { it.isNotBlank() }.orEmpty()
+  val middleNameParts = middleNameParts()
   return UpdateCorePersonAliasRequest(
     firstName = firstName.required("firstName"),
     lastName = lastName.required("lastName"),
