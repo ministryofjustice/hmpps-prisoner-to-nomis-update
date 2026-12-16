@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-11.3145.6ad3cb6"
+    "version" : "2026-12-15.3164.be8ec42"
   },
   "servers" : [ {
     "url" : "https://remand-and-sentencing-api.hmpps.service.justice.gov.uk",
@@ -2171,6 +2171,38 @@
           },
           "403" : {
             "description" : "Forbidden, requires an appropriate role"
+          }
+        }
+      }
+    },
+    "/court-case/batch" : {
+      "put" : {
+        "tags" : [ "court-case-controller" ],
+        "summary" : "Upsert court cases",
+        "description" : "This endpoint will upsert multiple court cases at once. If the court case already exists it will create the appearances that are within the appearances field and keep all the existing court appearances that are already in the court case",
+        "operationId" : "batchCreateCourtCases",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchUpsertCourtCases"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created"
+          },
+          "401" : {
+            "description" : "Unauthorised, requires a valid Oauth2 token"
+          },
+          "403" : {
+            "description" : "Forbidden, requires an appropriate role"
+          },
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -8752,7 +8784,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:45:07.990659222"
+            "example" : "06:45:03.253991235"
           },
           "outcomeDispositionCode" : {
             "type" : [ "string", "null" ]
@@ -9224,7 +9256,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:45:07.990659222"
+            "example" : "06:45:03.253991235"
           },
           "courtCode" : {
             "type" : "string"
@@ -9413,6 +9445,46 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "BatchUpsertCourtCase" : {
+        "type" : "object",
+        "properties" : {
+          "prisonerId" : {
+            "type" : "string"
+          },
+          "prisonId" : {
+            "type" : "string"
+          },
+          "courtCaseUuid" : {
+            "type" : "string"
+          },
+          "appearances" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CreateCourtAppearance"
+            }
+          },
+          "legacyData" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CourtCaseLegacyData"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "appearances", "courtCaseUuid", "prisonId", "prisonerId" ]
+      },
+      "BatchUpsertCourtCases" : {
+        "type" : "object",
+        "properties" : {
+          "courtCases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BatchUpsertCourtCase"
+            }
+          }
+        },
+        "required" : [ "courtCases" ]
       },
       "UpdateCourtAppearanceSchedule" : {
         "type" : "object",
@@ -12399,7 +12471,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:45:07.990659222"
+            "example" : "06:45:03.253991235"
           },
           "courtCode" : {
             "type" : "string"
@@ -13293,7 +13365,7 @@
           },
           "appearanceTime" : {
             "type" : "string",
-            "example" : "06:45:07.990659222"
+            "example" : "06:45:03.253991235"
           },
           "nomisOutcomeCode" : {
             "type" : [ "string", "null" ]
@@ -13372,7 +13444,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:45:07.990659222"
+            "example" : "06:45:03.253991235"
           },
           "courtId" : {
             "type" : "string"
@@ -13527,7 +13599,7 @@
           },
           "appearanceTime" : {
             "type" : "string",
-            "example" : "06:45:07.990659222"
+            "example" : "06:45:03.253991235"
           },
           "charges" : {
             "type" : "array",
@@ -13567,7 +13639,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:45:07.990659222"
+            "example" : "06:45:03.253991235"
           },
           "courtId" : {
             "type" : "string"
@@ -14221,7 +14293,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:45:07.990659222"
+            "example" : "06:45:03.253991235"
           },
           "courtCode" : {
             "type" : [ "string", "null" ]
