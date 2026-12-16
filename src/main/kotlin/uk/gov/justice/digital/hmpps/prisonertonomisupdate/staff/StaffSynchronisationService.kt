@@ -8,13 +8,14 @@ import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.readValue
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.TelemetryEnabled
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.track
 import java.util.UUID
 
 @Service
 class StaffSynchronisationService(
   override val telemetryClient: TelemetryClient,
-  private val staffDpsApiService: StaffDpsApiService,
-  private val staffNomisApiService: StaffNomisApiService,
+  private val dpsApiService: StaffDpsApiService,
+  private val nomisApiService: StaffNomisApiService,
   private val jsonMapper: JsonMapper,
 ) : TelemetryEnabled {
   companion object {
@@ -48,13 +49,9 @@ class StaffSynchronisationService(
       "dpsStaffId" to dpsStaffId.toString(),
       "username" to username,
     )
-    log.debug(
-      "Not yet implemented - accountLocked - Synchronising staff account lock for nomisStaffId: {}, dpsStaffId: {}, username: {}",
-      staffId,
-      dpsStaffId,
-      username,
-    )
-    telemetryClient.trackEvent("staff-account-locked-not-implemented", telemetry)
+    track("staff-account-locked", telemetry) {
+      nomisApiService.lockStaffUser(username)
+    }
   }
 
   suspend fun accountUnlocked(event: StaffEvent) {
@@ -66,13 +63,9 @@ class StaffSynchronisationService(
       "dpsStaffId" to dpsStaffId.toString(),
       "username" to username,
     )
-    log.debug(
-      "Not yet implemented - accountUnlocked - Synchronising staff account unlock for nomisStaffId: {}, dpsStaffId: {}, username: {}",
-      staffId,
-      dpsStaffId,
-      username,
-    )
-    telemetryClient.trackEvent("staff-account-unlocked-not-implemented", telemetry)
+    track("staff-account-unlocked", telemetry) {
+      nomisApiService.unlockStaffUser(username)
+    }
   }
 
   private inline fun <reified T> String.fromJson(): T = jsonMapper.readValue(this)

@@ -140,6 +140,8 @@ abstract class SqsIntegrationTestBase : IntegrationTestBase() {
   internal val propertyQueueUrl by lazy { propertyQueue.queueUrl }
   internal val propertyDlqUrl by lazy { propertyQueue.dlqUrl }
 
+  internal val staffQueue by lazy { hmppsQueueService.findByQueueId("staff") as HmppsQueue }
+
   internal val visitBalanceQueue by lazy { hmppsQueueService.findByQueueId("visitbalance") as HmppsQueue }
   internal val visitBalanceQueueClient by lazy { visitBalanceQueue.sqsClient }
   internal val visitBalanceDlqClient by lazy { visitBalanceQueue.sqsDlqClient }
@@ -238,6 +240,9 @@ abstract class SqsIntegrationTestBase : IntegrationTestBase() {
 
     legalStatusQueue.purgeQueue().get()
     legalStatusQueue.sqsDlqClient?.purgeQueue(legalStatusQueue.dlqUrl)?.get()
+
+    staffQueue.purgeQueue().get()
+    staffQueue.sqsDlqClient?.purgeQueue(staffQueue.dlqUrl)?.get()
 
     fromNomisCourtSentencingQueue.purgeQueue().get()
 
