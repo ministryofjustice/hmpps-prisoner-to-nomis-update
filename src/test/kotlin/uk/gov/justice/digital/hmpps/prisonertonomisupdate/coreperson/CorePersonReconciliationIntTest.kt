@@ -727,6 +727,20 @@ class CorePersonReconciliationIntTest(
     }
 
     @Test
+    fun `should not report differences when only identifier verified flag differs`() = runTest {
+      corePersonNomisApi.stubGetCorePersonForReconciliation(
+        prisonNumber = "A1234BC",
+        response = corePerson(prisonNumber = "A1234BC").copy(offenders = listOf(nomisCoreOffender(identifiers = listOf(nomisIdentifier().copy(verified = true))))),
+      )
+      cprApi.stubGetReconciliation(
+        prisonNumber = "A1234BC",
+        response = reconciliationDto().copy(aliases = listOf(cprPrisonAlias(identifiers = listOf(cprPrisonIdentifier().copy(verified = false))))),
+      )
+
+      assertThat(service.checkCorePersonMatch("A1234BC")).isNull()
+    }
+
+    @Test
     fun `should report identifier differences`() = runTest {
       corePersonNomisApi.stubGetCorePersonForReconciliation(
         prisonNumber = "A1234BC",

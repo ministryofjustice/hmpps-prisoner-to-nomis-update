@@ -318,7 +318,6 @@ private val aliasComparator = compareByDescending<PrisonerAlias> { it.isPrimary 
 private val identifierComparator = compareBy<PrisonerIdentifier, String?>(nullsFirst()) { it.type }
   .thenBy(nullsFirst()) { it.value }
   .thenBy(nullsFirst()) { it.comment }
-  .thenBy { it.verified }
 
 fun SyncReconciliation.toPerson() = PrisonerPerson(
   religion = religion.code?.value,
@@ -359,7 +358,6 @@ private fun PrisonIdentifier.toPrisonerIdentifier() = PrisonerIdentifier(
   type = type.value,
   value = value,
   comment = comment,
-  verified = verified,
 )
 
 private fun SyncPrisonAddress.toPrisonerAddress() = PrisonerAddress(
@@ -423,7 +421,6 @@ private fun Identifier.toPrisonerIdentifier() = PrisonerIdentifier(
   type = type.code.toCprIdentifierTypeCode(),
   value = CprIdentifierFormatter.format(type.code, identifier),
   comment = issuedAuthority,
-  verified = verified,
 )
 
 private fun OffenderAddress.toPrisonerAddress() = PrisonerAddress(
@@ -514,7 +511,6 @@ data class PrisonerIdentifier(
   val type: String?,
   val value: String?,
   val comment: String?,
-  val verified: Boolean,
 ) {
   override fun toString(): String = "$type/$value/$comment"
 }
