@@ -27,6 +27,20 @@ class ReleaseScheduleDpsApiServiceTest {
   private lateinit var apiService: ReleaseScheduleDpsApiService
 
   @Nested
+  inner class GetReconciliation {
+    @Test
+    fun `will call reconcile endpoint and return data`() = runTest {
+      releaseScheduleDpsApiServer.stubReconciliation("A1234BC")
+
+      assertThat(apiService.getReconciliation("A1234BC").releases).hasSize(1)
+
+      releaseScheduleDpsApiServer.verify(
+        getRequestedFor(urlPathEqualTo("/reconciliation/releases/A1234BC")),
+      )
+    }
+  }
+
+  @Nested
   inner class GetRelease {
     private val id = UUID.randomUUID()
 

@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus
 import org.springframework.test.context.junit.jupiter.SpringExtension
 import tools.jackson.databind.json.JsonMapper
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleDpsApiExtension.Companion.jsonMapper
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.ReconciliationRelease
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.ReconciliationResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.SyncRelease
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.SyncReleaseResponse
 import uk.gov.justice.hmpps.kotlin.common.ErrorResponse
@@ -78,6 +80,23 @@ class ReleaseScheduleDpsApiMockServer : WireMockServer(WIREMOCK_PORT) {
   ) {
     stubFor(
       get("/sync/releases/$id")
+        .willReturn(
+          aResponse()
+            .withStatus(status.value())
+            .withHeader("Content-Type", "application/json")
+            .withBody(jsonMapper.writeValueAsString(if (status == HttpStatus.OK) response else error)),
+        ),
+    )
+  }
+
+  fun stubReconciliation(
+    personIdentifier: String = "A1234BC",
+    response: ReconciliationResponse = ReconciliationResponse(releases = listOf(ReconciliationRelease(syncReleaseResponse().release))),
+    status: HttpStatus = HttpStatus.OK,
+    error: ErrorResponse = ErrorResponse(status = status.value()),
+  ) {
+    stubFor(
+      get("/reconciliation/releases/$personIdentifier")
         .willReturn(
           aResponse()
             .withStatus(status.value())
