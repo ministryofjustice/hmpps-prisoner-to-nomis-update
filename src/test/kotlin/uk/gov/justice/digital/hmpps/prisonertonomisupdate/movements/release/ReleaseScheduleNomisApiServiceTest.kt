@@ -1,6 +1,7 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release
 
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpStatus.NOT_FOUND
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleNomisApiMockServer.Companion.upsertReleaseDetails
 
@@ -21,6 +23,32 @@ class ReleaseScheduleNomisApiServiceTest {
 
   @Autowired
   private lateinit var nomisApi: ReleaseScheduleNomisApiMockServer
+
+  @Nested
+  inner class GetOffenderRelease {
+    @Test
+    fun `will call get endpoint`() = runTest {
+      nomisApi.stubGetOffenderRelease("A1234BC")
+
+      apiService.getOffenderReleaseOrNull("A1234BC")
+
+      nomisApi.verify(getRequestedFor(urlPathEqualTo("/movements/A1234BC/release")))
+    }
+
+    @Test
+    fun `will return release details`() = runTest {
+      nomisApi.stubGetOffenderRelease("A1234BC")
+
+      assertThat(apiService.getOffenderReleaseOrNull("A1234BC")!!.offenderNo).isEqualTo("A1234BC")
+    }
+
+    @Test
+    fun `will return null if not found`() = runTest {
+      nomisApi.stubGetOffenderRelease("A1234BC", status = NOT_FOUND)
+
+      assertThat(apiService.getOffenderReleaseOrNull("A1234BC")).isNull()
+    }
+  }
 
   @Nested
   inner class UpsertReleaseDetails {

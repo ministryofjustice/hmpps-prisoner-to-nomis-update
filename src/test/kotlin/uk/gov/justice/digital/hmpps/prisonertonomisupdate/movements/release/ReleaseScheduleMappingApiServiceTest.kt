@@ -1,8 +1,10 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release
 
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.equalToJson
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
+import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import kotlinx.coroutines.test.runTest
@@ -18,6 +20,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.DuplicateMappi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.DuplicateErrorContentObject
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.DuplicateMappingErrorResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReleaseDetailsBookingMappingDto
 import java.util.UUID
 
 @SpringAPIServiceTest
@@ -59,6 +62,29 @@ class ReleaseScheduleMappingApiServiceTest {
       mappingApi.stubGetReleaseDetailsMapping(dpsId = dpsReleaseId, status = NOT_FOUND)
 
       assertThat(apiService.getReleaseDetailsMapping(dpsReleaseId)).isNull()
+    }
+  }
+
+  @Nested
+  inner class GetMappings {
+    @Test
+    fun `should pass booking ids to service`() = runTest {
+      mappingApi.stubGetReleaseDetailsMappings()
+
+      apiService.getMappings(listOf(12345L, 12346L))
+
+      mappingApi.verify(
+        postRequestedFor(urlPathEqualTo("/mapping/release-schedule/nomis-booking-ids/get-list"))
+          .withRequestBody(equalToJson("[12345, 12346]")),
+      )
+    }
+
+    @Test
+    fun `should parse response`() = runTest {
+      val mappings = listOf(ReleaseDetailsBookingMappingDto(bookingId = 12345L, dpsId = UUID.randomUUID()))
+      mappingApi.stubGetReleaseDetailsMappings(response = mappings)
+
+      assertThat(apiService.getMappings(listOf(12345L))).isEqualTo(mappings)
     }
   }
 
