@@ -32,7 +32,7 @@ class ReleaseScheduleDpsApiServiceTest {
     fun `will call reconcile endpoint and return data`() = runTest {
       releaseScheduleDpsApiServer.stubReconciliation("A1234BC")
 
-      assertThat(apiService.getReconciliation("A1234BC").releases).hasSize(1)
+      assertThat(apiService.getReconciliation("A1234BC").releases).hasSize(2)
 
       releaseScheduleDpsApiServer.verify(
         getRequestedFor(urlPathEqualTo("/reconciliation/releases/A1234BC")),

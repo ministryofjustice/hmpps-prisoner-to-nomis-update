@@ -59,21 +59,27 @@ class ReleaseScheduleNomisApiMockServer(private val jsonMapper: JsonMapper) {
   fun verify(count: Int, pattern: RequestPatternBuilder) = nomisApi.verify(count, pattern)
 
   companion object {
-    fun offenderReleaseResponse(offenderNo: String = "A1234BC", bookingId: Long = 12345L) = OffenderReleaseResponse(
-      offenderNo = offenderNo,
-      bookings = listOf(
-        BookingReleaseResponse(
-          bookingId = bookingId,
-          activeBooking = true,
-          latestBooking = true,
-          bookingBeginDate = LocalDateTime.parse("2026-01-01T09:00:00"),
-          releaseDetails = releaseDetailsResponse(bookingId),
-          history = listOf(ReleaseDetailsHistoryResponse(sequence = 1, details = releaseDetailsResponse(bookingId))),
-        ),
-      ),
+    fun offenderReleaseResponse(
+      offenderNo: String = "A1234BC",
+      bookings: List<BookingReleaseResponse> = listOf(bookingReleaseResponse()),
+    ) = OffenderReleaseResponse(offenderNo = offenderNo, bookings = bookings)
+
+    fun bookingReleaseResponse(
+      bookingId: Long = 12345L,
+      releaseDetails: ReleaseDetailsResponse? = releaseDetailsResponse(bookingId),
+      history: List<ReleaseDetailsHistoryResponse> = listOf(historyResponse(1, bookingId)),
+    ) = BookingReleaseResponse(
+      bookingId = bookingId,
+      activeBooking = true,
+      latestBooking = true,
+      bookingBeginDate = LocalDateTime.parse("2026-01-01T09:00:00"),
+      releaseDetails = releaseDetails,
+      history = history,
     )
 
-    private fun releaseDetailsResponse(bookingId: Long) = ReleaseDetailsResponse(
+    fun historyResponse(sequence: Int, bookingId: Long = 12345L) = ReleaseDetailsHistoryResponse(sequence = sequence, details = releaseDetailsResponse(bookingId))
+
+    fun releaseDetailsResponse(bookingId: Long = 12345L) = ReleaseDetailsResponse(
       bookingId = bookingId,
       statusCode = "SCH",
       verified = true,
