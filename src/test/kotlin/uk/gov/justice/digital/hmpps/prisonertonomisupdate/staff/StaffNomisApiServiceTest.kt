@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff
 import com.github.tomakehurst.wiremock.client.WireMock.anyUrl
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
@@ -139,6 +140,62 @@ class StaffNomisApiServiceTest {
       assertThat(staffIds[0]).isEqualTo(0)
       assertThat(staffIds[1]).isEqualTo(1)
       assertThat(staffIds[10]).isEqualTo(10)
+    }
+  }
+
+  @Nested
+  inner class LockStaffUser {
+    @Test
+    internal fun `will pass oath2 token to endpoint`() = runTest {
+      mockServer.stubLockStaffUser(username = "FRED_SMITH")
+
+      apiService.lockStaffUser(username = "FRED_SMITH")
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/staff/username/FRED_SMITH/lock-user"))
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+      )
+    }
+
+    @Test
+    fun `will call the lock staff user endpoint`() = runTest {
+      mockServer.stubLockStaffUser(username = "FRED_SMITH")
+
+      apiService.lockStaffUser(username = "FRED_SMITH")
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/staff/username/FRED_SMITH/lock-user"))
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+
+      )
+    }
+  }
+
+  @Nested
+  inner class UnlockStaffUser {
+    @Test
+    internal fun `will pass oath2 token to endpoint`() = runTest {
+      mockServer.stubUnlockStaffUser(username = "FRED_SMITH")
+
+      apiService.unlockStaffUser(username = "FRED_SMITH")
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/staff/username/FRED_SMITH/unlock-user"))
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+      )
+    }
+
+    @Test
+    fun `will call the unlock staff user endpoint`() = runTest {
+      mockServer.stubUnlockStaffUser(username = "FRED_SMITH")
+
+      apiService.unlockStaffUser(username = "FRED_SMITH")
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/staff/username/FRED_SMITH/unlock-user"))
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+
+      )
     }
   }
 }

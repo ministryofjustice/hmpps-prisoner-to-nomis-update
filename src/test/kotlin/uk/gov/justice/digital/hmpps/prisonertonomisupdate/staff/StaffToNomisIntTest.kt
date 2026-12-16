@@ -1,42 +1,46 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff
 
-import kotlinx.coroutines.test.runTest
+import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.kotlin.await
+import org.awaitility.kotlin.untilAsserted
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.check
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpStatus
+import software.amazon.awssdk.services.sns.model.MessageAttributeValue
+import software.amazon.awssdk.services.sns.model.PublishRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.SqsIntegrationTestBase
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.countAllMessagesOnDLQQueue
 import java.util.UUID
 
 class StaffToNomisIntTest : SqsIntegrationTestBase() {
   @Autowired
-  private lateinit var service: StaffSynchronisationService
+  private lateinit var nomisApi: StaffNomisApiMockServer
 
   private val staffId = 1234L
   private val dpsStaffId = UUID.fromString("e312a74d-ca98-4fbc-b212-608bc41558e7")
-  private val username = "TEST.USER"
-
-  private fun staffEvent(eventType: String) = StaffEvent(
-    eventType = eventType,
-    additionalInformation = StaffAdditionalInformation(
-      legacyStaffId = staffId,
-      userId = dpsStaffId,
-      username = username,
-    ),
-  )
+  private val username = "TEST_USER"
 
   @Nested
   @DisplayName("prison-users.user.name.updated")
   inner class UsernameUpdated {
-    @Test
-    fun `will send telemetry showing the event was received`() = runTest {
-      service.usernameUpdated(staffEvent("prison-users.user.name.updated"))
+    @BeforeEach
+    fun setUp() {
+      publishStaffDomainEvent("prison-users.user.name.updated")
+      waitForAnyProcessingToComplete("staff-username-updated-not-implemented")
+    }
 
+    @Test
+    fun `will send telemetry showing the event was received`() {
       verify(telemetryClient).trackEvent(
         eq("staff-username-updated-not-implemented"),
         check {
@@ -52,38 +56,141 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
   @Nested
   @DisplayName("prison-users.user.account.locked")
   inner class AccountLocked {
-    @Test
-    fun `will send telemetry showing the event was received`() = runTest {
-      service.accountLocked(staffEvent("prison-users.user.account.locked"))
+    @Nested
+    inner class HappyPath {
+      @BeforeEach
+      fun setUp() {
+        nomisApi.stubLockStaffUser(username)
+        publishAccountLockedDomainEvent()
+        waitForAnyProcessingToComplete("staff-account-locked-success")
+      }
 
-      verify(telemetryClient).trackEvent(
-        eq("staff-account-locked-not-implemented"),
-        check {
-          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
-          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
-          assertThat(it).containsEntry("username", username)
-        },
-        isNull(),
-      )
+      @Test
+      fun `will call NOMIS to lock the user`() {
+        nomisApi.verify(putRequestedFor(urlPathEqualTo("/staff/username/$username/lock-user")))
+      }
+
+      @Test
+      fun `will send success telemetry`() {
+        verify(telemetryClient).trackEvent(
+          eq("staff-account-locked-success"),
+          check {
+            assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+            assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+            assertThat(it).containsEntry("username", username)
+          },
+          isNull(),
+        )
+      }
+    }
+
+    @Nested
+    inner class WhenNomisFails {
+      @BeforeEach
+      fun setUp() {
+        nomisApi.stubLockStaffUser(username, HttpStatus.INTERNAL_SERVER_ERROR)
+        publishAccountLockedDomainEvent()
+        await untilAsserted {
+          assertThat(staffQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
+        }
+      }
+
+      @Test
+      fun `will send error telemetry`() {
+        verify(telemetryClient, atLeastOnce()).trackEvent(
+          eq("staff-account-locked-error"),
+          check {
+            assertThat(it).containsEntry("username", username)
+            assertThat(it).containsKey("error")
+          },
+          isNull(),
+        )
+      }
     }
   }
 
   @Nested
   @DisplayName("prison-users.user.account.unlocked")
   inner class AccountUnlocked {
-    @Test
-    fun `will send telemetry showing the event was received`() = runTest {
-      service.accountUnlocked(staffEvent("prison-users.user.account.unlocked"))
+    @Nested
+    inner class HappyPath {
+      @BeforeEach
+      fun setUp() {
+        nomisApi.stubUnlockStaffUser(username)
+        publishAccountUnlockedDomainEvent()
+        waitForAnyProcessingToComplete("staff-account-unlocked-success")
+      }
 
-      verify(telemetryClient).trackEvent(
-        eq("staff-account-unlocked-not-implemented"),
-        check {
-          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
-          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
-          assertThat(it).containsEntry("username", username)
-        },
-        isNull(),
-      )
+      @Test
+      fun `will call NOMIS to unlock the user`() {
+        nomisApi.verify(putRequestedFor(urlPathEqualTo("/staff/username/$username/unlock-user")))
+      }
+
+      @Test
+      fun `will send success telemetry`() {
+        verify(telemetryClient).trackEvent(
+          eq("staff-account-unlocked-success"),
+          check {
+            assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+            assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+            assertThat(it).containsEntry("username", username)
+          },
+          isNull(),
+        )
+      }
     }
+
+    @Nested
+    inner class WhenNomisFails {
+      @BeforeEach
+      fun setUp() {
+        nomisApi.stubUnlockStaffUser(username, HttpStatus.INTERNAL_SERVER_ERROR)
+        publishAccountUnlockedDomainEvent()
+
+        await untilAsserted {
+          assertThat(staffQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
+        }
+      }
+
+      @Test
+      fun `will send error telemetry`() {
+        verify(telemetryClient, atLeastOnce()).trackEvent(
+          eq("staff-account-unlocked-error"),
+          check {
+            assertThat(it).containsEntry("username", username)
+            assertThat(it).containsKey("error")
+          },
+          isNull(),
+        )
+      }
+    }
+  }
+
+  private fun publishAccountLockedDomainEvent() = publishStaffDomainEvent("prison-users.user.account.locked")
+  private fun publishAccountUnlockedDomainEvent() = publishStaffDomainEvent("prison-users.user.account.unlocked")
+
+  private fun publishStaffDomainEvent(eventType: String) {
+    val payload = """
+      {
+        "eventType": "$eventType",
+        "additionalInformation": {
+          "legacyStaffId": $staffId,
+          "userId": "$dpsStaffId",
+          "username": "$username"
+        }
+      }
+    """.trimIndent()
+
+    awsSnsClient.publish(
+      PublishRequest.builder()
+        .topicArn(topicArn)
+        .message(payload)
+        .messageAttributes(
+          mapOf(
+            "eventType" to MessageAttributeValue.builder().dataType("String").stringValue(eventType).build(),
+          ),
+        )
+        .build(),
+    ).get()
   }
 }

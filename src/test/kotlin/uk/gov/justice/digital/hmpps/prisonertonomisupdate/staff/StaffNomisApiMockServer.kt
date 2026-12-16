@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.get
+import com.github.tomakehurst.wiremock.client.WireMock.put
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder
 import org.springframework.http.HttpStatus
@@ -71,6 +72,20 @@ class StaffNomisApiMockServer(private val jsonMapper: JsonMapper) {
           .withStatus(HttpStatus.OK.value())
           .withBody(jsonMapper.writeValueAsString(response)),
       ),
+    )
+  }
+
+  fun stubLockStaffUser(username: String = "TEST_USER", status: HttpStatus = HttpStatus.OK) {
+    nomisApi.stubFor(
+      put(urlPathEqualTo("/staff/username/$username/lock-user"))
+        .willReturn(aResponse().withStatus(status.value())),
+    )
+  }
+
+  fun stubUnlockStaffUser(username: String = "TEST_USER", status: HttpStatus = HttpStatus.OK) {
+    nomisApi.stubFor(
+      put(urlPathEqualTo("/staff/username/$username/unlock-user"))
+        .willReturn(aResponse().withStatus(status.value())),
     )
   }
 

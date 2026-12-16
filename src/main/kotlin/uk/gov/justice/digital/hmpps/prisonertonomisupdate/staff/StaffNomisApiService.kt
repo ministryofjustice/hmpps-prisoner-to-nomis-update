@@ -1,6 +1,7 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff
 
 import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
@@ -21,4 +22,12 @@ class StaffNomisApiService(@Qualifier("nomisApiWebClient") private val webClient
   suspend fun getAllStaffIdRanges(pageSize: Long) = api
     .getAllStaffIdRanges(false, pageSize.toInt())
     .awaitSingle()
+
+  suspend fun lockStaffUser(username: String) {
+    api.lockUser(username).awaitSingleOrNull()
+  }
+
+  suspend fun unlockStaffUser(username: String) {
+    api.unlockUser(username).awaitSingleOrNull()
+  }
 }
