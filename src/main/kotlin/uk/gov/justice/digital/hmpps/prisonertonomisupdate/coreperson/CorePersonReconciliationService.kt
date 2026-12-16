@@ -516,7 +516,7 @@ data class PrisonerIdentifier(
   val comment: String?,
   val verified: Boolean,
 ) {
-  override fun toString(): String = "$type/$value/$comment/$verified"
+  override fun toString(): String = "$type/$value/$comment"
 }
 
 data class PrisonerReligion(

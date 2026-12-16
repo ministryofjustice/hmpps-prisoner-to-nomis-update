@@ -738,7 +738,7 @@ class CorePersonReconciliationIntTest(
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("aliases", "0-identifiers:nomis=[PNC/2000/1234567A/Police/true], cpr=[PNC/2000/1234567A/Court/true]"),
+        entry("aliases", "0-identifiers:nomis=[PNC/2000/1234567A/Police], cpr=[PNC/2000/1234567A/Court]"),
       )
       verify(telemetryClient).trackEvent(
         eq("$TELEMETRY_PREFIX-mismatch"),
@@ -759,7 +759,7 @@ class CorePersonReconciliationIntTest(
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("aliases", "0-identifiers:nomis=[PNC/2000/1234567A/Police/true], cpr=[]"),
+        entry("aliases", "0-identifiers:nomis=[PNC/2000/1234567A/Police], cpr=[]"),
       )
     }
 
@@ -775,7 +775,7 @@ class CorePersonReconciliationIntTest(
       )
 
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
-        entry("aliases", "0-identifiers:nomis=[], cpr=[PNC/2000/1234567A/Police/true]"),
+        entry("aliases", "0-identifiers:nomis=[], cpr=[PNC/2000/1234567A/Police]"),
       )
     }
 
@@ -804,8 +804,8 @@ class CorePersonReconciliationIntTest(
       assertThat(service.checkCorePersonMatch("A1234BC")?.differences).containsExactly(
         entry(
           "aliases",
-          "0-identifiers:nomis=[PNC/2000/1234567A/Police/true], cpr=[PORT_REF/PR123/Police/true]," +
-            "1-identifiers:nomis=[PORT_REF/PR123/Police/true], cpr=[PNC/2000/1234567A/Police/true]",
+          "0-identifiers:nomis=[PNC/2000/1234567A/Police], cpr=[PORT_REF/PR123/Police]," +
+            "1-identifiers:nomis=[PORT_REF/PR123/Police], cpr=[PNC/2000/1234567A/Police]",
         ),
       )
     }
