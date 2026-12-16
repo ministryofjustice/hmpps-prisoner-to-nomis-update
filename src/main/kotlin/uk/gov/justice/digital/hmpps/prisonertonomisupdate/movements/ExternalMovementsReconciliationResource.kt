@@ -9,6 +9,8 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.court.CourtS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.court.MismatchedPrisonerCourtMovements
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.personlocation.MismatchedPrisonerLocations
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.personlocation.PersonLocationReconciliationService
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleases
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.taps.MismatchPrisonerTaps
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.taps.MismatchPrisonerTapsSummary
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.taps.TapActivePrisonersReconciliationService
@@ -25,6 +27,7 @@ class ExternalMovementsReconciliationResource(
   private val courtSchedulerReconService: CourtSchedulerReconciliationService,
   private val transferSchedulerReconService: TransferScheduleReconciliationService,
   private val personLocationsReconService: PersonLocationReconciliationService,
+  private val releaseScheduleReconService: ReleaseScheduleReconciliationService,
 ) {
 
   @GetMapping("/external-movements/all-taps/{offenderNo}/reconciliation")
@@ -49,4 +52,9 @@ class ExternalMovementsReconciliationResource(
   suspend fun personLocationsReconciliation(
     @PathVariable offenderNo: String,
   ): List<MismatchedPrisonerLocations> = personLocationsReconService.checkPrisonersMatch(offenderNo, suppressTelemetry = true)
+
+  @GetMapping("/external-movements/release-schedules/{offenderNo}/reconciliation")
+  suspend fun releaseSchedulesReconciliation(
+    @PathVariable offenderNo: String,
+  ): List<MismatchedPrisonerReleases> = releaseScheduleReconService.checkPrisonersMatch(offenderNo, suppressTelemetry = true)
 }
