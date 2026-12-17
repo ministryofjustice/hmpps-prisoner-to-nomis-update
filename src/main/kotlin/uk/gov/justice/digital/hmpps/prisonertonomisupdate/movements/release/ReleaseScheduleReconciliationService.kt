@@ -4,8 +4,11 @@ import com.microsoft.applicationinsights.TelemetryClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerReconciliationReport
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.PrisonerSelection
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationNames
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.findMatches
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.findMissing
@@ -26,6 +29,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.Of
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ReleaseDetailsResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.ReconciliationResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.SyncRelease
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.NomisApiService
 import java.util.UUID
 
 @Service
@@ -34,8 +38,13 @@ class ReleaseScheduleReconciliationService(
   private val nomisApi: ReleaseScheduleNomisApiService,
   private val dpsApi: ReleaseScheduleDpsApiService,
   private val mappingApi: ReleaseScheduleMappingApiService,
+  private val nomisPrisonerApi: NomisApiService,
+  @param:Value($$"${reports.release-schedule.reconciliation.page-size}") private val pageSize: Int = 100,
+  @param:Value($$"${reports.release-schedule.reconciliation.thread-count}") private val threadCount: Int = 15,
 ) {
   private val names = ReconciliationNames("release-schedule-reconciliation", "Release schedule")
+
+  suspend fun generateReport(selection: PrisonerSelection) = PrisonerReconciliationReport(telemetryClient, nomisPrisonerApi, names, selection, pageSize, threadCount) { checkPrisonersMatch(it) }.run()
 
   suspend fun checkPrisonersMatch(offenderNo: String, suppressTelemetry: Boolean = false): List<MismatchedPrisonerReleases> = withContext(Dispatchers.Unconfined) {
     val nomisReleases = async { nomisApi.getOffenderReleaseOrNull(offenderNo) }

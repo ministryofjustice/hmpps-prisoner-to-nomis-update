@@ -61,6 +61,8 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.PRISON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.PRISON_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.PROPERTY_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.PURGE_ACTIVITY_DLQ
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.RELEASE_SCHEDULE_ACTIVE_RECON
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.RELEASE_SCHEDULE_ALL_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.SENTENCING_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.STAFF_RECON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.batch.BatchType.SUSPENDED_ALLOCATION_RECON
@@ -88,6 +90,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.legalstatus.LegalStatu
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.locations.LocationsReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.court.CourtSchedulerReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.personlocation.PersonLocationReconciliationService
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.taps.TapActivePrisonersReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.taps.TapAllPrisonersReconciliationService
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.transfer.TransferScheduleReconciliationService
@@ -155,6 +158,8 @@ enum class BatchType {
   PRISONER_TRANSACTIONS_RECON,
   PROPERTY_RECON,
   PURGE_ACTIVITY_DLQ,
+  RELEASE_SCHEDULE_ACTIVE_RECON,
+  RELEASE_SCHEDULE_ALL_RECON,
   SENTENCING_RECON,
   STAFF_RECON,
   SUSPENDED_ALLOCATION_RECON,
@@ -201,6 +206,7 @@ class BatchManager(
   private val prisonerRestrictionsReconciliationService: PrisonerRestrictionsReconciliationService,
   private val prisonerTransactionsReconciliationService: PrisonerTransactionReconciliationService,
   private val propertyReconciliationService: PropertyReconciliationService,
+  private val releaseScheduleReconciliationService: ReleaseScheduleReconciliationService,
   private val schedulesService: SchedulesService,
   private val staffReconciliationService: StaffReconciliationService,
   private val sentencingReconciliationService: SentencingReconciliationService,
@@ -263,6 +269,8 @@ class BatchManager(
       PRISONER_TRANSACTIONS_RECON -> prisonerTransactionsReconciliationService.generateReconciliationReportBatch()
       PROPERTY_RECON -> propertyReconciliationService.generatePropertyReconciliationReportBatch()
       PURGE_ACTIVITY_DLQ -> purgeQueue(activitiesDlqName)
+      RELEASE_SCHEDULE_ACTIVE_RECON -> releaseScheduleReconciliationService.generateReport(ACTIVE_PRISONERS)
+      RELEASE_SCHEDULE_ALL_RECON -> releaseScheduleReconciliationService.generateReport(ALL_PRISONERS)
       SENTENCING_RECON -> sentencingReconciliationService.generateSentencingReconciliationReport()
       STAFF_RECON -> staffReconciliationService.generateReconciliationReportBatch()
       SUSPENDED_ALLOCATION_RECON -> activitiesReconService.suspendedAllocationReconciliationReport()
