@@ -11,6 +11,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus.NOT_FOUND
@@ -21,9 +22,11 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.Rele
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleNomisApiMockServer.Companion.bookingReleaseResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleNomisApiMockServer.Companion.historyResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleNomisApiMockServer.Companion.offenderReleaseResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleNomisApiMockServer.Companion.releaseDetailsResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReleaseDetailsBookingMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.BookingReleaseResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.SyncRelease
+import java.time.LocalDate
 import java.util.UUID
 
 class ReleaseScheduleReconciliationIntTest(
@@ -249,6 +252,167 @@ class ReleaseScheduleReconciliationIntTest(
         assertThat(type).isEqualTo("MISSING_MAPPING_RELEASE")
         assertThat(unexpectedNomisIds).isEqualTo("[1]")
       }
+    }
+  }
+
+  @Nested
+  inner class MismatchedDetails {
+    private val offenderNo = "A0001TZ"
+    private val currentId = UUID.randomUUID()
+    private val historyId = UUID.randomUUID()
+    private val mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId))
+
+    private val nomisPopulated = releaseDetailsResponse(1L).copy(
+      approvedReleaseDate = LocalDate.parse("2027-01-10"),
+      autoReleaseDate = LocalDate.parse("2027-01-11"),
+      dtoApprovedDate = LocalDate.parse("2027-01-12"),
+      dtoMidTermDate = LocalDate.parse("2027-01-13"),
+    )
+    private val dpsPopulated = syncRelease(1L, null, currentId).copy(
+      releaseDate = LocalDate.parse("2027-01-15"),
+      reasonCode = "CR",
+      statusCode = "SCH",
+      comments = "Some release comment",
+      approvedReleaseDate = LocalDate.parse("2027-01-10"),
+      autoReleaseDate = LocalDate.parse("2027-01-11"),
+      dtoApprovedDate = LocalDate.parse("2027-01-12"),
+      dtoMidTermDate = LocalDate.parse("2027-01-13"),
+    )
+
+    @BeforeEach
+    fun setUp() {
+      reset(telemetryClient)
+    }
+
+    private fun stub(nomis: BookingReleaseResponse, dps: List<SyncRelease>) {
+      nomisApi.stubGetOffenderRelease(offenderNo, offenderReleaseResponse(offenderNo, listOf(nomis)))
+      dpsApi.stubReconciliation(offenderNo, reconciliationResponse(*dps.toTypedArray()))
+      mappingApi.stubGetReleaseDetailsMappings(response = mappings)
+    }
+
+    @Test
+    fun `should report no mismatches when every field matches, including nullable fields`() = runTest {
+      stub(bookingReleaseResponse(1L, releaseDetails = nomisPopulated, history = listOf()), listOf(dpsPopulated))
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+    }
+
+    @Test
+    fun `should report every field that differs`() = runTest {
+      stub(
+        bookingReleaseResponse(1L, releaseDetails = nomisPopulated, history = listOf()),
+        listOf(
+          dpsPopulated.copy(
+            releaseDate = LocalDate.parse("2028-01-15"),
+            reasonCode = "TAP",
+            statusCode = "CANC",
+            comments = "Different",
+            verified = false,
+            approvedReleaseDate = LocalDate.parse("2028-01-10"),
+            autoReleaseDate = LocalDate.parse("2028-01-11"),
+            dtoApprovedDate = LocalDate.parse("2028-01-12"),
+            dtoMidTermDate = LocalDate.parse("2028-01-13"),
+          ),
+        ),
+      )
+
+      val mismatches = reconciliationService.checkPrisonersMatch(offenderNo).map { it as MismatchedPrisonerReleaseDetails }
+      assertThat(mismatches.map { it.type }).containsExactlyInAnyOrder(
+        "RELEASE_DATE", "RELEASE_REASON", "RELEASE_STATUS", "RELEASE_COMMENT", "RELEASE_VERIFIED",
+        "RELEASE_APPROVED_DATE", "RELEASE_AUTO_DATE", "RELEASE_DTO_APPROVED_DATE", "RELEASE_DTO_MID_TERM_DATE",
+      )
+      with(mismatches.single { it.type == "RELEASE_COMMENT" }) {
+        assertThat(nomisValue).isEqualTo("Some release comment")
+        assertThat(dpsValue).isEqualTo("Different")
+      }
+      verify(telemetryClient, times(9)).trackEvent(eq("release-schedule-reconciliation-mismatch"), any(), isNull())
+      verify(telemetryClient).trackEvent(
+        eq("release-schedule-reconciliation-mismatch"),
+        check {
+          assertThat(it).containsEntry("type", "RELEASE_DTO_MID_TERM_DATE").containsEntry("nomisBookingId", "1").containsEntry("dpsId", "$currentId")
+          assertThat(it).doesNotContainKey("nomisSequence")
+        },
+        isNull(),
+      )
+    }
+
+    @Test
+    fun `should report nullable fields that are set in NOMIS but null in DPS`() = runTest {
+      stub(
+        bookingReleaseResponse(1L, releaseDetails = nomisPopulated, history = listOf()),
+        listOf(dpsPopulated.copy(releaseDate = null, reasonCode = null, statusCode = null, comments = null, approvedReleaseDate = null, autoReleaseDate = null, dtoApprovedDate = null, dtoMidTermDate = null)),
+      )
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo).map { it.type }).containsExactlyInAnyOrder(
+        "RELEASE_DATE",
+        "RELEASE_REASON",
+        "RELEASE_STATUS",
+        "RELEASE_COMMENT",
+        "RELEASE_APPROVED_DATE",
+        "RELEASE_AUTO_DATE",
+        "RELEASE_DTO_APPROVED_DATE",
+        "RELEASE_DTO_MID_TERM_DATE",
+      )
+    }
+
+    @Test
+    fun `should report nullable fields that are null in NOMIS but set in DPS`() = runTest {
+      stub(
+        bookingReleaseResponse(1L, releaseDetails = releaseDetailsResponse(1L).copy(releaseDate = null, reasonCode = null, comments = null), history = listOf()),
+        listOf(dpsPopulated),
+      )
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo).map { it.type }).containsExactlyInAnyOrder(
+        "RELEASE_DATE",
+        "RELEASE_REASON",
+        "RELEASE_COMMENT",
+        "RELEASE_APPROVED_DATE",
+        "RELEASE_AUTO_DATE",
+        "RELEASE_DTO_APPROVED_DATE",
+        "RELEASE_DTO_MID_TERM_DATE",
+      )
+    }
+
+    @Test
+    fun `should compare history releases by position and report the sequence`() = runTest {
+      stub(
+        bookingReleaseResponse(1L, releaseDetails = nomisPopulated, history = listOf(historyResponse(1, 1L), historyResponse(2, 1L))),
+        listOf(
+          syncRelease(1L, 1, historyId),
+          syncRelease(1L, 2, UUID.randomUUID()).copy(comments = "Different"),
+          dpsPopulated,
+        ),
+      )
+
+      with(reconciliationService.checkPrisonersMatch(offenderNo).single() as MismatchedPrisonerReleaseDetails) {
+        assertThat(type).isEqualTo("RELEASE_COMMENT")
+        assertThat(nomisSequence).isEqualTo(2)
+      }
+      verify(telemetryClient).trackEvent(
+        eq("release-schedule-reconciliation-mismatch"),
+        check { assertThat(it).containsEntry("type", "RELEASE_COMMENT").containsEntry("nomisSequence", "2") },
+        isNull(),
+      )
+    }
+
+    @Test
+    fun `should not compare history details when the number of history releases differs`() = runTest {
+      stub(
+        bookingReleaseResponse(1L, releaseDetails = nomisPopulated, history = listOf(historyResponse(1, 1L))),
+        listOf(syncRelease(1L, 1, historyId).copy(comments = "Different"), syncRelease(1L, 2, UUID.randomUUID()), dpsPopulated),
+      )
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo).single().type).isEqualTo("RELEASE_HISTORY")
+    }
+
+    @Test
+    fun `should not compare the current release when it is not mapped to the DPS release`() = runTest {
+      stub(
+        bookingReleaseResponse(1L, releaseDetails = nomisPopulated, history = listOf()),
+        listOf(dpsPopulated.copy(comments = "Different", dpsId = UUID.randomUUID())),
+      )
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo).map { it.type }).doesNotContain("RELEASE_COMMENT")
     }
   }
 
