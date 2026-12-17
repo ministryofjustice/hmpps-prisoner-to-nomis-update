@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-14.1358.5798ed0"
+    "version" : "2026-12-16.1367.8f8c843"
   },
   "servers" : [ {
     "url" : "https://prisoner-finance-sync-api-dev.hmpps.service.justice.gov.uk/",
@@ -201,6 +201,48 @@
           },
           "502" : {
             "description" : "A dependency error occurred.",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer-jwt" : [ "ROLE_PRISONER_FINANCE_SYNC__RW" ]
+        } ]
+      }
+    },
+    "/sync/subscriptions/{subscriptionId}/pay" : {
+      "post" : {
+        "tags" : [ "Subscriptions" ],
+        "summary" : "Make payment for a subscription",
+        "description" : "Make payment for a subscription",
+        "operationId" : "paySubscription",
+        "parameters" : [ {
+          "name" : "subscriptionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SyncCreateSubscriptionPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "501" : {
+            "description" : "Method not implemented.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -1822,6 +1864,54 @@
           }
         }
       },
+      "SyncCreateSubscriptionPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number",
+            "description" : "The amount paid to the subscription",
+            "example" : 0.5
+          },
+          "legacyTransactionId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The legacy transaction ID from NOMIS",
+            "example" : 12345
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The date time when the subscription payment was made",
+            "example" : "2026-12-03"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "The username that created this payment",
+            "example" : "JOHN_USER"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "The description of the payment transaction",
+            "example" : "A description about this repayment"
+          },
+          "entrySequence" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The entry sequence of the transaction",
+            "example" : 1
+          },
+          "isReversal" : {
+            "type" : "boolean",
+            "description" : "True if the payment request is reversing a payment transaction, defaults to false"
+          },
+          "prisonSubAccountReference" : {
+            "type" : "string",
+            "description" : "The sub account reference for the prison in this transaction",
+            "example" : "2505:TELE"
+          }
+        },
+        "required" : [ "amount", "createdAt", "createdBy", "description", "entrySequence", "isReversal", "legacyTransactionId", "prisonSubAccountReference" ]
+      },
       "GeneralLedgerEntry" : {
         "type" : "object",
         "description" : "Represents a general ledger entry.",
@@ -2889,13 +2979,6 @@
             "type" : "string",
             "format" : "date-time"
           },
-          "caseloadId" : {
-            "type" : [ "string", "null" ]
-          },
-          "transactionTimestamp" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
-          },
           "requestId" : {
             "type" : "string",
             "format" : "uuid"
@@ -2906,6 +2989,13 @@
           "legacyTransactionId" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          },
+          "caseloadId" : {
+            "type" : [ "string", "null" ]
+          },
+          "transactionTimestamp" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           },
           "synchronizedTransactionId" : {
             "type" : "string",

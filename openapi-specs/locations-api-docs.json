@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-10.1398.68c259f"
+    "version" : "2026-12-16.1409.0d5b014"
   },
   "servers" : [ {
     "url" : "/",
@@ -12627,15 +12627,15 @@
               "$ref" : "#/components/schemas/ParentAlignmentResult"
             }
           },
-          "duplicatesThatCannotBeArchived" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "Number of duplicate children that step 2 cannot archive"
-          },
           "duplicatesThatCanBeArchived" : {
             "type" : "integer",
             "format" : "int32",
             "description" : "Number of duplicate children that step 2 can archive"
+          },
+          "duplicatesThatCannotBeArchived" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Number of duplicate children that step 2 cannot archive"
           },
           "summary" : {
             "type" : "object",
