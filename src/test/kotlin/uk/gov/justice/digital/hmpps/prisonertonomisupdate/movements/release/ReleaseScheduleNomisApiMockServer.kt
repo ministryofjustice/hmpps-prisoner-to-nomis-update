@@ -68,26 +68,30 @@ class ReleaseScheduleNomisApiMockServer(private val jsonMapper: JsonMapper) {
       bookingId: Long = 12345L,
       releaseDetails: ReleaseDetailsResponse? = releaseDetailsResponse(bookingId),
       history: List<ReleaseDetailsHistoryResponse> = listOf(historyResponse(1, bookingId)),
+      latestBooking: Boolean = true,
     ) = BookingReleaseResponse(
       bookingId = bookingId,
       activeBooking = true,
-      latestBooking = true,
+      latestBooking = latestBooking,
       bookingBeginDate = LocalDateTime.parse("2026-01-01T09:00:00"),
       releaseDetails = releaseDetails,
       history = history,
     )
 
-    fun historyResponse(sequence: Int, bookingId: Long = 12345L) = ReleaseDetailsHistoryResponse(sequence = sequence, details = releaseDetailsResponse(bookingId))
+    fun historyResponse(sequence: Int, bookingId: Long = 12345L) = ReleaseDetailsHistoryResponse(sequence = sequence, details = releaseDetailsResponse(bookingId, createdAt(bookingId).minusMinutes(100L - sequence)))
 
-    fun releaseDetailsResponse(bookingId: Long = 12345L) = ReleaseDetailsResponse(
+    fun releaseDetailsResponse(bookingId: Long = 12345L, createdAt: LocalDateTime = createdAt(bookingId)) = ReleaseDetailsResponse(
       bookingId = bookingId,
       statusCode = "SCH",
       verified = true,
       releaseDate = LocalDate.parse("2027-01-15"),
       reasonCode = "CR",
       comments = "Some release comment",
-      audit = NomisAudit(createDatetime = LocalDateTime.parse("2026-12-01T10:00:00"), createUsername = "A_USER"),
+      audit = NomisAudit(createDatetime = createdAt, createUsername = "A_USER"),
     )
+
+    // Later bookings are created later, and history is created before its booking's current release
+    private fun createdAt(bookingId: Long) = LocalDateTime.parse("2026-01-01T10:00:00").plusDays(bookingId)
 
     fun upsertReleaseDetails(bookingId: Long? = null) = UpsertReleaseDetails(
       bookingId = bookingId,

@@ -998,9 +998,13 @@
         "properties" : {
           "release" : {
             "$ref" : "#/components/schemas/SyncRelease"
+          },
+          "anchorDateTime" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
-        "required" : [ "release" ]
+        "required" : [ "anchorDateTime", "release" ]
       },
       "ReconciliationResponse" : {
         "type" : "object",

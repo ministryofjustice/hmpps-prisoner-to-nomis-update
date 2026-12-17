@@ -48,7 +48,10 @@ class ReleaseScheduleDpsApiMockServer : WireMockServer(WIREMOCK_PORT) {
   companion object {
     private const val WIREMOCK_PORT = 8115
 
-    fun reconciliationResponse(vararg releases: SyncRelease = arrayOf(syncRelease(id = DEFAULT_DPS_ID), syncRelease(sequence = 1))) = ReconciliationResponse(releases = releases.map { ReconciliationRelease(it) })
+    // Releases are given oldest first, so the last one is the current release
+    fun reconciliationResponse(vararg releases: SyncRelease = arrayOf(syncRelease(sequence = 1), syncRelease(id = DEFAULT_DPS_ID))) = ReconciliationResponse(
+      releases = releases.mapIndexed { i, release -> ReconciliationRelease(release, anchorDateTime = LocalDateTime.parse("2026-12-01T10:00:00").plusMinutes(i.toLong())) },
+    )
 
     fun syncRelease(
       bookingId: Long? = 12345L,

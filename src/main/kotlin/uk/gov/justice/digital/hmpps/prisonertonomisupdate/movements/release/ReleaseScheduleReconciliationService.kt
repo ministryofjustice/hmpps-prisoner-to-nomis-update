@@ -7,7 +7,6 @@ import kotlinx.coroutines.withContext
 import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationNames
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.NomisMovementId
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.findMissing
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.CURRENT_RELEASE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.RELEASE_HISTORY
@@ -53,8 +52,9 @@ class ReleaseScheduleReconciliationService(
             "type" to it.type,
             "nomisCount" to it.nomisCount.toString(),
             "dpsCount" to it.dpsCount.toString(),
-            "unexpected-nomis-ids" to it.unexpectedNomisIds,
-            "unexpected-dps-ids" to it.unexpectedDpsIds,
+          ) + listOfNotNull(
+            it.unexpectedNomisIds?.let { ids -> "unexpected-nomis-ids" to ids },
+            it.unexpectedDpsIds?.let { ids -> "unexpected-dps-ids" to ids },
           ),
         )
       }
@@ -73,9 +73,9 @@ class ReleaseScheduleReconciliationService(
   ): List<MismatchedPrisonerReleaseIds> {
     val mismatches = mutableListOf<MismatchedPrisonerReleaseIds>()
 
-    // Check for current releases only in 1 system
-    val nomisBookingIds = nomisReleases.currentReleaseBookingIds()
-    val dpsReleaseIds = dpsReleases.currentReleaseIds()
+    // Check for the current release only in 1 system
+    val nomisBookingIds = listOfNotNull(nomisReleases.currentBookingId())
+    val dpsReleaseIds = listOfNotNull(dpsReleases.currentRelease(nomisReleases.latestBooking()?.bookingId, mappings)?.dpsId)
     val unexpectedNomisReleases = mappings.unexpectedNomisReleases(nomisBookingIds, dpsReleaseIds)
     val unexpectedDpsReleases = mappings.unexpectedDpsReleases(dpsReleaseIds, nomisBookingIds)
     if (unexpectedNomisReleases.isNotEmpty() || unexpectedDpsReleases.isNotEmpty()) {
@@ -91,20 +91,16 @@ class ReleaseScheduleReconciliationService(
       )
     }
 
-    // Check for history only in 1 system
-    val nomisHistoryIds = nomisReleases.historyIds()
-    val dpsHistoryIds = dpsReleases.historyIds()
-    val unexpectedNomisHistory = dpsReleases.unexpectedNomisHistory(nomisHistoryIds, dpsHistoryIds)
-    val unexpectedDpsHistory = dpsReleases.unexpectedDpsHistory(dpsHistoryIds, nomisHistoryIds)
-    if (unexpectedNomisHistory.isNotEmpty() || unexpectedDpsHistory.isNotEmpty()) {
+    // History has no ids in common, so is compared by position once ordered by creation time
+    val nomisHistoryCount = nomisReleases.history().size
+    val dpsHistoryCount = dpsReleases.history(nomisReleases.latestBooking()?.bookingId, mappings).size
+    if (nomisHistoryCount != dpsHistoryCount) {
       mismatches.add(
         MismatchedPrisonerReleaseIds(
           offenderNo = offenderNo,
           type = RELEASE_HISTORY,
-          nomisCount = nomisHistoryIds.size,
-          dpsCount = dpsHistoryIds.size,
-          unexpectedNomisIds = unexpectedNomisHistory.toString(),
-          unexpectedDpsIds = unexpectedDpsHistory.toString(),
+          nomisCount = nomisHistoryCount,
+          dpsCount = dpsHistoryCount,
         ),
       )
     }
@@ -126,32 +122,23 @@ class ReleaseScheduleReconciliationService(
     this.find { it.dpsId == dpsId }?.bookingId
   }
 
-  // History isn't mapped, so is matched on the booking and sequence that DPS keeps for each release
-  private fun ReconciliationResponse.unexpectedNomisHistory(
-    nomisHistoryIds: List<NomisMovementId>,
-    dpsHistoryIds: List<UUID>,
-  ) = findMissing(nomisHistoryIds, dpsHistoryIds) { nomisId ->
-    releases.map { it.release }.find { it.nomisId() == nomisId }?.dpsId
+  // Only the release of the latest booking is current in NOMIS; the releases of earlier bookings are history
+  private fun OffenderReleaseResponse.latestBooking() = bookings.find { it.latestBooking }
+  private fun OffenderReleaseResponse.currentBookingId() = latestBooking()?.takeIf { it.releaseDetails != null }?.bookingId
+  private fun OffenderReleaseResponse.history() = bookings
+    .flatMap { bk -> listOfNotNull(bk.releaseDetails?.takeUnless { bk.latestBooking }) + bk.history.map { it.details } }
+    .sortedBy { it.audit.createDatetime }
+
+  // The newest DPS release is current, unless it is mapped to an earlier booking because the latest booking has no release
+  private fun ReconciliationResponse.currentRelease(latestBookingId: Long?, mappings: List<ReleaseDetailsBookingMappingDto>): SyncRelease? {
+    val newest = releases.maxByOrNull { it.anchorDateTime }?.release ?: return null
+    val mappedBookingId = mappings.find { it.dpsId == newest.dpsId }?.bookingId
+    return newest.takeIf { mappedBookingId == null || mappedBookingId == latestBookingId }
   }
 
-  private fun ReconciliationResponse.unexpectedDpsHistory(
-    dpsHistoryIds: List<UUID>,
-    nomisHistoryIds: List<NomisMovementId>,
-  ) = findMissing(dpsHistoryIds, nomisHistoryIds) { dpsId ->
-    releases.map { it.release }.find { it.dpsId == dpsId }?.nomisId()
-  }
-
-  // NOMIS release details are the current release; DPS has sequence 0 (or none yet when created in DPS) for the current release
-  private fun OffenderReleaseResponse.currentReleaseBookingIds() = bookings.filter { it.releaseDetails != null }.map { it.bookingId }
-  private fun OffenderReleaseResponse.historyIds() = bookings.flatMap { bk -> bk.history.map { NomisMovementId(bk.bookingId, it.sequence) } }
-  private fun ReconciliationResponse.currentReleaseIds() = releases.map { it.release }.filter { it.isCurrent() }.map { it.dpsId!! }
-  private fun ReconciliationResponse.historyIds() = releases.map { it.release }.filterNot { it.isCurrent() }.map { it.dpsId!! }
-  private fun SyncRelease.isCurrent() = legacySequenceNumber == null || legacySequenceNumber == 0
-
-  private fun SyncRelease.nomisId(): NomisMovementId? {
-    val bookingId = legacyBookingId ?: return null
-    val sequence = legacySequenceNumber ?: return null
-    return NomisMovementId(bookingId, sequence)
+  private fun ReconciliationResponse.history(latestBookingId: Long?, mappings: List<ReleaseDetailsBookingMappingDto>): List<SyncRelease> {
+    val current = currentRelease(latestBookingId, mappings)
+    return releases.sortedBy { it.anchorDateTime }.map { it.release }.filter { it !== current }
   }
 }
 
@@ -165,8 +152,8 @@ class MismatchedPrisonerReleaseIds(
   type: Type,
   val nomisCount: Int,
   val dpsCount: Int,
-  val unexpectedNomisIds: String,
-  val unexpectedDpsIds: String,
+  val unexpectedNomisIds: String? = null,
+  val unexpectedDpsIds: String? = null,
 ) : MismatchedPrisonerReleases(offenderNo, type.name) {
   override fun toString() = "MismatchedPrisonerReleaseIds(offenderNo=$offenderNo, type=$type, nomisCount=$nomisCount, dpsCount=$dpsCount, unexpectedNomisIds=$unexpectedNomisIds, unexpectedDpsIds=$unexpectedDpsIds)"
 
