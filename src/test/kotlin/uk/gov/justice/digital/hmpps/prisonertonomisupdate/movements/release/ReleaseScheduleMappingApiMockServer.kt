@@ -16,6 +16,8 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.wiremock.MappingExtens
 import uk.gov.justice.hmpps.kotlin.common.ErrorResponse
 import java.util.UUID
 
+val DEFAULT_DPS_ID: UUID = UUID.fromString("11111111-2222-3333-4444-555555555555")
+
 @Component
 class ReleaseScheduleMappingApiMockServer(private val jsonMapper: JsonMapper) {
 
@@ -40,7 +42,7 @@ class ReleaseScheduleMappingApiMockServer(private val jsonMapper: JsonMapper) {
   }
 
   fun stubGetReleaseDetailsMappings(
-    response: List<ReleaseDetailsBookingMappingDto> = listOf(ReleaseDetailsBookingMappingDto(bookingId = 12345L, dpsId = UUID.randomUUID())),
+    response: List<ReleaseDetailsBookingMappingDto> = listOf(ReleaseDetailsBookingMappingDto(bookingId = 12345L, dpsId = DEFAULT_DPS_ID)),
     status: HttpStatus = HttpStatus.OK,
     error: ErrorResponse = ErrorResponse(status = status.value()),
   ) {
