@@ -53,6 +53,8 @@ class ReleaseScheduleReconciliationIntTest(
       mappingApi.stubGetReleaseDetailsMappings(response = mappings)
     }
 
+    private suspend fun entityMismatches() = reconciliationService.checkPrisonersMatch(offenderNo).filterNot { it.type == "MISSING_MAPPING_RELEASE" }
+
     @Test
     fun `should report no mismatches when the current release and history match`() = runTest {
       stub(
@@ -64,7 +66,7 @@ class ReleaseScheduleReconciliationIntTest(
         mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId1), ReleaseDetailsBookingMappingDto(2L, currentId2)),
       )
 
-      assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+      assertThat(entityMismatches()).isEmpty()
       verify(telemetryClient, never()).trackEvent(eq("release-schedule-reconciliation-mismatch"), any(), isNull())
     }
 
@@ -79,7 +81,7 @@ class ReleaseScheduleReconciliationIntTest(
         mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId1)),
       )
 
-      assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+      assertThat(entityMismatches()).isEmpty()
     }
 
     @Test
@@ -90,7 +92,7 @@ class ReleaseScheduleReconciliationIntTest(
         mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId1)),
       )
 
-      assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+      assertThat(entityMismatches()).isEmpty()
     }
 
     @Test
@@ -101,7 +103,7 @@ class ReleaseScheduleReconciliationIntTest(
         mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId1)),
       )
 
-      with(reconciliationService.checkPrisonersMatch(offenderNo).single() as MismatchedPrisonerReleaseIds) {
+      with(entityMismatches().single() as MismatchedPrisonerReleaseIds) {
         assertThat(type).isEqualTo("CURRENT_RELEASE")
         assertThat(nomisCount).isEqualTo(1)
         assertThat(dpsCount).isEqualTo(0)
@@ -123,7 +125,7 @@ class ReleaseScheduleReconciliationIntTest(
         mappings = listOf(),
       )
 
-      with(reconciliationService.checkPrisonersMatch(offenderNo).single() as MismatchedPrisonerReleaseIds) {
+      with(entityMismatches().single() as MismatchedPrisonerReleaseIds) {
         assertThat(type).isEqualTo("CURRENT_RELEASE")
         assertThat(nomisCount).isEqualTo(0)
         assertThat(dpsCount).isEqualTo(1)
@@ -140,7 +142,7 @@ class ReleaseScheduleReconciliationIntTest(
         mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId1)),
       )
 
-      with(reconciliationService.checkPrisonersMatch(offenderNo).single() as MismatchedPrisonerReleaseIds) {
+      with(entityMismatches().single() as MismatchedPrisonerReleaseIds) {
         assertThat(nomisCount).isEqualTo(dpsCount)
         assertThat(unexpectedNomisIds).isEqualTo("[1]")
         assertThat(unexpectedDpsIds).isEqualTo("[$currentId2]")
@@ -155,7 +157,7 @@ class ReleaseScheduleReconciliationIntTest(
         mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId1)),
       )
 
-      with(reconciliationService.checkPrisonersMatch(offenderNo).single() as MismatchedPrisonerReleaseIds) {
+      with(entityMismatches().single() as MismatchedPrisonerReleaseIds) {
         assertThat(type).isEqualTo("RELEASE_HISTORY")
         assertThat(nomisCount).isEqualTo(2)
         assertThat(dpsCount).isEqualTo(1)
@@ -180,10 +182,72 @@ class ReleaseScheduleReconciliationIntTest(
         mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId1)),
       )
 
-      with(reconciliationService.checkPrisonersMatch(offenderNo).single() as MismatchedPrisonerReleaseIds) {
+      with(entityMismatches().single() as MismatchedPrisonerReleaseIds) {
         assertThat(type).isEqualTo("RELEASE_HISTORY")
         assertThat(nomisCount).isEqualTo(0)
         assertThat(dpsCount).isEqualTo(1)
+      }
+    }
+  }
+
+  @Nested
+  inner class MissingMappings {
+    private val offenderNo = "A0001TZ"
+    private val currentId1 = UUID.randomUUID()
+    private val currentId2 = UUID.randomUUID()
+
+    @BeforeEach
+    fun setUp() {
+      reset(telemetryClient)
+    }
+
+    private fun stub(nomis: List<BookingReleaseResponse>, dps: List<SyncRelease>, mappings: List<ReleaseDetailsBookingMappingDto>) {
+      nomisApi.stubGetOffenderRelease(offenderNo, offenderReleaseResponse(offenderNo, nomis))
+      dpsApi.stubReconciliation(offenderNo, reconciliationResponse(*dps.toTypedArray()))
+      mappingApi.stubGetReleaseDetailsMappings(response = mappings)
+    }
+
+    private val twoBookings = listOf(
+      bookingReleaseResponse(1L, history = listOf(), latestBooking = false),
+      bookingReleaseResponse(2L, history = listOf()),
+    )
+    private val twoReleases = listOf(syncRelease(1L, null, currentId1), syncRelease(2L, null, currentId2))
+
+    @Test
+    fun `should report no missing mappings when every booking is mapped to a DPS release`() = runTest {
+      stub(twoBookings, twoReleases, listOf(ReleaseDetailsBookingMappingDto(1L, currentId1), ReleaseDetailsBookingMappingDto(2L, currentId2)))
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+    }
+
+    @Test
+    fun `should report a booking with no mapping, including an earlier booking`() = runTest {
+      stub(twoBookings, twoReleases, listOf(ReleaseDetailsBookingMappingDto(2L, currentId2)))
+
+      with(reconciliationService.checkPrisonersMatch(offenderNo).single() as MismatchedPrisonerReleaseIds) {
+        assertThat(type).isEqualTo("MISSING_MAPPING_RELEASE")
+        assertThat(nomisCount).isEqualTo(2)
+        assertThat(dpsCount).isEqualTo(2)
+        assertThat(unexpectedNomisIds).isEqualTo("[1]")
+        assertThat(unexpectedDpsIds).isNull()
+      }
+      verify(telemetryClient).trackEvent(
+        eq("release-schedule-reconciliation-mismatch"),
+        check {
+          assertThat(it).containsEntry("type", "MISSING_MAPPING_RELEASE").containsEntry("unexpected-nomis-ids", "[1]")
+          assertThat(it).doesNotContainKey("unexpected-dps-ids")
+        },
+        isNull(),
+      )
+    }
+
+    @Test
+    fun `should report a booking mapped to a release that DPS does not have`() = runTest {
+      stub(twoBookings, twoReleases, listOf(ReleaseDetailsBookingMappingDto(1L, UUID.randomUUID()), ReleaseDetailsBookingMappingDto(2L, currentId2)))
+
+      with(reconciliationService.checkPrisonersMatch(offenderNo).single() as MismatchedPrisonerReleaseIds) {
+        assertThat(type).isEqualTo("MISSING_MAPPING_RELEASE")
+        assertThat(unexpectedNomisIds).isEqualTo("[1]")
       }
     }
   }
