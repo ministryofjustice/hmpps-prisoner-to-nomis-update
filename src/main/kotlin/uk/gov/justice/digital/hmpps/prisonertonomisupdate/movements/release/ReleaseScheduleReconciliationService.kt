@@ -7,8 +7,10 @@ import kotlinx.coroutines.withContext
 import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.ReconciliationNames
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.findMatches
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.findMissing
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.CURRENT_RELEASE
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.MISSING_MAPPING_RELEASE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.RELEASE_HISTORY
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReleaseDetailsBookingMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderReleaseResponse
@@ -43,8 +45,9 @@ class ReleaseScheduleReconciliationService(
     suppressTelemetry: Boolean,
   ): List<MismatchedPrisonerReleases> {
     val mismatchedEntities = findMismatchedEntities(offenderNo, nomisReleases, dpsReleases, mappings)
+    val mismatchedMappings = findMissingMappings(offenderNo, nomisReleases, dpsReleases, mappings)
     if (!suppressTelemetry) {
-      mismatchedEntities.forEach {
+      (mismatchedEntities + mismatchedMappings).forEach {
         telemetryClient.trackEvent(
           "${names.telemetryPrefix}-mismatch",
           mapOf(
@@ -62,6 +65,7 @@ class ReleaseScheduleReconciliationService(
 
     return buildList {
       addAll(mismatchedEntities)
+      addAll(mismatchedMappings)
     }
   }
 
@@ -106,6 +110,36 @@ class ReleaseScheduleReconciliationService(
     }
 
     return mismatches
+  }
+
+  // Every booking's current release is mapped, including those of earlier bookings (which are history when reconciling entities)
+  private fun findMissingMappings(
+    offenderNo: String,
+    nomisReleases: OffenderReleaseResponse,
+    dpsReleases: ReconciliationResponse,
+    mappings: List<ReleaseDetailsBookingMappingDto>,
+  ): List<MismatchedPrisonerReleaseIds> {
+    val nomisBookingIds = nomisReleases.bookings.filter { it.releaseDetails != null }.map { it.bookingId }
+    val dpsReleaseIds = dpsReleases.releases.mapNotNull { it.release.dpsId }
+    val unmatchedBookingIds = nomisBookingIds - mappings.matchingReleases(nomisBookingIds, dpsReleaseIds).map { it.first }.toSet()
+    if (unmatchedBookingIds.isEmpty()) return emptyList()
+
+    return listOf(
+      MismatchedPrisonerReleaseIds(
+        offenderNo = offenderNo,
+        type = MISSING_MAPPING_RELEASE,
+        nomisCount = nomisBookingIds.size,
+        dpsCount = dpsReleaseIds.size,
+        unexpectedNomisIds = unmatchedBookingIds.toString(),
+      ),
+    )
+  }
+
+  private fun List<ReleaseDetailsBookingMappingDto>.matchingReleases(
+    nomisBookingIds: List<Long>,
+    dpsReleaseIds: List<UUID>,
+  ) = findMatches(nomisBookingIds, dpsReleaseIds) { nomisId ->
+    this.find { it.bookingId == nomisId }?.dpsId
   }
 
   private fun List<ReleaseDetailsBookingMappingDto>.unexpectedNomisReleases(
@@ -160,5 +194,6 @@ class MismatchedPrisonerReleaseIds(
   enum class Type {
     CURRENT_RELEASE,
     RELEASE_HISTORY,
+    MISSING_MAPPING_RELEASE,
   }
 }
