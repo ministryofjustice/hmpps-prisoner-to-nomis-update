@@ -236,6 +236,14 @@ generic-service:
     - name: property-recon
       type: PROPERTY_RECON
       schedule: "00 6 * * SUN"
+    - name: release-schedule-active-recon
+      type: RELEASE_SCHEDULE_ACTIVE_RECON
+      schedule: "00 00 * * MON,TUE,WED,THU,FRI,SAT"
+      suspend: true
+    - name: release-schedule-all-recon
+      type: RELEASE_SCHEDULE_ALL_RECON
+      schedule: "00 00 * * *"
+      suspend: true
     - name: sentencing-recon
       type: SENTENCING_RECON
       schedule: "50 1 * * *"
