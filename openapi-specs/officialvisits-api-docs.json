@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-18.1382.0e4ac72"
+    "version" : "2026-12-17.1423.2134c2f"
   },
   "servers" : [ {
     "url" : "https://official-visits-api-dev.hmpps.service.justice.gov.uk",
@@ -4316,7 +4316,7 @@
           },
           "updatedBy" : {
             "type" : [ "string", "null" ],
-            "description" : "User who Updated the entry",
+            "description" : "User who updated the entry. If omitted or null, the stored updater is cleared.",
             "example" : "admin"
           },
           "updatedTime" : {
@@ -4326,7 +4326,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "dpsLocationId", "updatedBy", "updatedTime" ]
+        "required" : [ "dpsLocationId" ]
       },
       "SyncVisitSlot" : {
         "type" : "object",
@@ -4441,7 +4441,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "dayCode", "effectiveDate", "endTime", "prisonCode", "startTime", "updatedBy", "updatedTime" ]
+        "required" : [ "dayCode", "effectiveDate", "endTime", "prisonCode", "startTime", "updatedBy" ]
       },
       "SyncTimeSlot" : {
         "type" : "object",
@@ -4632,7 +4632,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "currentTerm", "dpsLocationId", "endTime", "offenderBookId", "offenderVisitId", "prisonCode", "prisonVisitSlotId", "prisonerNumber", "startTime", "updateDateTime", "updateUsername", "visitDate", "visitStatusCode" ]
+        "required" : [ "dpsLocationId", "endTime", "offenderBookId", "offenderVisitId", "prisonCode", "prisonVisitSlotId", "prisonerNumber", "startTime", "updateDateTime", "updateUsername", "visitDate", "visitStatusCode" ]
       },
       "VisitCompletionType" : {
         "type" : "string",
@@ -5147,7 +5147,7 @@
             } ]
           }
         },
-        "required" : [ "officialVisitorId", "relationshipCode", "visitorTypeCode" ]
+        "required" : [ "relationshipCode", "visitorTypeCode" ]
       },
       "VisitorEquipment" : {
         "type" : "object",
@@ -5479,7 +5479,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "createdBy", "createdTime", "dpsLocationId", "prisonTimeSlotId" ]
+        "required" : [ "createdBy", "dpsLocationId", "prisonTimeSlotId" ]
       },
       "SyncCreateTimeSlotRequest" : {
         "type" : "object",
@@ -5531,7 +5531,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "createdBy", "createdTime", "dayCode", "effectiveDate", "endTime", "prisonCode", "startTime" ]
+        "required" : [ "createdBy", "dayCode", "effectiveDate", "endTime", "prisonCode", "startTime" ]
       },
       "SyncCreateOfficialVisitRequest" : {
         "type" : "object",
@@ -5660,7 +5660,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "createDateTime", "createUsername", "currentTerm", "dpsLocationId", "endTime", "offenderBookId", "offenderVisitId", "prisonCode", "prisonVisitSlotId", "prisonerNumber", "startTime", "visitDate", "visitStatusCode" ]
+        "required" : [ "createUsername", "dpsLocationId", "endTime", "offenderBookId", "offenderVisitId", "prisonCode", "prisonVisitSlotId", "prisonerNumber", "startTime", "visitDate" ]
       },
       "DuplicateOffenderVisitIdErrorResponse" : {
         "type" : "object",
@@ -5755,7 +5755,7 @@
             "minLength" : 1
           }
         },
-        "required" : [ "createDateTime", "createUsername", "offenderVisitVisitorId", "personId" ]
+        "required" : [ "createUsername", "offenderVisitVisitorId", "personId" ]
       },
       "MigrateVisitRequest" : {
         "type" : "object",
@@ -5902,7 +5902,7 @@
             }
           }
         },
-        "required" : [ "createDateTime", "createUsername", "currentTerm", "dpsLocationId", "endTime", "offenderBookId", "offenderVisitId", "prisonCode", "prisonVisitSlotId", "prisonerNumber", "startTime", "visitDate", "visitStatusCode", "visitors" ]
+        "required" : [ "currentTerm", "dpsLocationId", "endTime", "offenderBookId", "offenderVisitId", "prisonCode", "prisonVisitSlotId", "prisonerNumber", "startTime", "visitDate", "visitStatusCode" ]
       },
       "MigrateVisitor" : {
         "type" : "object",
@@ -5991,7 +5991,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "createDateTime", "createUsername", "offenderVisitVisitorId", "personId" ]
+        "required" : [ "offenderVisitVisitorId", "personId" ]
       },
       "RepairPrisonerVisitsRequest" : {
         "type" : "object",
@@ -6802,7 +6802,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "emailAddresses", "notificationType" ]
+        "required" : [ "notificationType" ]
       },
       "NotificationRecipient" : {
         "type" : "object",
@@ -7025,7 +7025,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "dayCode", "effectiveDate", "endTime", "prisonCode", "startTime", "timeSlotSeq", "visitSlots" ]
+        "required" : [ "dayCode", "effectiveDate", "endTime", "prisonCode", "startTime", "timeSlotSeq" ]
       },
       "MigrateVisitSlot" : {
         "type" : "object",
