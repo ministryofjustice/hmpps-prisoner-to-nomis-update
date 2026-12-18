@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-03.762.6c305d6"
+    "version" : "2026-12-17.773.4466584"
   },
   "servers" : [ {
     "url" : "/",
@@ -5165,9 +5165,14 @@
             "type" : "string",
             "description" : "The username of who started the review",
             "example" : "SCARTER"
+          },
+          "cancellable" : {
+            "type" : "boolean",
+            "description" : "Whether the review can be cancelled. Only a review with no rating yet can be cancelled: once an interim rating has been confirmed it has been sent to NOMIS and the review must be completed instead",
+            "example" : true
           }
         },
-        "required" : [ "prisonerNumber", "reviewId", "startedBy", "startedOn" ]
+        "required" : [ "cancellable", "prisonerNumber", "reviewId", "startedBy", "startedOn" ]
       },
       "CsraReviewsInProgress" : {
         "type" : "object",
