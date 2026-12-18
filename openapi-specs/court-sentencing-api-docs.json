@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-16.3171.4ef8a45"
+    "version" : "2026-12-17.3179.b741a90"
   },
   "servers" : [ {
     "url" : "https://remand-and-sentencing-api.hmpps.service.justice.gov.uk",
@@ -8682,7 +8682,7 @@
             "type" : [ "boolean", "null" ]
           }
         },
-        "required" : [ "eventType", "isBreach", "prisonerId" ]
+        "required" : [ "eventType", "prisonerId" ]
       },
       "LegacyLinkCase" : {
         "type" : "object",
@@ -8784,7 +8784,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:56.921053262"
+            "example" : "06:45:01.721524369"
           },
           "outcomeDispositionCode" : {
             "type" : [ "string", "null" ]
@@ -9256,7 +9256,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:56.921053262"
+            "example" : "06:45:01.721524369"
           },
           "courtCode" : {
             "type" : "string"
@@ -11022,7 +11022,7 @@
         "properties" : {
           "type" : {
             "type" : "string",
-            "enum" : [ "MULTIPLE_CASE_REFERENCES", "REMAND_WARRANT", "SENTENCING_WARRANT", "NEW_REMAND_APPEARANCE_ON_EXISTING_CASE", "NEW_SENTENCING_APPEARANCE_ON_EXISTING_CASE" ]
+            "enum" : [ "MULTIPLE_CASE_REFERENCES", "REMAND_WARRANT", "SENTENCING_WARRANT", "EXISTING_CASE_MATCHING_CHARGES", "EXISTING_CASE_DIFFERENT_CHARGES", "MIXED_WARRANTS" ]
           },
           "enabled" : {
             "type" : "boolean"
@@ -12471,7 +12471,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:56.921053262"
+            "example" : "06:45:01.721524369"
           },
           "courtCode" : {
             "type" : "string"
@@ -13365,7 +13365,7 @@
           },
           "appearanceTime" : {
             "type" : "string",
-            "example" : "06:44:56.921053262"
+            "example" : "06:45:01.721524369"
           },
           "nomisOutcomeCode" : {
             "type" : [ "string", "null" ]
@@ -13444,7 +13444,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:56.921053262"
+            "example" : "06:45:01.721524369"
           },
           "courtId" : {
             "type" : "string"
@@ -13599,7 +13599,7 @@
           },
           "appearanceTime" : {
             "type" : "string",
-            "example" : "06:44:56.921053262"
+            "example" : "06:45:01.721524369"
           },
           "charges" : {
             "type" : "array",
@@ -13639,7 +13639,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:56.921053262"
+            "example" : "06:45:01.721524369"
           },
           "courtId" : {
             "type" : "string"
@@ -14293,7 +14293,7 @@
           },
           "appearanceTime" : {
             "type" : [ "string", "null" ],
-            "example" : "06:44:56.921053262"
+            "example" : "06:45:01.721524369"
           },
           "courtCode" : {
             "type" : [ "string", "null" ]
