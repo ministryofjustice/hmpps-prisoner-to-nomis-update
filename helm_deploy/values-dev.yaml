@@ -97,6 +97,10 @@ generic-service:
       type: AGENCY_RECON
       schedule: "30 6 * * *"
       suspend: true
+    - name: bedassignment-full-recon
+      type: BED_ASSIGNMENT_FULL_RECON
+      schedule: "5 22 * * *"
+      suspend: true
     - name: legal-status-act-recon
       type: LEGAL_STATUS_ACTIVE_RECON
       schedule: "30 20 * * *"
