@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-12-15.6795.ab577d6"
+    "version" : "2026-12-17.6848.055e9b1"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -2117,6 +2117,56 @@
         } ]
       }
     },
+    "/person/reference-data/title-codes" : {
+      "get" : {
+        "tags" : [ "Canonical" ],
+        "description" : "Retrieve list of title codes. Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getTitleCodes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/reference-data/sex-codes" : {
+      "get" : {
+        "tags" : [ "Canonical" ],
+        "description" : "Retrieve list of sex codes. Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getSexCodes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
     "/person/reference-data/religion-codes" : {
       "get" : {
         "tags" : [ "Canonical" ],
@@ -2139,6 +2189,81 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/ReferenceDataWithActiveResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/reference-data/name-types" : {
+      "get" : {
+        "tags" : [ "Canonical" ],
+        "description" : "Retrieve list of name types. Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getNameTypes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/reference-data/identifier-types" : {
+      "get" : {
+        "tags" : [ "Canonical" ],
+        "description" : "Retrieve list of identifier types. Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getIdentifierTypes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/reference-data/ethnicity-codes" : {
+      "get" : {
+        "tags" : [ "Canonical" ],
+        "description" : "Retrieve list of ethnicity codes. Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getEthnicityCodes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
                   }
                 }
               }
@@ -2362,6 +2487,156 @@
                 "schema" : {
                   "type" : "string",
                   "format" : "binary"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/prison/reference-data/title-codes" : {
+      "get" : {
+        "tags" : [ "Prison" ],
+        "description" : "Retrieve list of title codes represented in prison (NOMIS). Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getPrisonTitleCodes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/prison/reference-data/identifier-types" : {
+      "get" : {
+        "tags" : [ "Prison" ],
+        "description" : "Retrieve list of identifier types represented in prison (NOMIS). Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getPrisonIdentifierTypes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/prison/reference-data/ethnicity-codes" : {
+      "get" : {
+        "tags" : [ "Prison" ],
+        "description" : "Retrieve list of ethnicity codes represented in prison (NOMIS). Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getPrisonEthnicityCodes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/prison/reference-data/country-codes" : {
+      "get" : {
+        "tags" : [ "Prison" ],
+        "description" : "Retrieve list of country codes represented in prison (NOMIS). Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getPrisonCountryCodes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/prison/reference-data/alias-suffixes" : {
+      "get" : {
+        "tags" : [ "Prison" ],
+        "description" : "Retrieve list of prison alias suffixes. Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getPrisonAliasSuffixes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/prison/reference-data/alias-name-types" : {
+      "get" : {
+        "tags" : [ "Prison" ],
+        "description" : "Retrieve list of prison alias name types. Role required is **ROLE_CORE_PERSON_RECORD_API__RO**. ",
+        "operationId" : "getPrisonAliasNameTypes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReferenceDataResponse"
+                  }
                 }
               }
             }
@@ -4488,6 +4763,11 @@
             "description" : "The address postcode. Previously `postalCode` in Prison API",
             "example" : "LI1 5TH"
           },
+          "uprn" : {
+            "type" : [ "string", "null" ],
+            "description" : "The address unique property reference number",
+            "example" : "100120991537"
+          },
           "statusCode" : {
             "type" : "string",
             "description" : "The address status code. `primary` in Prison API is M, `mail` in Prison API is MA and both selected is PM.",
@@ -5165,6 +5445,18 @@
           }
         }
       },
+      "ReferenceDataResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "description" ]
+      },
       "ReferenceDataWithActiveResponse" : {
         "type" : "object",
         "properties" : {
@@ -5179,18 +5471,6 @@
           }
         },
         "required" : [ "active", "code", "description" ]
-      },
-      "ReferenceDataResponse" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "string"
-          },
-          "description" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "code", "description" ]
       },
       "PrisonIdentifierResponse" : {
         "type" : "object",
