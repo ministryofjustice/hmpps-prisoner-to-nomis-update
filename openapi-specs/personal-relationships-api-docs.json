@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-18.454.c7e36b7"
+    "version" : "2026-12-17.496.9728f29"
   },
   "servers" : [ {
     "url" : "/",
@@ -8028,7 +8028,7 @@
       "get" : {
         "tags" : [ "Contacts" ],
         "summary" : "Search contacts",
-        "description" : "Search contacts by name, date of birth, contact ID or list of contactIds. Partial name searches without a date of birth are limited to the configured number of matching contacts (2,000 by default), before sorting and pagination.",
+        "description" : "Search contacts by name, date of birth, contact ID or list of contactIds. For PARTIAL searches, each nonblank name must contain at least 3 characters after trimming. Partial name searches without a date of birth are limited to the configured number of matching contacts (2,000 by default), before sorting and pagination.",
         "operationId" : "searchContacts",
         "parameters" : [ {
           "name" : "lastName",
@@ -8594,7 +8594,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "active", "approvedVisitor", "contactId", "contactType", "currentTerm", "emergencyContact", "nextOfKin", "prisonerNumber", "relationshipType", "updatedTime" ]
+        "required" : [ "contactId", "contactType", "emergencyContact", "nextOfKin", "prisonerNumber", "relationshipType", "updatedTime" ]
       },
       "SyncPrisonerContact" : {
         "type" : "object",
@@ -8981,7 +8981,7 @@
             "writeOnly" : true
           }
         },
-        "required" : [ "firstName", "isStaff", "lastName", "remitter", "updatedBy", "updatedTime" ]
+        "required" : [ "firstName", "lastName", "updatedBy", "updatedTime" ]
       },
       "SyncContact" : {
         "type" : "object",
@@ -9568,7 +9568,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "contactId", "primaryAddress", "updatedBy", "updatedTime", "verified" ]
+        "required" : [ "contactId", "primaryAddress", "updatedBy", "updatedTime" ]
       },
       "SyncContactAddress" : {
         "type" : "object",
@@ -10596,7 +10596,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "countryCode", "primaryAddress", "verified" ]
+        "required" : [ "countryCode", "primaryAddress" ]
       },
       "ContactAddressResponse" : {
         "type" : "object",
@@ -11211,7 +11211,7 @@
             "writeOnly" : true
           }
         },
-        "required" : [ "createdBy", "createdTime", "firstName", "isStaff", "lastName", "personId", "remitter" ]
+        "required" : [ "createdBy", "firstName", "lastName", "personId" ]
       },
       "SyncCreateContactRestrictionRequest" : {
         "type" : "object",
@@ -11257,7 +11257,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "contactId", "createdBy", "createdTime", "restrictionType" ]
+        "required" : [ "contactId", "createdBy", "restrictionType" ]
       },
       "SyncCreateContactPhoneRequest" : {
         "type" : "object",
@@ -11296,7 +11296,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "contactId", "createdBy", "createdTime", "phoneNumber", "phoneType" ]
+        "required" : [ "contactId", "createdBy", "phoneNumber", "phoneType" ]
       },
       "SyncCreateContactIdentityRequest" : {
         "type" : "object",
@@ -11335,7 +11335,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "contactId", "createdBy", "createdTime", "identityType", "identityValue" ]
+        "required" : [ "contactId", "createdBy", "identityType", "identityValue" ]
       },
       "SyncCreateContactEmailRequest" : {
         "type" : "object",
@@ -11364,7 +11364,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "contactId", "createdBy", "createdTime", "emailAddress" ]
+        "required" : [ "contactId", "createdBy", "emailAddress" ]
       },
       "SyncCreateContactAddressRequest" : {
         "type" : "object",
@@ -11470,7 +11470,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "contactId", "createdBy", "createdTime", "primaryAddress" ]
+        "required" : [ "contactId", "createdBy" ]
       },
       "SyncCreateContactAddressPhoneRequest" : {
         "type" : "object",
@@ -11509,7 +11509,7 @@
             "example" : "2024-01-01T00:00:00Z"
           }
         },
-        "required" : [ "contactAddressId", "createdBy", "createdTime", "phoneNumber", "phoneType" ]
+        "required" : [ "contactAddressId", "createdBy", "phoneNumber", "phoneType" ]
       },
       "CodedValue" : {
         "type" : "object",
@@ -11642,7 +11642,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "active", "approvedVisitor", "contactId", "contactType", "currentTerm", "emergencyContact", "id", "nextOfKin", "prisonerNumber", "relationshipType", "restrictions" ]
+        "required" : [ "active", "approvedVisitor", "contactId", "contactType", "currentTerm", "emergencyContact", "id", "nextOfKin", "prisonerNumber", "relationshipType" ]
       },
       "SyncRelationshipRestriction" : {
         "type" : "object",
@@ -12515,7 +12515,7 @@
             }
           }
         },
-        "required" : [ "history", "prisonerNumber" ]
+        "required" : [ "prisonerNumber" ]
       },
       "NumberOfChildrenDetailsRequest" : {
         "type" : "object",
@@ -12615,7 +12615,7 @@
             }
           }
         },
-        "required" : [ "history", "prisonerNumber" ]
+        "required" : [ "prisonerNumber" ]
       },
       "PrisonerDomesticStatusMigrationResponse" : {
         "type" : "object",
@@ -12787,7 +12787,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "addressId", "mailAddress", "noFixedAddress", "phoneNumbers", "primaryAddress", "validatedPAF" ]
+        "required" : [ "addressId" ]
       },
       "MigrateContactRequest" : {
         "type" : "object",
@@ -12947,7 +12947,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "addresses", "contacts", "emailAddresses", "employments", "firstName", "identifiers", "interpreterRequired", "lastName", "personId", "phoneNumbers", "remitter", "restrictions", "staff" ]
+        "required" : [ "firstName", "lastName", "personId" ]
       },
       "MigrateEmailAddress" : {
         "type" : "object",
@@ -13029,7 +13029,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "active", "corporate", "sequence" ]
+        "required" : [ "corporate", "sequence" ]
       },
       "MigrateIdentifier" : {
         "type" : "object",
@@ -13271,7 +13271,7 @@
             "example" : "X999X"
           }
         },
-        "required" : [ "active", "approvedVisitor", "contactType", "currentTerm", "emergencyContact", "id", "nextOfKin", "prisonerNumber", "relationshipType", "restrictions" ]
+        "required" : [ "active", "approvedVisitor", "contactType", "currentTerm", "emergencyContact", "id", "nextOfKin", "prisonerNumber", "relationshipType" ]
       },
       "MigrateRestriction" : {
         "type" : "object",
@@ -13594,7 +13594,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "countryCode", "phoneNumbers", "primaryAddress" ]
+        "required" : [ "countryCode" ]
       },
       "CreateContactRequest" : {
         "type" : "object",
@@ -13647,7 +13647,7 @@
             "minLength" : 0
           },
           "interpreterRequired" : {
-            "type" : [ "boolean", "null" ],
+            "type" : "boolean",
             "description" : "Whether an interpreter is required for this contact",
             "example" : true
           },
@@ -13713,7 +13713,7 @@
             "writeOnly" : true
           }
         },
-        "required" : [ "firstName", "interpreterRequired", "isStaff", "lastName" ]
+        "required" : [ "firstName", "lastName" ]
       },
       "EmailAddress" : {
         "type" : "object",
@@ -14400,7 +14400,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "countryCode", "phoneNumbers", "primaryAddress" ]
+        "required" : [ "countryCode" ]
       },
       "CreateContactAddressPhoneRequest" : {
         "type" : "object",
