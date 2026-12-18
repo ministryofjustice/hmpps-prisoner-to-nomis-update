@@ -52,9 +52,13 @@ class LegalStatusNomisApiMockServer(private val jsonMapper: JsonMapper) {
       active: Boolean = true,
       comment: String? = null,
       createdAt: LocalDateTime = LocalDateTime.parse("2026-01-02T10:00:00"),
+      bookingBeginDate: LocalDateTime = LocalDateTime.parse("2026-01-01T09:00:00"),
+      bookingEndDate: LocalDateTime? = null,
     ) = ImprisonmentStatusResponse(
       bookingId = bookingId,
       bookingSequence = 1,
+      bookingBeginDate = bookingBeginDate,
+      bookingEndDate = bookingEndDate,
       sequence = sequence,
       offenderNo = offenderNo,
       prisonId = prisonId,
