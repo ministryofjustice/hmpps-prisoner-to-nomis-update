@@ -93,6 +93,17 @@ class BedAssignmentReconciliationServiceTest {
     }
 
     @Test
+    fun `missing locations return no mismatch`() = runTest {
+      stubAssignments(
+        listOf(nomis.copy(livingUnitDescription = null, livingUnitId = 12345)),
+        listOf(dps.copy(locationKey = "12345")),
+      )
+
+      assertThat(service.manualCheckBedAssignments(offenderNo)).isNull()
+      verifyNoInteractions(telemetryClient)
+    }
+
+    @Test
     fun `empty histories return no mismatch`() = runTest {
       stubAssignments(emptyList(), emptyList())
 

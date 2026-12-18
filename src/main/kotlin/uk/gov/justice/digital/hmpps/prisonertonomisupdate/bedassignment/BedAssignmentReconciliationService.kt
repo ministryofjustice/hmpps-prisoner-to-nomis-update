@@ -40,7 +40,7 @@ class BedAssignmentReconciliationService(
     val nomisFields = nomisAssignments.map {
       BedAssignmentFields(
         id = "${it.bookingId}-${it.sequence}",
-        livingUnit = it.livingUnitDescription,
+        livingUnit = it.livingUnitDescription ?: it.livingUnitId.toString(),
         startDate = it.assignmentDateTime,
         endDate = it.assignmentEndDateTime,
       )
