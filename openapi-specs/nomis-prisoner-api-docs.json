@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-15.2521.f0009f3"
+    "version" : "2026-12-18.2530.4ac67f8"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -44525,6 +44525,16 @@
             "description" : "The booking sequence, 1 is the current or latest booking",
             "example" : 1
           },
+          "bookingBeginDate" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "The date and time the booking began"
+          },
+          "bookingEndDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The date and time the booking ended, null if the booking has not ended. Normally the time is midnight"
+          },
           "sequence" : {
             "type" : "integer",
             "format" : "int64",
@@ -44582,7 +44592,7 @@
             "description" : "The date and time the record was last modified"
           }
         },
-        "required" : [ "active", "bookingId", "bookingSequence", "createdAt", "createdBy", "effectiveDateTime", "offenderNo", "prisonId", "sequence", "status" ]
+        "required" : [ "active", "bookingBeginDate", "bookingId", "bookingSequence", "createdAt", "createdBy", "effectiveDateTime", "offenderNo", "prisonId", "sequence", "status" ]
       },
       "CsraGetDto" : {
         "type" : "object",
@@ -50394,13 +50404,13 @@
             "type" : [ "integer", "null" ],
             "format" : "int64"
           },
-          "txnId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
           "txnEntrySeq" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "txnId" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "txnEntryDate" : {
             "type" : "string",
