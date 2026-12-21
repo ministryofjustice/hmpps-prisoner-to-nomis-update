@@ -19,7 +19,6 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.Mism
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_DTO_APPROVED_DATE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_DTO_MID_TERM_DATE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_REASON
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_STATUS
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_VERIFIED
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.CURRENT_RELEASE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.MISSING_MAPPING_RELEASE
@@ -181,7 +180,6 @@ class ReleaseScheduleReconciliationService(
     return listOfNotNull(
       if (details.releaseDate != dps.releaseDate) mismatch(RELEASE_DATE, details.releaseDate, dps.releaseDate) else null,
       if (details.reasonCode != dps.reasonCode) mismatch(RELEASE_REASON, details.reasonCode, dps.reasonCode) else null,
-      if (details.statusCode != dps.statusCode) mismatch(RELEASE_STATUS, details.statusCode, dps.statusCode) else null,
       if (details.comments != dps.comments) mismatch(RELEASE_COMMENT, details.comments, dps.comments) else null,
       if (details.verified != dps.verified) mismatch(RELEASE_VERIFIED, details.verified, dps.verified) else null,
       if (details.approvedReleaseDate != dps.approvedReleaseDate) mismatch(RELEASE_APPROVED_DATE, details.approvedReleaseDate, dps.approvedReleaseDate) else null,
@@ -294,7 +292,6 @@ class MismatchedPrisonerReleaseDetails(
   enum class Type {
     RELEASE_DATE,
     RELEASE_REASON,
-    RELEASE_STATUS,
     RELEASE_COMMENT,
     RELEASE_VERIFIED,
     RELEASE_APPROVED_DATE,
