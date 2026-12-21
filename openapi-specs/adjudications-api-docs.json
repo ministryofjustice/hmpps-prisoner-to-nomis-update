@@ -12,7 +12,7 @@
       "name" : "MIT",
       "url" : "https://opensource.org/license/mit-0"
     },
-    "version" : "2026-09-23.625.e3edb70"
+    "version" : "2026-12-18.772.f530512"
   },
   "servers" : [ {
     "url" : "/",
@@ -1672,6 +1672,102 @@
         "example" : "MDI"
       } ]
     },
+    "/queue-admin/retry-dlq-messages/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "retryDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RetryDlqMessagesBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RetryDlqMessagesResult"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Unexpected error",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "406" : {
+            "description" : "Not able to process the request because the header “Accept” does not match with any of the content types this endpoint can handle",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters" : [ {
+        "name" : "Active-Caseload",
+        "in" : "header",
+        "description" : "Current Caseload for request, to be used when making calls to a specific report",
+        "required" : false,
+        "schema" : {
+          "type" : "string"
+        },
+        "example" : "MDI"
+      } ]
+    },
     "/queue-admin/retry-all-dlqs" : {
       "put" : {
         "tags" : [ "hmpps-queue-resource" ],
@@ -1772,6 +1868,102 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PurgeQueueResult"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Unexpected error",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "406" : {
+            "description" : "Not able to process the request because the header “Accept” does not match with any of the content types this endpoint can handle",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters" : [ {
+        "name" : "Active-Caseload",
+        "in" : "header",
+        "description" : "Current Caseload for request, to be used when making calls to a specific report",
+        "required" : false,
+        "schema" : {
+          "type" : "string"
+        },
+        "example" : "MDI"
+      } ]
+    },
+    "/queue-admin/delete-dlq-messages/{dlqName}" : {
+      "put" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "deleteDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteDlqMessagesBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeleteDlqMessagesResult"
                 }
               }
             }
@@ -6759,6 +6951,108 @@
         "example" : "MDI"
       } ]
     },
+    "/queue-admin/search-dlq-messages/{dlqName}" : {
+      "get" : {
+        "tags" : [ "hmpps-queue-resource" ],
+        "operationId" : "searchDlqMessages",
+        "parameters" : [ {
+          "name" : "dlqName",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "filter",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "maxMessages",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchDlqResult"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Unexpected error",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "406" : {
+            "description" : "Not able to process the request because the header “Accept” does not match with any of the content types this endpoint can handle",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters" : [ {
+        "name" : "Active-Caseload",
+        "in" : "header",
+        "description" : "Current Caseload for request, to be used when making calls to a specific report",
+        "required" : false,
+        "schema" : {
+          "type" : "string"
+        },
+        "example" : "MDI"
+      } ]
+    },
     "/queue-admin/get-dlq-messages/{dlqName}" : {
       "get" : {
         "tags" : [ "hmpps-queue-resource" ],
@@ -7903,12 +8197,6 @@
             "format" : "int64",
             "description" : "The id of the hearing"
           },
-          "locationId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64",
-            "deprecated" : true,
-            "description" : "The id of the location of the hearing"
-          },
           "locationName" : {
             "type" : [ "string", "null" ],
             "deprecated" : true,
@@ -8002,12 +8290,6 @@
         "additionalProperties" : false,
         "description" : "Incident details",
         "properties" : {
-          "locationId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64",
-            "deprecated" : true,
-            "description" : "The id of the location the incident took place"
-          },
           "locationName" : {
             "type" : [ "string", "null" ],
             "description" : "The name of the location the incident took place"
@@ -9001,12 +9283,6 @@
         "additionalProperties" : false,
         "description" : "Request to add a hearing",
         "properties" : {
-          "locationId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64",
-            "deprecated" : true,
-            "description" : "The id of the location of the hearing"
-          },
           "locationUuid" : {
             "type" : "string",
             "format" : "uuid",
@@ -9171,6 +9447,46 @@
         },
         "required" : [ "messagesFoundCount" ]
       },
+      "RetryDlqMessagesBody" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messageIds" ]
+      },
+      "RetryDlqMessagesResult" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesRetriedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "retriedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notFoundMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messagesFoundCount", "messagesRetriedCount", "notFoundMessageIds", "retriedMessageIds" ]
+      },
       "PurgeQueueResult" : {
         "type" : "object",
         "additionalProperties" : false,
@@ -9181,6 +9497,52 @@
           }
         },
         "required" : [ "messagesFoundCount" ]
+      },
+      "DeleteDlqMessagesBody" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "properties" : {
+          "messageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "messageIds" ]
+      },
+      "DeleteDlqMessagesResult" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesDeletedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "deletedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notFoundMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "failedMessageIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "deletedMessageIds", "failedMessageIds", "messagesDeletedCount", "messagesFoundCount", "notFoundMessageIds" ]
       },
       "DamageDto" : {
         "type" : "object",
@@ -9536,12 +9898,6 @@
         "additionalProperties" : false,
         "description" : "Request to edit the incident details",
         "properties" : {
-          "locationId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64",
-            "deprecated" : true,
-            "description" : "The id of the location the incident took place"
-          },
           "locationUuid" : {
             "type" : "string",
             "format" : "uuid",
@@ -9858,12 +10214,6 @@
             "type" : [ "string", "null" ],
             "description" : "The optional agencyId where the prisoner now resides",
             "example" : "MDI"
-          },
-          "locationId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64",
-            "deprecated" : true,
-            "description" : "The id of the location the incident took place"
           },
           "locationUuid" : {
             "type" : "string",
@@ -10373,12 +10723,6 @@
             "description" : "reported adjudication status",
             "enum" : [ "ACCEPTED", "REJECTED", "AWAITING_REVIEW", "RETURNED", "UNSCHEDULED", "SCHEDULED", "REFER_POLICE", "REFER_INAD", "REFER_GOV", "PROSECUTION", "DISMISSED", "NOT_PROCEED", "ADJOURNED", "CHARGE_PROVED", "QUASHED", "INVALID_OUTCOME", "INVALID_SUSPENDED", "INVALID_ADA" ]
           },
-          "locationId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64",
-            "deprecated" : true,
-            "description" : "internal location id"
-          },
           "locationUuid" : {
             "type" : "string",
             "format" : "uuid",
@@ -10492,9 +10836,34 @@
           },
           "messageId" : {
             "type" : "string"
+          },
+          "approximateReceiveCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
         "required" : [ "body", "messageId" ]
+      },
+      "SearchDlqResult" : {
+        "type" : "object",
+        "additionalProperties" : false,
+        "properties" : {
+          "messagesFoundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messagesReturnedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DlqMessage"
+            }
+          }
+        },
+        "required" : [ "messages", "messagesFoundCount", "messagesReturnedCount" ]
       },
       "GetDlqResult" : {
         "type" : "object",
