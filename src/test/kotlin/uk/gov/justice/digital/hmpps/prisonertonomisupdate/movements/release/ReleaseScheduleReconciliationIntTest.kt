@@ -318,14 +318,20 @@ class ReleaseScheduleReconciliationIntTest(
 
       val mismatches = reconciliationService.checkPrisonersMatch(offenderNo).map { it as MismatchedPrisonerReleaseDetails }
       assertThat(mismatches.map { it.type }).containsExactlyInAnyOrder(
-        "RELEASE_DATE", "RELEASE_REASON", "RELEASE_STATUS", "RELEASE_COMMENT", "RELEASE_VERIFIED",
-        "RELEASE_APPROVED_DATE", "RELEASE_AUTO_DATE", "RELEASE_DTO_APPROVED_DATE", "RELEASE_DTO_MID_TERM_DATE",
+        "RELEASE_DATE",
+        "RELEASE_REASON",
+        "RELEASE_COMMENT",
+        "RELEASE_VERIFIED",
+        "RELEASE_APPROVED_DATE",
+        "RELEASE_AUTO_DATE",
+        "RELEASE_DTO_APPROVED_DATE",
+        "RELEASE_DTO_MID_TERM_DATE",
       )
       with(mismatches.single { it.type == "RELEASE_COMMENT" }) {
         assertThat(nomisValue).isEqualTo("Some release comment")
         assertThat(dpsValue).isEqualTo("Different")
       }
-      verify(telemetryClient, times(9)).trackEvent(eq("release-schedule-reconciliation-mismatch"), any(), isNull())
+      verify(telemetryClient, times(8)).trackEvent(eq("release-schedule-reconciliation-mismatch"), any(), isNull())
       verify(telemetryClient).trackEvent(
         eq("release-schedule-reconciliation-mismatch"),
         check {
@@ -346,7 +352,6 @@ class ReleaseScheduleReconciliationIntTest(
       assertThat(reconciliationService.checkPrisonersMatch(offenderNo).map { it.type }).containsExactlyInAnyOrder(
         "RELEASE_DATE",
         "RELEASE_REASON",
-        "RELEASE_STATUS",
         "RELEASE_COMMENT",
         "RELEASE_APPROVED_DATE",
         "RELEASE_AUTO_DATE",
