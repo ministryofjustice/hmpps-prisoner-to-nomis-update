@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-16.1409.0d5b014"
+    "version" : "2026-12-18.1416.b9a71bc"
   },
   "servers" : [ {
     "url" : "/",
@@ -5730,6 +5730,91 @@
           },
           "403" : {
             "description" : "Missing required role. Requires the ESTABLISHMENT_ROLL role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prison/roll-count/{prisonId}/summary" : {
+      "get" : {
+        "tags" : [ "Prison roll count" ],
+        "summary" : "Headline roll count figures for a specific prison",
+        "description" : "Requires role ESTABLISHMENT_ROLL. The figures follow the same rules as the full roll count but are kept for a few minutes, so they can be slightly behind it. Callers should not cache them again.",
+        "operationId" : "getPrisonRollSummary",
+        "parameters" : [ {
+          "name" : "prisonId",
+          "in" : "path",
+          "description" : "Prison Id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Prison Id",
+            "example" : "MDI",
+            "maxLength" : 5,
+            "minLength" : 3,
+            "pattern" : "^[A-Z]{2}I|ZZGHI$"
+          },
+          "example" : "MDI"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Returns the headline roll count figures for a specific prison",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrisonRollSummary"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid prison ID",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the ESTABLISHMENT_ROLL role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Prison not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504" : {
+            "description" : "The figures could not be fetched in time",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -13841,6 +13926,42 @@
           }
         },
         "required" : [ "certified", "fullLocationPath", "key", "locationCode", "locationId", "locationType", "overcrowded", "overcrowdedBy", "rollCount" ]
+      },
+      "PrisonRollSummary" : {
+        "type" : "object",
+        "description" : "Headline roll count figures for a prison",
+        "properties" : {
+          "prisonId" : {
+            "type" : "string",
+            "description" : "Prison Id",
+            "example" : "MDI"
+          },
+          "numUnlockRollToday" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Unlock roll today",
+            "example" : 1002
+          },
+          "numCurrentPopulation" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Current population",
+            "example" : 1000
+          },
+          "numArrivedToday" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Arrived today",
+            "example" : 3
+          },
+          "numOutToday" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Out today",
+            "example" : 5
+          }
+        },
+        "required" : [ "numArrivedToday", "numCurrentPopulation", "numOutToday", "numUnlockRollToday", "prisonId" ]
       },
       "PrisonCellRollCount" : {
         "type" : "object",
