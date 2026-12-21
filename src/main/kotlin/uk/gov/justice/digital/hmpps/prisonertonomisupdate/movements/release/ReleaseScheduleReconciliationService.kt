@@ -16,8 +16,6 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.Mism
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_AUTO_DATE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_COMMENT
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_DATE
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_DTO_APPROVED_DATE
-import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_DTO_MID_TERM_DATE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_REASON
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseDetails.Type.RELEASE_VERIFIED
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.CURRENT_RELEASE
@@ -184,8 +182,6 @@ class ReleaseScheduleReconciliationService(
       if (details.verified != dps.verified) mismatch(RELEASE_VERIFIED, details.verified, dps.verified) else null,
       if (details.approvedReleaseDate != dps.approvedReleaseDate) mismatch(RELEASE_APPROVED_DATE, details.approvedReleaseDate, dps.approvedReleaseDate) else null,
       if (details.autoReleaseDate != dps.autoReleaseDate) mismatch(RELEASE_AUTO_DATE, details.autoReleaseDate, dps.autoReleaseDate) else null,
-      if (details.dtoApprovedDate != dps.dtoApprovedDate) mismatch(RELEASE_DTO_APPROVED_DATE, details.dtoApprovedDate, dps.dtoApprovedDate) else null,
-      if (details.dtoMidTermDate != dps.dtoMidTermDate) mismatch(RELEASE_DTO_MID_TERM_DATE, details.dtoMidTermDate, dps.dtoMidTermDate) else null,
     )
   }
 
@@ -296,7 +292,5 @@ class MismatchedPrisonerReleaseDetails(
     RELEASE_VERIFIED,
     RELEASE_APPROVED_DATE,
     RELEASE_AUTO_DATE,
-    RELEASE_DTO_APPROVED_DATE,
-    RELEASE_DTO_MID_TERM_DATE,
   }
 }
