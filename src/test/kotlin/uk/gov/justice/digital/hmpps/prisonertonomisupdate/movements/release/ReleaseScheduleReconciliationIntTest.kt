@@ -324,18 +324,16 @@ class ReleaseScheduleReconciliationIntTest(
         "RELEASE_VERIFIED",
         "RELEASE_APPROVED_DATE",
         "RELEASE_AUTO_DATE",
-        "RELEASE_DTO_APPROVED_DATE",
-        "RELEASE_DTO_MID_TERM_DATE",
       )
       with(mismatches.single { it.type == "RELEASE_COMMENT" }) {
         assertThat(nomisValue).isEqualTo("Some release comment")
         assertThat(dpsValue).isEqualTo("Different")
       }
-      verify(telemetryClient, times(8)).trackEvent(eq("release-schedule-reconciliation-mismatch"), any(), isNull())
+      verify(telemetryClient, times(6)).trackEvent(eq("release-schedule-reconciliation-mismatch"), any(), isNull())
       verify(telemetryClient).trackEvent(
         eq("release-schedule-reconciliation-mismatch"),
         check {
-          assertThat(it).containsEntry("type", "RELEASE_DTO_MID_TERM_DATE").containsEntry("nomisBookingId", "1").containsEntry("dpsId", "$currentId")
+          assertThat(it).containsEntry("type", "RELEASE_AUTO_DATE").containsEntry("nomisBookingId", "1").containsEntry("dpsId", "$currentId")
           assertThat(it).doesNotContainKey("nomisSequence")
         },
         isNull(),
@@ -355,8 +353,6 @@ class ReleaseScheduleReconciliationIntTest(
         "RELEASE_COMMENT",
         "RELEASE_APPROVED_DATE",
         "RELEASE_AUTO_DATE",
-        "RELEASE_DTO_APPROVED_DATE",
-        "RELEASE_DTO_MID_TERM_DATE",
       )
     }
 
@@ -373,8 +369,6 @@ class ReleaseScheduleReconciliationIntTest(
         "RELEASE_COMMENT",
         "RELEASE_APPROVED_DATE",
         "RELEASE_AUTO_DATE",
-        "RELEASE_DTO_APPROVED_DATE",
-        "RELEASE_DTO_MID_TERM_DATE",
       )
     }
 
