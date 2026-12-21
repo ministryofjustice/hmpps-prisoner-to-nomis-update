@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-15.1053.80a762e"
+    "version" : "2026-12-18.1060.5dc112a"
   },
   "servers" : [ {
     "url" : "https://nomis-sync-prisoner-mapping.hmpps.service.justice.gov.uk",
@@ -8263,6 +8263,53 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DuplicateMappingErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mapping/bed-assignments/booking-ids" : {
+      "post" : {
+        "tags" : [ "bed-assignment-mapping-resource" ],
+        "summary" : "Get mappings for a list of booking ids",
+        "description" : "Retrieves all bed assignment mappings for the given NOMIS booking ids. At least one booking id is required. Requires role NOMIS_MAPPING_API__SYNCHRONISATION__RW",
+        "operationId" : "getBedAssignmentMappingsByBookingIds",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int64"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Mappings returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BedAssignmentMappingDto"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "No booking ids supplied",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
                 }
               }
             }
