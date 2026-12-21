@@ -22,22 +22,21 @@ class StaffSynchronisationService(
     val log: Logger = LoggerFactory.getLogger(this::class.java)
   }
 
-  suspend fun usernameUpdated(event: StaffEvent) {
-    val staffId = event.additionalInformation.legacyStaffId
-    val dpsStaffId = event.additionalInformation.userId
-    val username = event.additionalInformation.username
-    val telemetry = mutableMapOf(
-      "nomisStaffId" to staffId.toString(),
-      "dpsStaffId" to dpsStaffId.toString(),
-      "username" to username,
-    )
-    log.debug(
-      "Not yet implemented - usernameUpdated - Synchronising staff username update for nomisStaffId: {}, dpsStaffId: {}, username: {}",
-      staffId,
-      dpsStaffId,
-      username,
-    )
-    telemetryClient.trackEvent("staff-username-updated-not-implemented", telemetry)
+  suspend fun userCreated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-user-created")
+
+  suspend fun usernameUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-username-updated")
+
+  suspend fun emailUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-email-updated")
+
+  suspend fun activeCaseloadUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-active-caseload-updated")
+
+  suspend fun accessibleCaseloadsUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-accessible-caseloads-updated")
+
+  suspend fun logonDateRecorded(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-logon-date-recorded")
+
+  private fun notImplemented(telemetry: Map<String, String>, telemetryName: String) {
+    log.debug("Not yet implemented - {} - {}", telemetryName, telemetry)
+    telemetryClient.trackEvent("$telemetryName-not-implemented", telemetry)
   }
 
   suspend fun accountLocked(event: StaffEvent) {
@@ -47,7 +46,7 @@ class StaffSynchronisationService(
     val telemetry = mutableMapOf(
       "nomisStaffId" to staffId.toString(),
       "dpsStaffId" to dpsStaffId.toString(),
-      "username" to username,
+      "username" to username!!,
     )
     track("staff-account-locked", telemetry) {
       nomisApiService.lockStaffUser(username)
@@ -61,7 +60,7 @@ class StaffSynchronisationService(
     val telemetry = mutableMapOf(
       "nomisStaffId" to staffId.toString(),
       "dpsStaffId" to dpsStaffId.toString(),
-      "username" to username,
+      "username" to username!!,
     )
     track("staff-account-unlocked", telemetry) {
       nomisApiService.unlockStaffUser(username)
@@ -74,9 +73,13 @@ class StaffSynchronisationService(
 data class StaffAdditionalInformation(
   val legacyStaffId: Long,
   val userId: UUID,
-  val username: String,
-  // TODO do we need this override val source: String,
-) // /: SourcedAdditionalData
+  val username: String? = null,
+)
+private fun StaffAdditionalInformation.toTelemetry() = listOfNotNull(
+  "nomisStaffId" to legacyStaffId.toString(),
+  "dpsStaffId" to userId.toString(),
+  username?.let { "username" to it },
+).toMap()
 
 data class StaffEvent(
   val eventType: String,
