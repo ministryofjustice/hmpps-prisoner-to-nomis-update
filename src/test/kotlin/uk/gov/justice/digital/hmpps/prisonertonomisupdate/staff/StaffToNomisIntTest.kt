@@ -31,6 +31,29 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
   private val username = "TEST_USER"
 
   @Nested
+  @DisplayName("prison-users.user.created")
+  inner class UserCreated {
+    @BeforeEach
+    fun setUp() {
+      publishStaffDomainEvent("prison-users.user.created", username)
+      waitForAnyProcessingToComplete("staff-user-created-not-implemented")
+    }
+
+    @Test
+    fun `will send telemetry showing the event was received`() {
+      verify(telemetryClient).trackEvent(
+        eq("staff-user-created-not-implemented"),
+        check {
+          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+          assertThat(it).containsEntry("username", username)
+        },
+        isNull(),
+      )
+    }
+  }
+
+  @Nested
   @DisplayName("prison-users.user.name.updated")
   inner class UsernameUpdated {
     @BeforeEach
@@ -43,6 +66,98 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
     fun `will send telemetry showing the event was received`() {
       verify(telemetryClient).trackEvent(
         eq("staff-username-updated-not-implemented"),
+        check {
+          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+          assertThat(it).doesNotContainKey("username")
+        },
+        isNull(),
+      )
+    }
+  }
+
+  @Nested
+  @DisplayName("prison-users.user.email.updated")
+  inner class EmailUpdated {
+    @BeforeEach
+    fun setUp() {
+      publishStaffDomainEvent("prison-users.user.email.updated")
+      waitForAnyProcessingToComplete("staff-email-updated-not-implemented")
+    }
+
+    @Test
+    fun `will send telemetry showing the event was received`() {
+      verify(telemetryClient).trackEvent(
+        eq("staff-email-updated-not-implemented"),
+        check {
+          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+          assertThat(it).doesNotContainKey("username")
+        },
+        isNull(),
+      )
+    }
+  }
+
+  @Nested
+  @DisplayName("prison-users.user.active.caseload.updated")
+  inner class ActiveCaseloadUpdated {
+    @BeforeEach
+    fun setUp() {
+      publishStaffDomainEvent("prison-users.user.active.caseload.updated", username)
+      waitForAnyProcessingToComplete("staff-active-caseload-updated-not-implemented")
+    }
+
+    @Test
+    fun `will send telemetry showing the event was received`() {
+      verify(telemetryClient).trackEvent(
+        eq("staff-active-caseload-updated-not-implemented"),
+        check {
+          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+          assertThat(it).containsEntry("username", username)
+        },
+        isNull(),
+      )
+    }
+  }
+
+  @Nested
+  @DisplayName("prison-users.user.accessible.caseloads.updated")
+  inner class AccessibleCaseloadsUpdated {
+    @BeforeEach
+    fun setUp() {
+      publishStaffDomainEvent("prison-users.user.accessible.caseloads.updated", username)
+      waitForAnyProcessingToComplete("staff-accessible-caseloads-updated-not-implemented")
+    }
+
+    @Test
+    fun `will send telemetry showing the event was received`() {
+      verify(telemetryClient).trackEvent(
+        eq("staff-accessible-caseloads-updated-not-implemented"),
+        check {
+          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+          assertThat(it).containsEntry("username", username)
+        },
+        isNull(),
+      )
+    }
+  }
+
+  @Nested
+  @DisplayName("prison-users.user.logon.date.recorded")
+  inner class LogonDateRecorded {
+    @BeforeEach
+    fun setUp() {
+      publishStaffDomainEvent("prison-users.user.logon.date.recorded", username)
+      waitForAnyProcessingToComplete("staff-logon-date-recorded-not-implemented")
+    }
+
+    @Test
+    fun `will send telemetry showing the event was received`() {
+      verify(telemetryClient).trackEvent(
+        eq("staff-logon-date-recorded-not-implemented"),
         check {
           assertThat(it).containsEntry("nomisStaffId", staffId.toString())
           assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
@@ -166,17 +281,17 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
     }
   }
 
-  private fun publishAccountLockedDomainEvent() = publishStaffDomainEvent("prison-users.user.account.locked")
-  private fun publishAccountUnlockedDomainEvent() = publishStaffDomainEvent("prison-users.user.account.unlocked")
+  private fun publishAccountLockedDomainEvent() = publishStaffDomainEvent("prison-users.user.account.locked", username)
+  private fun publishAccountUnlockedDomainEvent() = publishStaffDomainEvent("prison-users.user.account.unlocked", username)
 
-  private fun publishStaffDomainEvent(eventType: String) {
+  private fun publishStaffDomainEvent(eventType: String, username: String? = null) {
     val payload = """
       {
         "eventType": "$eventType",
         "additionalInformation": {
           "legacyStaffId": $staffId,
-          "userId": "$dpsStaffId",
-          "username": "$username"
+          "userId": "$dpsStaffId"
+          ${username?.let { """, "username": "$it"""" } ?: ""}
         }
       }
     """.trimIndent()

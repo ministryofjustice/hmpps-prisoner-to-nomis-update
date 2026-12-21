@@ -35,9 +35,14 @@ class StaffDomainEventListener(
     // TODO - Will this be set - check
     // val eventSource: EventSource? = sqsMessage.messageAttributes?.eventSource
     when (eventType) {
-      "prison-users.user.name.updated" -> service.usernameUpdated(message.fromJson())
+      "prison-users.user.accessible.caseloads.updated" -> service.accessibleCaseloadsUpdated(message.fromJson())
       "prison-users.user.account.locked" -> service.accountLocked(message.fromJson())
       "prison-users.user.account.unlocked" -> service.accountUnlocked(message.fromJson())
+      "prison-users.user.active.caseload.updated" -> service.activeCaseloadUpdated(message.fromJson())
+      "prison-users.user.created" -> service.userCreated(message.fromJson())
+      "prison-users.user.email.updated" -> service.emailUpdated(message.fromJson())
+      "prison-users.user.logon.date.recorded" -> service.logonDateRecorded(message.fromJson())
+      "prison-users.user.name.updated" -> service.usernameUpdated(message.fromJson())
       else -> log.info("Received a message I wasn't expecting: {}", eventType)
     }
   }

@@ -347,9 +347,14 @@ hmpps.sqs:
       subscribeTopicId: domainevents
       subscribeFilter: >-
         { "eventType":[
-            "prison-users.user.name.updated",
+            "prison-users.user.accessible.caseloads.updated",
             "prison-users.user.account.locked",
-            "prison-users.user.account.unlocked"
+            "prison-users.user.account.unlocked",
+            "prison-users.user.active.caseload.updated",
+            "prison-users.user.created",
+            "prison-users.user.email.updated",
+            "prison-users.user.logon.date.recorded",
+            "prison-users.user.name.updated"
         ]}
       dlqMaxReceiveCount: 1
       visibilityTimeout: 120
