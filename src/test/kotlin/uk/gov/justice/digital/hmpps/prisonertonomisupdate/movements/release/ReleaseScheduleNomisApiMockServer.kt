@@ -69,11 +69,12 @@ class ReleaseScheduleNomisApiMockServer(private val jsonMapper: JsonMapper) {
       releaseDetails: ReleaseDetailsResponse? = releaseDetailsResponse(bookingId),
       history: List<ReleaseDetailsHistoryResponse> = listOf(historyResponse(1, bookingId)),
       latestBooking: Boolean = true,
+      bookingBeginDate: LocalDateTime = createdAt(bookingId).minusHours(12),
     ) = BookingReleaseResponse(
       bookingId = bookingId,
       activeBooking = true,
       latestBooking = latestBooking,
-      bookingBeginDate = LocalDateTime.parse("2026-01-01T09:00:00"),
+      bookingBeginDate = bookingBeginDate,
       releaseDetails = releaseDetails,
       history = history,
     )

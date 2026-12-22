@@ -22,11 +22,13 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.Mism
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.MISSING_MAPPING_RELEASE
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.MismatchedPrisonerReleaseIds.Type.RELEASE_HISTORY
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReleaseDetailsBookingMappingDto
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.BookingReleaseResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.OffenderReleaseResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ReleaseDetailsResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.ReconciliationResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.SyncRelease
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.NomisApiService
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Service
@@ -236,8 +238,22 @@ class ReleaseScheduleReconciliationService(
   private fun OffenderReleaseResponse.latestBooking() = bookings.find { it.latestBooking }
   private fun OffenderReleaseResponse.currentBookingId() = latestBooking()?.takeIf { it.releaseDetails != null }?.bookingId
   private fun OffenderReleaseResponse.history() = bookings
-    .flatMap { bk -> listOfNotNull(bk.releaseDetails?.takeUnless { bk.latestBooking }?.let { NomisRelease(null, it) }) + bk.history.map { NomisRelease(it.sequence, it.details) } }
-    .sortedBy { it.details.audit.createDatetime }
+    .flatMap { bk ->
+      listOfNotNull(bk.releaseDetails?.takeUnless { bk.latestBooking }?.let { NomisRelease(null, it) to it.audit.createDatetime }) + bk.historyWithMigratedCreatedTimes()
+    }
+    .sortedBy { (_, created) -> created }
+    .map { (release, _) -> release }
+
+  /**
+   * Mirrors the migration to DPS: NOMIS stamps a history row with the time it was moved to history, which is when the next
+   * release was created. So the migration treats each row as created when the previous row was moved, and the first when the booking began.
+   */
+  private fun BookingReleaseResponse.historyWithMigratedCreatedTimes(): List<Pair<NomisRelease, LocalDateTime>> {
+    val sorted = history.sortedBy { it.sequence }
+    return sorted.mapIndexed { index, row ->
+      NomisRelease(row.sequence, row.details) to (sorted.getOrNull(index - 1)?.details?.audit?.createDatetime ?: bookingBeginDate)
+    }
+  }
 
   // The newest DPS release is current, unless it is mapped to an earlier booking because the latest booking has no release
   private fun ReconciliationResponse.currentRelease(latestBookingId: Long?, mappings: List<ReleaseDetailsBookingMappingDto>): SyncRelease? {
