@@ -429,6 +429,41 @@ class ReleaseScheduleReconciliationIntTest(
     }
 
     @Test
+    fun `should order later history as migrated, where each history release was created when the previous one was moved to history`() = runTest {
+      val earlierBookingCurrentId = UUID.randomUUID()
+      val history2Id = UUID.randomUUID()
+      // The earlier booking's release was created after history sequence 1 was moved, but before sequence 2 was moved
+      val earlierBooking = bookingReleaseResponse(
+        2L,
+        releaseDetails = releaseDetailsResponse(2L, createdAt = LocalDateTime.parse("2011-06-01T10:00:00")).copy(releaseDate = LocalDate.parse("2011-09-01")),
+        history = listOf(),
+        latestBooking = false,
+      )
+      val latestBooking = bookingReleaseResponse(
+        1L,
+        releaseDetails = nomisPopulated,
+        history = listOf(
+          ReleaseDetailsHistoryResponse(2, releaseDetailsResponse(1L, createdAt = LocalDateTime.parse("2012-01-01T10:00:00")).copy(releaseDate = LocalDate.parse("2011-03-01"))),
+          ReleaseDetailsHistoryResponse(1, releaseDetailsResponse(1L, createdAt = LocalDateTime.parse("2011-01-01T10:00:00")).copy(releaseDate = LocalDate.parse("2010-06-01"))),
+        ),
+        bookingBeginDate = LocalDateTime.parse("2010-01-01T10:00:00"),
+      )
+      nomisApi.stubGetOffenderRelease(offenderNo, offenderReleaseResponse(offenderNo, listOf(latestBooking, earlierBooking)))
+      dpsApi.stubReconciliation(
+        offenderNo,
+        reconciliationResponse(
+          syncRelease(1L, 1, historyId).copy(releaseDate = LocalDate.parse("2010-06-01")),
+          syncRelease(1L, 2, history2Id).copy(releaseDate = LocalDate.parse("2011-03-01")),
+          syncRelease(2L, null, earlierBookingCurrentId).copy(releaseDate = LocalDate.parse("2011-09-01")),
+          dpsPopulated,
+        ),
+      )
+      mappingApi.stubGetReleaseDetailsMappings(response = mappings + ReleaseDetailsBookingMappingDto(2L, earlierBookingCurrentId))
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+    }
+
+    @Test
     fun `should not compare history details when the number of history releases differs`() = runTest {
       stub(
         bookingReleaseResponse(1L, releaseDetails = nomisPopulated, history = listOf(historyResponse(1, 1L))),
