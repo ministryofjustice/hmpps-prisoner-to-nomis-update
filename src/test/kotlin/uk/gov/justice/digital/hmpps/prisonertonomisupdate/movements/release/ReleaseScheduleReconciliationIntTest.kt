@@ -90,6 +90,20 @@ class ReleaseScheduleReconciliationIntTest(
     }
 
     @Test
+    fun `should use the mapping to find the current release when an earlier booking has a newer release`() = runTest {
+      stub(
+        nomis = listOf(
+          bookingReleaseResponse(1L, history = listOf(), latestBooking = false),
+          bookingReleaseResponse(2L, history = listOf()),
+        ),
+        dps = listOf(syncRelease(2L, null, currentId2), syncRelease(1L, null, currentId1)),
+        mappings = listOf(ReleaseDetailsBookingMappingDto(1L, currentId1), ReleaseDetailsBookingMappingDto(2L, currentId2)),
+      )
+
+      assertThat(entityMismatches()).isEmpty()
+    }
+
+    @Test
     fun `should not rely on the legacy columns for a release created in DPS`() = runTest {
       stub(
         nomis = listOf(bookingReleaseResponse(1L, history = listOf())),

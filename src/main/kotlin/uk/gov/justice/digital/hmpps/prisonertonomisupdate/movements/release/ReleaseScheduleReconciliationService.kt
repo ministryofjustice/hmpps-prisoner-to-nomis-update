@@ -255,8 +255,15 @@ class ReleaseScheduleReconciliationService(
     }
   }
 
-  // The newest DPS release is current, unless it is mapped to an earlier booking because the latest booking has no release
+  /**
+   * The DPS release mapped to the latest booking is current. Bookings are not always created in date order, so the latest booking's
+   * release may be older than an earlier booking's. Without a mapping, the newest DPS release is current unless it is mapped to an
+   * earlier booking because the latest booking has no release.
+   */
   private fun ReconciliationResponse.currentRelease(latestBookingId: Long?, mappings: List<ReleaseDetailsBookingMappingDto>): SyncRelease? {
+    mappings.find { it.bookingId == latestBookingId }?.dpsId
+      ?.let { mappedDpsId -> releases.find { it.release.dpsId == mappedDpsId }?.release }
+      ?.let { return it }
     val newest = releases.maxByOrNull { it.anchorDateTime }?.release ?: return null
     val mappedBookingId = mappings.find { it.dpsId == newest.dpsId }?.bookingId
     return newest.takeIf { mappedBookingId == null || mappedBookingId == latestBookingId }
