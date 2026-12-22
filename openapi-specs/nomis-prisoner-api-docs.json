@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-18.2530.4ac67f8"
+    "version" : "2026-12-21.2532.52d7872"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -50397,6 +50397,10 @@
       "PrisonerHoldProjection" : {
         "type" : "object",
         "properties" : {
+          "txnId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "clientUniqueRef" : {
             "type" : [ "string", "null" ]
           },
@@ -50407,10 +50411,6 @@
           "txnEntrySeq" : {
             "type" : "integer",
             "format" : "int32"
-          },
-          "txnId" : {
-            "type" : "integer",
-            "format" : "int64"
           },
           "txnEntryDate" : {
             "type" : "string",

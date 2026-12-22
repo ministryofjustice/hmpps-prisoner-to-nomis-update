@@ -6,7 +6,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-25.388.e3c3ae6"
+    "version" : "2026-12-21.487.2039f0c"
   },
   "servers" : [ {
     "url" : "https://prison-users-api-dev.prison.service.justice.gov.uk",
@@ -20,6 +20,9 @@
   }, {
     "url" : "http://localhost:8080",
     "description" : "Local"
+  } ],
+  "security" : [ {
+    "bearer-jwt" : [ ]
   } ],
   "tags" : [ ],
   "paths" : {
@@ -78,7 +81,7 @@
             }
           },
           "409" : {
-            "description" : "Data integrity violation or sync lock could not be acquired within max wait time",
+            "description" : "Data integrity violation or user lock could not be acquired",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -90,6 +93,108 @@
         },
         "security" : [ {
           "MANAGE_NOMIS_USER_ACCOUNT" : [ ]
+        } ]
+      }
+    },
+    "/users/{username}/default-caseload/{defaultCaseloadId}" : {
+      "put" : {
+        "tags" : [ "user-caseload-management-resource" ],
+        "summary" : "Set the default caseload for this user",
+        "description" : "Sets the default caseload. Caseload must already be present. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN or ROLE_MAINTAIN_ACCESS_ROLES",
+        "operationId" : "setDefaultCaseload",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username to default caseload",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Username to default caseload",
+            "example" : "TEST_USER2",
+            "maxLength" : 30,
+            "minLength" : 1
+          },
+          "example" : "TEST_USER2"
+        }, {
+          "name" : "defaultCaseloadId",
+          "in" : "path",
+          "description" : "Default caseload Id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Default caseload Id",
+            "example" : "LEI",
+            "maxLength" : 6,
+            "minLength" : 3
+          },
+          "example" : "LEI"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "User information with active caseload details",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccountCaseloadDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Incorrect request to set a default caseload on a user account",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Incorrect permissions to set a default caseload on a user account",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "User or caseload not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data integrity violation or user lock could not be acquired",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "MAINTAIN_ACCESS_ROLES" : [ ]
+        }, {
+          "MAINTAIN_ACCESS_ROLES_ADMIN" : [ ]
         } ]
       }
     },
@@ -165,7 +270,7 @@
             }
           },
           "409" : {
-            "description" : "Data integrity violation or sync lock could not be acquired within max wait time",
+            "description" : "Data integrity violation or user lock could not be acquired",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -255,7 +360,7 @@
             }
           },
           "409" : {
-            "description" : "Data integrity violation or sync lock could not be acquired within max wait time",
+            "description" : "Data integrity violation or user lock could not be acquired",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -273,8 +378,8 @@
     "/sync/user/{legacyStaffId}" : {
       "put" : {
         "tags" : [ "sync-resource" ],
-        "summary" : "Sync user creation/updates from NOMIS to Prison Users API",
-        "description" : "Creates or updates a Prison User by the legacy staffId. Requires role ROLE_PRISON_USERS_API__SYNC__RW",
+        "summary" : "Sync user updates from NOMIS to Prison Users API",
+        "description" : "Updates an existing Prison User by the legacy staffId. The user must already exist (e.g. via migration); otherwise 404 is returned. Requires role ROLE_PRISON_USERS_API__SYNC__RW",
         "operationId" : "putPrisonUserForSync",
         "parameters" : [ {
           "name" : "legacyStaffId",
@@ -331,7 +436,7 @@
             }
           },
           "404" : {
-            "description" : "Caseload not found",
+            "description" : "User or caseload not found",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -341,7 +446,7 @@
             }
           },
           "409" : {
-            "description" : "Data integrity violation or sync lock could not be acquired within max wait time",
+            "description" : "Data integrity violation or user lock could not be acquired",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -352,7 +457,7 @@
           }
         },
         "security" : [ {
-          "ROLE_PRISON_USERS_API__SYNC__RW" : [ ]
+          "PRISON_USERS_API__SYNC__RW" : [ ]
         } ]
       },
       "delete" : {
@@ -398,7 +503,7 @@
             }
           },
           "409" : {
-            "description" : "Sync lock could not be acquired within max wait time",
+            "description" : "User lock could not be acquired",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -409,7 +514,525 @@
           }
         },
         "security" : [ {
-          "ROLE_PRISON_USERS_API__SYNC__RW" : [ ]
+          "PRISON_USERS_API__SYNC__RW" : [ ]
+        } ]
+      }
+    },
+    "/users/{username}/record-sign-in" : {
+      "post" : {
+        "tags" : [ "user-management-resource" ],
+        "summary" : "Record a user as having successfully signed in.",
+        "description" : "Record a user as having successfully signed in, with current date and time written to the LAST_LOGON_DATE. Requires role ROLE_MANAGE_NOMIS_USER_ACCOUNT",
+        "operationId" : "recordSignIn",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Username",
+            "example" : "testuser1",
+            "maxLength" : 30,
+            "minLength" : 1
+          },
+          "example" : "testuser1"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "User sign in recorded"
+          },
+          "400" : {
+            "description" : "Incorrect request to record user sign-in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Incorrect permissions to record the user sign-in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "User not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data integrity violation or user lock could not be acquired",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "MANAGE_NOMIS_USER_ACCOUNT" : [ ]
+        } ]
+      }
+    },
+    "/users/{username}/caseloads" : {
+      "get" : {
+        "tags" : [ "user-caseload-management-resource" ],
+        "summary" : "Get list of caseloads associated with the users account",
+        "description" : "Caseloads for a specific user. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN or ROLE_MAINTAIN_ACCESS_ROLES or ROLE_VIEW_NOMIS_STAFF_DETAILS",
+        "operationId" : "getUserCaseloads",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Username",
+            "example" : "TEST_USER1"
+          },
+          "example" : "TEST_USER1"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "User caseload list",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccountCaseloadDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Incorrect request to get caseloads for a user",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Incorrect permissions to get a caseload for a user",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "MAINTAIN_ACCESS_ROLES" : [ ]
+        }, {
+          "MAINTAIN_ACCESS_ROLES_ADMIN" : [ ]
+        }, {
+          "VIEW_NOMIS_STAFF_DETAILS" : [ ]
+        } ]
+      },
+      "post" : {
+        "tags" : [ "user-caseload-management-resource" ],
+        "summary" : "Add multiple caseloads to the specified user account",
+        "description" : "Adds caseloads to a user, caseloads must exist. Cannot add an existing caseload to the same user. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN",
+        "operationId" : "addCaseloads",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username of the account to add caseloads",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Username of the account to add caseloads",
+            "example" : "TEST_USER2",
+            "maxLength" : 30,
+            "minLength" : 1
+          },
+          "example" : "TEST_USER2"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "User information with caseload details",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccountCaseloadDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Incorrect request to add caseloads to a user account",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Incorrect permissions to add caseloads to account",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "User or caseload not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Data integrity violation or user lock could not be acquired",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "MAINTAIN_ACCESS_ROLES_ADMIN" : [ ]
+        } ]
+      }
+    },
+    "/users/{username}/caseloads/{caseloadId}" : {
+      "post" : {
+        "tags" : [ "user-caseload-management-resource" ],
+        "summary" : "Add a caseload to the specified user account",
+        "description" : "Adds a caseload to a user, caseload must exist. Cannot add an existing caseload to the same user. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN",
+        "operationId" : "addCaseload",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username of the account to add caseload",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Username of the account to add caseload",
+            "example" : "TEST_USER2",
+            "maxLength" : 30,
+            "minLength" : 1
+          },
+          "example" : "TEST_USER2"
+        }, {
+          "name" : "caseloadId",
+          "in" : "path",
+          "description" : "Caseload Id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Caseload Id",
+            "example" : "LEI",
+            "maxLength" : 6,
+            "minLength" : 3
+          },
+          "example" : "LEI"
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "User information with caseload details",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccountCaseloadDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Incorrect request to add a caseload to a user account",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Incorrect permissions to add a caseload to account",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "User or caseload not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "User already has access to the caseload, or user lock could not be acquired",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "MAINTAIN_ACCESS_ROLES_ADMIN" : [ ]
+        } ]
+      },
+      "delete" : {
+        "tags" : [ "user-caseload-management-resource" ],
+        "summary" : "Remove a caseload from a user",
+        "description" : "The user must already have the caseload to be removed. If it is the user's active caseload, the active caseload is cleared. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN",
+        "operationId" : "removeCaseload",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username to remove caseload from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Username to remove caseload from",
+            "example" : "TEST_USER2",
+            "maxLength" : 30,
+            "minLength" : 1
+          },
+          "example" : "TEST_USER2"
+        }, {
+          "name" : "caseloadId",
+          "in" : "path",
+          "description" : "Caseload ID to remove from this user",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Caseload ID to remove from this user",
+            "example" : "LEI",
+            "maxLength" : 6,
+            "minLength" : 3
+          },
+          "example" : "LEI"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "User information with caseload details",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccountCaseloadDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Incorrect request to remove a caseload from a user account",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Incorrect permissions to remove a caseload this user account",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "User or caseload not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "User lock could not be acquired",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "MAINTAIN_ACCESS_ROLES_ADMIN" : [ ]
+        } ]
+      }
+    },
+    "/users/local-admin-account" : {
+      "post" : {
+        "tags" : [ "user-account-resource" ],
+        "summary" : "Create local admin user account",
+        "description" : "Creates a local admin user account and staff user information. Requires role ROLE_CREATE_USER",
+        "operationId" : "createLocalAdminUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateLocalAdminUserRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Local Admin user information returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccountDetails"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Incorrect request to create user information, or username already in use",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Incorrect permissions to create a user",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Local admin group (caseload) not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "CREATE_USER" : [ ]
         } ]
       }
     },
@@ -492,6 +1115,79 @@
         } ]
       }
     },
+    "/migrate/user" : {
+      "post" : {
+        "tags" : [ "migrate-resource" ],
+        "summary" : "Migrate a user from NOMIS to Prison Users API",
+        "description" : "Creates a Prison User from NOMIS data. Rejects the request if a user with the legacy staffId already exists or if any account username is already in use. Requires role ROLE_PRISON_USERS_API__MIGRATION__RW",
+        "operationId" : "migratePrisonUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrisonUserMigrationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Prison User migration successful.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrisonUserMigrationResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid request, user already exists or username already in use",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Caseload not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "PRISON_USERS_API__MIGRATION__RW" : [ ]
+        } ]
+      }
+    },
     "/users/{username}" : {
       "get" : {
         "tags" : [ "user-resource" ],
@@ -568,75 +1264,6 @@
           "MAINTAIN_ACCESS_ROLES" : [ ]
         }, {
           "MANAGE_NOMIS_USER_ACCOUNT" : [ ]
-        }, {
-          "VIEW_NOMIS_STAFF_DETAILS" : [ ]
-        } ]
-      }
-    },
-    "/users/{username}/caseloads" : {
-      "get" : {
-        "tags" : [ "user-caseload-management-resource" ],
-        "summary" : "Get list of caseloads associated with the users account",
-        "description" : "Caseloads for a specific user. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN or ROLE_MAINTAIN_ACCESS_ROLES or ROLE_VIEW_NOMIS_STAFF_DETAILS",
-        "operationId" : "getUserCaseloads",
-        "parameters" : [ {
-          "name" : "username",
-          "in" : "path",
-          "description" : "Username",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "description" : "Username",
-            "example" : "TEST_USER1"
-          },
-          "example" : "TEST_USER1"
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "User caseload list",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/UserAccountCaseloadDetail"
-                }
-              }
-            }
-          },
-          "400" : {
-            "description" : "Incorrect request to get caseloads for a user",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Unauthorized to access this endpoint",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Incorrect permissions to get a caseload for a user",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security" : [ {
-          "MAINTAIN_ACCESS_ROLES" : [ ]
-        }, {
-          "MAINTAIN_ACCESS_ROLES_ADMIN" : [ ]
         }, {
           "VIEW_NOMIS_STAFF_DETAILS" : [ ]
         } ]
@@ -789,11 +1416,57 @@
         } ]
       }
     },
+    "/users/attributes/lastnames" : {
+      "get" : {
+        "tags" : [ "user-resource" ],
+        "summary" : "Get the username and last name of every user account",
+        "description" : "Returns one entry per user account, so a user with more than one account appears more than once. Requires role ROLE_VIEW_NOMIS_STAFF_DETAILS",
+        "operationId" : "findAllUserLastNames",
+        "responses" : {
+          "200" : {
+            "description" : "List of usernames and last names",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UserLastName"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Incorrect permissions to get user last names",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "VIEW_NOMIS_STAFF_DETAILS" : [ ]
+        } ]
+      }
+    },
     "/reference-data/caseloads" : {
       "get" : {
         "tags" : [ "reference-data-resource" ],
         "summary" : "Retrieves all caseloads",
-        "description" : "Retrieves all the current active general caseloads, these are effectively prisons that staff can be associated with",
+        "description" : "Retrieves all the current active general caseloads, these are effectively prisons that staff can be associated with. Requires a valid token but no specific role",
         "operationId" : "getCaseload",
         "responses" : {
           "401" : {
@@ -806,7 +1479,10 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "bearer-jwt" : [ ]
+        } ]
       }
     },
     "/reconciliation/user/{legacyStaffId}" : {
@@ -917,25 +1593,6 @@
         },
         "required" : [ "status" ]
       },
-      "NameDetail" : {
-        "type" : "object",
-        "description" : "Staff name details",
-        "properties" : {
-          "firstName" : {
-            "type" : "string",
-            "description" : "First name of the user",
-            "example" : "John",
-            "pattern" : "^[A-Za-z'-]{1,35}$"
-          },
-          "lastName" : {
-            "type" : "string",
-            "description" : "Last name of the user",
-            "example" : "Smith",
-            "pattern" : "^[A-Za-z'-]{1,35}$"
-          }
-        },
-        "required" : [ "firstName", "lastName" ]
-      },
       "PrisonCaseload" : {
         "type" : "object",
         "properties" : {
@@ -996,6 +1653,25 @@
         },
         "required" : [ "accountType", "active", "caseloads", "username" ]
       },
+      "NameDetail" : {
+        "type" : "object",
+        "description" : "Staff name details",
+        "properties" : {
+          "firstName" : {
+            "type" : "string",
+            "description" : "First name of the user",
+            "example" : "John",
+            "pattern" : "^[A-Za-z'-]{1,35}$"
+          },
+          "lastName" : {
+            "type" : "string",
+            "description" : "Last name of the user",
+            "example" : "Smith",
+            "pattern" : "^[A-Za-z'-]{1,35}$"
+          }
+        },
+        "required" : [ "firstName", "lastName" ]
+      },
       "UserDetails" : {
         "type" : "object",
         "description" : "User Information",
@@ -1045,67 +1721,9 @@
         },
         "required" : [ "firstName", "lastName", "staffId", "status" ]
       },
-      "PrisonUserSyncRequest" : {
+      "NomisUserAccount" : {
         "type" : "object",
-        "description" : "NOMIS-to-Prison-User sync request",
-        "properties" : {
-          "firstName" : {
-            "type" : "string",
-            "description" : "First name of the user",
-            "example" : "John"
-          },
-          "lastName" : {
-            "type" : "string",
-            "description" : "The last name of the user",
-            "example" : "Smith"
-          },
-          "status" : {
-            "type" : "string",
-            "description" : "The status of the user e.g. ACTIVE/INACT",
-            "enum" : [ "ACTIVE", "CAREER", "INACT", "MAT", "PAT", "SAB", "SICK", "SUS" ]
-          },
-          "createdTimestamp" : {
-            "type" : "string",
-            "format" : "date-time",
-            "description" : "Record creation timestamp",
-            "example" : "2022-01-01T12:00:00"
-          },
-          "createdBy" : {
-            "type" : "string",
-            "description" : "Username of the record creator",
-            "example" : "TEST_USER"
-          },
-          "modifiedTimestamp" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time",
-            "description" : "Record modification timestamp",
-            "example" : "2022-01-01T12:00:00"
-          },
-          "modifiedBy" : {
-            "type" : [ "string", "null" ],
-            "description" : "Username of the record modifier",
-            "example" : "TEST_USER"
-          },
-          "emails" : {
-            "type" : "array",
-            "description" : "The email addresses for the user",
-            "items" : {
-              "$ref" : "#/components/schemas/SyncPrisonUserEmail"
-            }
-          },
-          "accounts" : {
-            "type" : "array",
-            "description" : "The list of accounts associated with the user",
-            "items" : {
-              "$ref" : "#/components/schemas/SyncPrisonUserAccount"
-            }
-          }
-        },
-        "required" : [ "accounts", "createdBy", "createdTimestamp", "emails", "firstName", "lastName", "status" ]
-      },
-      "SyncPrisonUserAccount" : {
-        "type" : "object",
-        "description" : "User account details to sync from NOMIS",
+        "description" : "User account details from NOMIS",
         "properties" : {
           "username" : {
             "type" : "string",
@@ -1126,14 +1744,14 @@
             "type" : "array",
             "description" : "The caseloads assigned to the user account",
             "items" : {
-              "$ref" : "#/components/schemas/SyncPrisonUserCaseload"
+              "$ref" : "#/components/schemas/NomisUserCaseload"
             }
           },
           "roles" : {
             "type" : "array",
             "description" : "The roles assigned to the user account",
             "items" : {
-              "$ref" : "#/components/schemas/SyncPrisonUserRole"
+              "$ref" : "#/components/schemas/NomisUserRole"
             }
           },
           "lastLoggedIn" : {
@@ -1151,14 +1769,14 @@
             "type" : "array",
             "description" : "The list of administration caseloads assigned to this user account",
             "items" : {
-              "$ref" : "#/components/schemas/SyncUserCaseloadAdministrator"
+              "$ref" : "#/components/schemas/NomisUserCaseloadAdministrator"
             }
           },
           "memberCaseloads" : {
             "type" : "array",
             "description" : "The list of member caseloads assigned to this user account",
             "items" : {
-              "$ref" : "#/components/schemas/SyncUserCaseloadMember"
+              "$ref" : "#/components/schemas/NomisUserCaseloadMember"
             }
           },
           "createdTimestamp" : {
@@ -1186,9 +1804,9 @@
         },
         "required" : [ "accountStatus", "accountType", "administrationCaseloads", "caseloads", "createdBy", "createdTimestamp", "memberCaseloads", "roles", "username" ]
       },
-      "SyncPrisonUserCaseload" : {
+      "NomisUserCaseload" : {
         "type" : "object",
-        "description" : "Caseload assigned to a user account to sync",
+        "description" : "Caseload assigned to a user account",
         "properties" : {
           "caseloadId" : {
             "type" : "string",
@@ -1209,66 +1827,9 @@
         },
         "required" : [ "caseloadId", "createdBy", "createdTimestamp" ]
       },
-      "SyncPrisonUserEmail" : {
+      "NomisUserCaseloadAdministrator" : {
         "type" : "object",
-        "description" : "User emails to sync from NOMIS",
-        "properties" : {
-          "email" : {
-            "type" : "string",
-            "description" : "The email address for the user",
-            "example" : "test@email.com"
-          },
-          "createdTimestamp" : {
-            "type" : "string",
-            "format" : "date-time",
-            "description" : "Record creation timestamp",
-            "example" : "2022-01-01T12:00:00"
-          },
-          "createdBy" : {
-            "type" : "string",
-            "description" : "Username of the record creator",
-            "example" : "TEST_USER"
-          },
-          "modifiedTimestamp" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time",
-            "description" : "Record modification timestamp",
-            "example" : "2022-01-01T12:00:00"
-          },
-          "modifiedBy" : {
-            "type" : [ "string", "null" ],
-            "description" : "Username of the record modifier",
-            "example" : "TEST_USER"
-          }
-        },
-        "required" : [ "createdBy", "createdTimestamp", "email" ]
-      },
-      "SyncPrisonUserRole" : {
-        "type" : "object",
-        "description" : "Role assigned to a user account to sync",
-        "properties" : {
-          "roleCode" : {
-            "type" : "string",
-            "description" : "The role code the user account will be assigned",
-            "example" : "TEST_ROLE"
-          },
-          "createdTimestamp" : {
-            "type" : "string",
-            "format" : "date-time",
-            "description" : "Record creation timestamp",
-            "example" : "2022-01-01T12:00:00"
-          },
-          "createdBy" : {
-            "type" : "string",
-            "description" : "Username of the record creator",
-            "example" : "TEST_USER"
-          }
-        },
-        "required" : [ "createdBy", "createdTimestamp", "roleCode" ]
-      },
-      "SyncUserCaseloadAdministrator" : {
-        "type" : "object",
-        "description" : "Caseload assigned to a user account to administer",
+        "description" : "Caseload administered by a user account",
         "properties" : {
           "caseloadId" : {
             "type" : "string",
@@ -1311,9 +1872,9 @@
         },
         "required" : [ "active", "caseloadId", "createdBy", "createdTimestamp" ]
       },
-      "SyncUserCaseloadMember" : {
+      "NomisUserCaseloadMember" : {
         "type" : "object",
-        "description" : "Caseload assigned to a user account",
+        "description" : "Caseload that a user account is a member of",
         "properties" : {
           "caseloadId" : {
             "type" : "string",
@@ -1362,6 +1923,121 @@
         },
         "required" : [ "active", "caseloadId", "createdBy", "createdTimestamp", "startDate" ]
       },
+      "NomisUserEmail" : {
+        "type" : "object",
+        "description" : "User email from NOMIS",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "description" : "The email address for the user",
+            "example" : "test@email.com"
+          },
+          "createdTimestamp" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Record creation timestamp",
+            "example" : "2022-01-01T12:00:00"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "Username of the record creator",
+            "example" : "TEST_USER"
+          },
+          "modifiedTimestamp" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Record modification timestamp",
+            "example" : "2022-01-01T12:00:00"
+          },
+          "modifiedBy" : {
+            "type" : [ "string", "null" ],
+            "description" : "Username of the record modifier",
+            "example" : "TEST_USER"
+          }
+        },
+        "required" : [ "createdBy", "createdTimestamp", "email" ]
+      },
+      "NomisUserRole" : {
+        "type" : "object",
+        "description" : "Role assigned to a user account",
+        "properties" : {
+          "roleCode" : {
+            "type" : "string",
+            "description" : "The role code the user account will be assigned",
+            "example" : "TEST_ROLE"
+          },
+          "createdTimestamp" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Record creation timestamp",
+            "example" : "2022-01-01T12:00:00"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "Username of the record creator",
+            "example" : "TEST_USER"
+          }
+        },
+        "required" : [ "createdBy", "createdTimestamp", "roleCode" ]
+      },
+      "PrisonUserSyncRequest" : {
+        "type" : "object",
+        "description" : "NOMIS-to-Prison-User sync request",
+        "properties" : {
+          "firstName" : {
+            "type" : "string",
+            "description" : "First name of the user",
+            "example" : "John"
+          },
+          "lastName" : {
+            "type" : "string",
+            "description" : "The last name of the user",
+            "example" : "Smith"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "The status of the user e.g. ACTIVE/INACT",
+            "enum" : [ "ACTIVE", "CAREER", "INACT", "MAT", "PAT", "SAB", "SICK", "SUS" ]
+          },
+          "createdTimestamp" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Record creation timestamp",
+            "example" : "2022-01-01T12:00:00"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "Username of the record creator",
+            "example" : "TEST_USER"
+          },
+          "modifiedTimestamp" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Record modification timestamp",
+            "example" : "2022-01-01T12:00:00"
+          },
+          "modifiedBy" : {
+            "type" : [ "string", "null" ],
+            "description" : "Username of the record modifier",
+            "example" : "TEST_USER"
+          },
+          "emails" : {
+            "type" : "array",
+            "description" : "The email addresses for the user",
+            "items" : {
+              "$ref" : "#/components/schemas/NomisUserEmail"
+            }
+          },
+          "accounts" : {
+            "type" : "array",
+            "description" : "The list of accounts associated with the user",
+            "items" : {
+              "$ref" : "#/components/schemas/NomisUserAccount"
+            }
+          }
+        },
+        "required" : [ "accounts", "createdBy", "createdTimestamp", "emails", "firstName", "lastName", "status" ]
+      },
       "PrisonUserSyncResponse" : {
         "type" : "object",
         "description" : "Response for successful migration of single NOMIS user",
@@ -1381,47 +2057,45 @@
         },
         "required" : [ "staffId", "userId" ]
       },
-      "UserAccountBasicDetails" : {
+      "CreateLocalAdminUserRequest" : {
         "type" : "object",
-        "description" : "Basic User Information",
+        "description" : "Local Admin User Information creation",
         "properties" : {
           "username" : {
             "type" : "string",
             "description" : "Username",
-            "example" : "testuser1"
-          },
-          "staffId" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "Staff ID",
-            "example" : 324323
+            "example" : "TESTUSER1",
+            "maxLength" : 30,
+            "minLength" : 1
           },
           "firstName" : {
             "type" : "string",
             "description" : "First name of the user",
-            "example" : "John"
+            "example" : "John",
+            "pattern" : "^[A-Za-z'-]{1,35}$"
           },
           "lastName" : {
             "type" : "string",
             "description" : "Last name of the user",
-            "example" : "Smith"
+            "example" : "Smith",
+            "pattern" : "^[A-Za-z'-]{1,35}$"
           },
-          "activeCaseloadId" : {
-            "type" : [ "string", "null" ],
-            "description" : "Active Caseload of the user",
-            "example" : "BXI"
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "description" : "Email Address",
+            "example" : "test@justice.gov.uk",
+            "minLength" : 1
           },
-          "enabled" : {
-            "type" : "boolean",
-            "description" : "User is enabled flag"
-          },
-          "accountStatus" : {
-            "type" : [ "string", "null" ],
-            "description" : "Status of the user",
-            "example" : "OPEN"
+          "localAdminGroup" : {
+            "type" : "string",
+            "description" : "Default local admin group (prison) to manage users",
+            "example" : "MDI",
+            "maxLength" : 6,
+            "minLength" : 3
           }
         },
-        "required" : [ "enabled", "firstName", "lastName", "staffId", "username" ]
+        "required" : [ "email", "firstName", "lastName", "localAdminGroup", "username" ]
       },
       "UserAccountDetails" : {
         "type" : "object",
@@ -1535,6 +2209,131 @@
         },
         "required" : [ "id", "name" ]
       },
+      "UserAccountBasicDetails" : {
+        "type" : "object",
+        "description" : "Basic User Information",
+        "properties" : {
+          "username" : {
+            "type" : "string",
+            "description" : "Username",
+            "example" : "testuser1"
+          },
+          "staffId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Staff ID",
+            "example" : 324323
+          },
+          "firstName" : {
+            "type" : "string",
+            "description" : "First name of the user",
+            "example" : "John"
+          },
+          "lastName" : {
+            "type" : "string",
+            "description" : "Last name of the user",
+            "example" : "Smith"
+          },
+          "activeCaseloadId" : {
+            "type" : [ "string", "null" ],
+            "description" : "Active Caseload of the user",
+            "example" : "BXI"
+          },
+          "enabled" : {
+            "type" : "boolean",
+            "description" : "User is enabled flag"
+          },
+          "accountStatus" : {
+            "type" : [ "string", "null" ],
+            "description" : "Status of the user",
+            "example" : "OPEN"
+          }
+        },
+        "required" : [ "enabled", "firstName", "lastName", "staffId", "username" ]
+      },
+      "PrisonUserMigrationRequest" : {
+        "type" : "object",
+        "description" : "NOMIS-to-Prison-User migration request",
+        "properties" : {
+          "legacyStaffId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The legacy NOMIS staff Id",
+            "example" : 123456
+          },
+          "firstName" : {
+            "type" : "string",
+            "description" : "First name of the user",
+            "example" : "John"
+          },
+          "lastName" : {
+            "type" : "string",
+            "description" : "The last name of the user",
+            "example" : "Smith"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "The status of the user e.g. ACTIVE/INACT",
+            "enum" : [ "ACTIVE", "CAREER", "INACT", "MAT", "PAT", "SAB", "SICK", "SUS" ]
+          },
+          "createdTimestamp" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Record creation timestamp",
+            "example" : "2022-01-01T12:00:00"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "description" : "Username of the record creator",
+            "example" : "TEST_USER"
+          },
+          "modifiedTimestamp" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Record modification timestamp",
+            "example" : "2022-01-01T12:00:00"
+          },
+          "modifiedBy" : {
+            "type" : [ "string", "null" ],
+            "description" : "Username of the record modifier",
+            "example" : "TEST_USER"
+          },
+          "emails" : {
+            "type" : "array",
+            "description" : "The email addresses for the user",
+            "items" : {
+              "$ref" : "#/components/schemas/NomisUserEmail"
+            }
+          },
+          "accounts" : {
+            "type" : "array",
+            "description" : "The list of accounts associated with the user",
+            "items" : {
+              "$ref" : "#/components/schemas/NomisUserAccount"
+            }
+          }
+        },
+        "required" : [ "accounts", "createdBy", "createdTimestamp", "emails", "firstName", "lastName", "legacyStaffId", "status" ]
+      },
+      "PrisonUserMigrationResponse" : {
+        "type" : "object",
+        "description" : "Response for successful migration of single NOMIS user",
+        "properties" : {
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The unique identifier for the migrated user",
+            "example" : "f59dad25-3f11-4a74-9e03-64d2ee53f498"
+          },
+          "staffId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The NOMIS staff id for the migrated user",
+            "example" : 123456
+          }
+        },
+        "required" : [ "staffId", "userId" ]
+      },
       "UserAdministeredBy" : {
         "type" : "object",
         "properties" : {
@@ -1555,6 +2354,23 @@
           }
         },
         "required" : [ "administered", "localAdministratorUsername", "username" ]
+      },
+      "UserLastName" : {
+        "type" : "object",
+        "description" : "User last name",
+        "properties" : {
+          "username" : {
+            "type" : "string",
+            "description" : "Username",
+            "example" : "testuser1"
+          },
+          "lastName" : {
+            "type" : "string",
+            "description" : "Last name of the user",
+            "example" : "Usmani"
+          }
+        },
+        "required" : [ "lastName", "username" ]
       },
       "PrisonUserAccount" : {
         "type" : "object",
@@ -1899,6 +2715,72 @@
           }
         },
         "required" : [ "active", "caseloadId", "createdBy", "createdTimestamp", "startDate" ]
+      }
+    },
+    "securitySchemes" : {
+      "bearer-jwt" : {
+        "type" : "http",
+        "description" : "Any valid HMPPS Auth access token; no specific role is required.",
+        "name" : "Authorization",
+        "in" : "header",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      },
+      "MAINTAIN_ACCESS_ROLES" : {
+        "type" : "http",
+        "description" : "A HMPPS Auth access token with the `ROLE_MAINTAIN_ACCESS_ROLES` role.",
+        "name" : "Authorization",
+        "in" : "header",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      },
+      "MAINTAIN_ACCESS_ROLES_ADMIN" : {
+        "type" : "http",
+        "description" : "A HMPPS Auth access token with the `ROLE_MAINTAIN_ACCESS_ROLES_ADMIN` role.",
+        "name" : "Authorization",
+        "in" : "header",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      },
+      "MANAGE_NOMIS_USER_ACCOUNT" : {
+        "type" : "http",
+        "description" : "A HMPPS Auth access token with the `ROLE_MANAGE_NOMIS_USER_ACCOUNT` role.",
+        "name" : "Authorization",
+        "in" : "header",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      },
+      "VIEW_NOMIS_STAFF_DETAILS" : {
+        "type" : "http",
+        "description" : "A HMPPS Auth access token with the `ROLE_VIEW_NOMIS_STAFF_DETAILS` role.",
+        "name" : "Authorization",
+        "in" : "header",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      },
+      "PRISON_USERS_API__MIGRATION__RW" : {
+        "type" : "http",
+        "description" : "A HMPPS Auth access token with the `ROLE_PRISON_USERS_API__MIGRATION__RW` role.",
+        "name" : "Authorization",
+        "in" : "header",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      },
+      "PRISON_USERS_API__SYNC__RW" : {
+        "type" : "http",
+        "description" : "A HMPPS Auth access token with the `ROLE_PRISON_USERS_API__SYNC__RW` role.",
+        "name" : "Authorization",
+        "in" : "header",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      },
+      "CREATE_USER" : {
+        "type" : "http",
+        "description" : "A HMPPS Auth access token with the `ROLE_CREATE_USER` role.",
+        "name" : "Authorization",
+        "in" : "header",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
       }
     }
   }
