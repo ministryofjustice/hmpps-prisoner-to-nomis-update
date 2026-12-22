@@ -25,8 +25,10 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.Rele
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.ReleaseScheduleNomisApiMockServer.Companion.releaseDetailsResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReleaseDetailsBookingMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.BookingReleaseResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ReleaseDetailsHistoryResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.SyncRelease
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 class ReleaseScheduleReconciliationIntTest(
@@ -392,6 +394,73 @@ class ReleaseScheduleReconciliationIntTest(
         check { assertThat(it).containsEntry("type", "RELEASE_COMMENT").containsEntry("nomisSequence", "2") },
         isNull(),
       )
+    }
+
+    @Test
+    fun `should order history as migrated, where the first history release was created when the booking began`() = runTest {
+      val earlierBookingCurrentId = UUID.randomUUID()
+      // The history release was moved to history after the earlier booking's release was created, but its booking began before it
+      val earlierBooking = bookingReleaseResponse(
+        2L,
+        releaseDetails = releaseDetailsResponse(2L, createdAt = LocalDateTime.parse("2011-06-30T11:06:10")).copy(releaseDate = LocalDate.parse("2012-09-07")),
+        history = listOf(),
+        latestBooking = false,
+      )
+      val latestBooking = bookingReleaseResponse(
+        1L,
+        releaseDetails = nomisPopulated,
+        history = listOf(
+          ReleaseDetailsHistoryResponse(1, releaseDetailsResponse(1L, createdAt = LocalDateTime.parse("2013-08-24T15:54:14")).copy(releaseDate = LocalDate.parse("2013-04-08"))),
+        ),
+        bookingBeginDate = LocalDateTime.parse("2010-10-09T14:37:45"),
+      )
+      nomisApi.stubGetOffenderRelease(offenderNo, offenderReleaseResponse(offenderNo, listOf(latestBooking, earlierBooking)))
+      dpsApi.stubReconciliation(
+        offenderNo,
+        reconciliationResponse(
+          syncRelease(1L, 1, historyId).copy(releaseDate = LocalDate.parse("2013-04-08")),
+          syncRelease(2L, null, earlierBookingCurrentId).copy(releaseDate = LocalDate.parse("2012-09-07")),
+          dpsPopulated,
+        ),
+      )
+      mappingApi.stubGetReleaseDetailsMappings(response = mappings + ReleaseDetailsBookingMappingDto(2L, earlierBookingCurrentId))
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+    }
+
+    @Test
+    fun `should order later history as migrated, where each history release was created when the previous one was moved to history`() = runTest {
+      val earlierBookingCurrentId = UUID.randomUUID()
+      val history2Id = UUID.randomUUID()
+      // The earlier booking's release was created after history sequence 1 was moved, but before sequence 2 was moved
+      val earlierBooking = bookingReleaseResponse(
+        2L,
+        releaseDetails = releaseDetailsResponse(2L, createdAt = LocalDateTime.parse("2011-06-01T10:00:00")).copy(releaseDate = LocalDate.parse("2011-09-01")),
+        history = listOf(),
+        latestBooking = false,
+      )
+      val latestBooking = bookingReleaseResponse(
+        1L,
+        releaseDetails = nomisPopulated,
+        history = listOf(
+          ReleaseDetailsHistoryResponse(2, releaseDetailsResponse(1L, createdAt = LocalDateTime.parse("2012-01-01T10:00:00")).copy(releaseDate = LocalDate.parse("2011-03-01"))),
+          ReleaseDetailsHistoryResponse(1, releaseDetailsResponse(1L, createdAt = LocalDateTime.parse("2011-01-01T10:00:00")).copy(releaseDate = LocalDate.parse("2010-06-01"))),
+        ),
+        bookingBeginDate = LocalDateTime.parse("2010-01-01T10:00:00"),
+      )
+      nomisApi.stubGetOffenderRelease(offenderNo, offenderReleaseResponse(offenderNo, listOf(latestBooking, earlierBooking)))
+      dpsApi.stubReconciliation(
+        offenderNo,
+        reconciliationResponse(
+          syncRelease(1L, 1, historyId).copy(releaseDate = LocalDate.parse("2010-06-01")),
+          syncRelease(1L, 2, history2Id).copy(releaseDate = LocalDate.parse("2011-03-01")),
+          syncRelease(2L, null, earlierBookingCurrentId).copy(releaseDate = LocalDate.parse("2011-09-01")),
+          dpsPopulated,
+        ),
+      )
+      mappingApi.stubGetReleaseDetailsMappings(response = mappings + ReleaseDetailsBookingMappingDto(2L, earlierBookingCurrentId))
+
+      assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
     }
 
     @Test
