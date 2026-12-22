@@ -6,7 +6,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-21.302.b858532"
+    "version" : "2026-12-22.306.bdbb73e"
   },
   "servers" : [ {
     "url" : "https://person-location-api-dev.hmpps.service.justice.gov.uk",
@@ -720,7 +720,7 @@
             "$ref" : "#/components/schemas/SyncUser"
           },
           "movement" : {
-            "$ref" : "#/components/schemas/SyncExternalMovementRequest1"
+            "$ref" : "#/components/schemas/SyncExternalMovement"
           }
         },
         "required" : [ "movement", "occurredAt", "syncUser" ]
@@ -840,7 +840,7 @@
         "type" : "object",
         "properties" : {
           "movement" : {
-            "$ref" : "#/components/schemas/SyncExternalMovementRequest1"
+            "$ref" : "#/components/schemas/SyncExternalMovement"
           },
           "created" : {
             "$ref" : "#/components/schemas/AtAndBy"
@@ -1138,111 +1138,6 @@
           }
         },
         "required" : [ "concludedAt" ]
-      },
-      "CodedReasonRequest" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/MovementReasonRequest"
-        }, {
-          "type" : "object",
-          "properties" : {
-            "code" : {
-              "type" : "string"
-            }
-          }
-        } ],
-        "description" : "Standard reference data code and description",
-        "required" : [ "code", "description" ]
-      },
-      "HierarchicalReasonRequest" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/MovementReasonRequest"
-        }, {
-          "type" : "object",
-          "properties" : {
-            "hierarchy" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/CodedReasonRequest"
-              }
-            }
-          }
-        } ],
-        "description" : "More complex hierarchies of reference data such as TAP",
-        "required" : [ "hierarchy" ]
-      },
-      "MovementReasonRequest" : {
-        "type" : "object",
-        "description" : "Represents a movement reason",
-        "discriminator" : {
-          "propertyName" : "reasonType",
-          "mapping" : {
-            "CodedReason" : "#/components/schemas/CodedReasonRequest",
-            "HierarchicalReason" : "#/components/schemas/HierarchicalReasonRequest"
-          }
-        },
-        "properties" : {
-          "description" : {
-            "type" : "string"
-          },
-          "reasonType" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "description", "reasonType" ]
-      },
-      "SyncExternalMovementRequest1" : {
-        "type" : "object",
-        "properties" : {
-          "dpsId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "dpsCustodySeriesId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "legacyBookingId" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "legacySequenceNumber" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "type" : {
-            "type" : "string",
-            "enum" : [ "ARRIVAL", "DEPARTURE" ]
-          },
-          "reason" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/MovementReasonRequest"
-            } ]
-          },
-          "occurredAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "from" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Location"
-            } ]
-          },
-          "to" : {
-            "type" : "null",
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Location"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "notes" : {
-            "type" : [ "string", "null" ]
-          },
-          "journey" : {
-            "$ref" : "#/components/schemas/SyncExternalJourney"
-          }
-        },
-        "required" : [ "from", "journey", "occurredAt", "reason", "type" ]
       }
     }
   }
