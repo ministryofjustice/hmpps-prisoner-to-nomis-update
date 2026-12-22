@@ -6,7 +6,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-13.178.24d0c91"
+    "version" : "2026-12-22.306.bdbb73e"
   },
   "servers" : [ {
     "url" : "https://person-location-api-dev.hmpps.service.justice.gov.uk",
@@ -21,9 +21,6 @@
     "url" : "http://localhost:8080",
     "description" : "Local"
   } ],
-  "security" : [ {
-    "ROLE_PERSON_LOCATION__LOCATION__RO" : [ "read" ]
-  } ],
   "tags" : [ {
     "name" : "Integrations",
     "description" : "DPS integration endpoints"
@@ -35,6 +32,7 @@
     "/sync/external-movements/{personIdentifier}" : {
       "put" : {
         "tags" : [ "Sync" ],
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__SYNC__RW",
         "operationId" : "syncExternalMovement",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -65,12 +63,16 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__SYNC__RW" : [ "read" ]
+        } ]
       }
     },
     "/sync/custodial-series/{personIdentifier}" : {
       "put" : {
         "tags" : [ "Sync" ],
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__SYNC__RW",
         "operationId" : "syncCustodialSeries",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -101,12 +103,16 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__SYNC__RW" : [ "read" ]
+        } ]
       }
     },
     "/resync/external-movements/{personIdentifier}" : {
       "put" : {
         "tags" : [ "Sync" ],
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__SYNC__RW",
         "operationId" : "resync",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -137,12 +143,16 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__SYNC__RW" : [ "read" ]
+        } ]
       }
     },
     "/sync/external-movements/{id}" : {
       "get" : {
         "tags" : [ "Sync" ],
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__SYNC__RW",
         "operationId" : "getExternalMovement",
         "parameters" : [ {
           "name" : "id",
@@ -164,10 +174,14 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__SYNC__RW" : [ "read" ]
+        } ]
       },
       "delete" : {
         "tags" : [ "Sync" ],
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__SYNC__RW",
         "operationId" : "deleteExternalMovement",
         "parameters" : [ {
           "name" : "id",
@@ -182,12 +196,16 @@
           "204" : {
             "description" : "No Content"
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__SYNC__RW" : [ "read" ]
+        } ]
       }
     },
     "/sync/custodial-series/{id}" : {
       "get" : {
         "tags" : [ "Sync" ],
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__SYNC__RW",
         "operationId" : "getCustodialSeries",
         "parameters" : [ {
           "name" : "id",
@@ -209,10 +227,14 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__SYNC__RW" : [ "read" ]
+        } ]
       },
       "delete" : {
         "tags" : [ "Sync" ],
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__SYNC__RW",
         "operationId" : "deleteCustodialSeries",
         "parameters" : [ {
           "name" : "id",
@@ -227,12 +249,16 @@
           "204" : {
             "description" : "No Content"
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__SYNC__RW" : [ "read" ]
+        } ]
       }
     },
     "/reconciliation/external-movements/{personIdentifier}" : {
       "get" : {
         "tags" : [ "Sync" ],
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__SYNC__RW",
         "operationId" : "reconcile",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -253,13 +279,68 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__SYNC__RW" : [ "read" ]
+        } ]
+      }
+    },
+    "/integrations/people/{personIdentifier}/timeline" : {
+      "get" : {
+        "tags" : [ "Integrations" ],
+        "summary" : "Retrieves the timeline of a given person in chronological order. If there is no timeline history for the person, `periods` will be empty.",
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO",
+        "operationId" : "timelineFor",
+        "parameters" : [ {
+          "name" : "personIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "description" : "Unauthorised, requires a valid Oauth2 token.",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden, requires an appropriate role.",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "All periods of custody, with nested stays for the provided identifier returned in chronological order.",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Timeline"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO" : [ "read" ]
+        } ]
       }
     },
     "/integrations/people/{personIdentifier}/periods-of-custody" : {
       "get" : {
         "tags" : [ "Integrations" ],
         "summary" : "Retrieve periods of custody ordered in reverse chronological order (most recent first).",
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO",
         "operationId" : "periodsOfCustodyFor",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -271,7 +352,7 @@
         } ],
         "responses" : {
           "401" : {
-            "description" : "Unauthorised, requires a valid Oauth2 token",
+            "description" : "Unauthorised, requires a valid Oauth2 token.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -281,7 +362,7 @@
             }
           },
           "403" : {
-            "description" : "Forbidden, requires an appropriate role",
+            "description" : "Forbidden, requires an appropriate role.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -300,13 +381,17 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO" : [ "read" ]
+        } ]
       }
     },
     "/integrations/people/{personIdentifier}/periods-of-custody/latest" : {
       "get" : {
         "tags" : [ "Integrations" ],
         "summary" : "Retrieve the most recent period of custody if one exists. The status and concluded date can be used to determine if it is current.",
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO",
         "operationId" : "latestPeriodFor",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -318,7 +403,7 @@
         } ],
         "responses" : {
           "401" : {
-            "description" : "Unauthorised, requires a valid Oauth2 token",
+            "description" : "Unauthorised, requires a valid Oauth2 token.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -328,7 +413,7 @@
             }
           },
           "403" : {
-            "description" : "Forbidden, requires an appropriate role",
+            "description" : "Forbidden, requires an appropriate role.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -338,7 +423,7 @@
             }
           },
           "404" : {
-            "description" : "No period of custody exists for the provided identifier",
+            "description" : "No period of custody exists for the provided identifier.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -357,13 +442,17 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO" : [ "read" ]
+        } ]
       }
     },
     "/integrations/people/{personIdentifier}/periods-of-custody/at" : {
       "get" : {
         "tags" : [ "Integrations" ],
         "summary" : "Retrieve the period of custody for a given date and time. The status and concluded date can be used to determine if it is current.",
+        "description" : "            Requires one of the following roles:\n            * ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO",
         "operationId" : "periodAt",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -383,7 +472,7 @@
         } ],
         "responses" : {
           "401" : {
-            "description" : "Unauthorised, requires a valid Oauth2 token",
+            "description" : "Unauthorised, requires a valid Oauth2 token.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -393,7 +482,7 @@
             }
           },
           "403" : {
-            "description" : "Forbidden, requires an appropriate role",
+            "description" : "Forbidden, requires an appropriate role.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -403,7 +492,7 @@
             }
           },
           "404" : {
-            "description" : "No period of custody exists for the provided identifier at the given date and time",
+            "description" : "No period of custody exists for the provided identifier at the given date and time.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -422,7 +511,10 @@
               }
             }
           }
-        }
+        },
+        "security" : [ {
+          "ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO" : [ "read" ]
+        } ]
       }
     }
   },
@@ -897,6 +989,92 @@
         },
         "required" : [ "status" ]
       },
+      "TimeLineActivity" : {
+        "type" : "object",
+        "description" : "Represents an activity such as an arrival or departure.",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "The date and time the activity took place."
+          },
+          "reason" : {
+            "type" : "string",
+            "description" : "The reason the activity was recorded."
+          }
+        },
+        "required" : [ "at", "reason" ]
+      },
+      "Timeline" : {
+        "type" : "object",
+        "description" : "The timeline of all periods of custody in chronological order.",
+        "properties" : {
+          "periods" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TimelinePeriod"
+            }
+          }
+        },
+        "required" : [ "periods" ]
+      },
+      "TimelinePeriod" : {
+        "type" : "object",
+        "properties" : {
+          "commencedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "The date and time when the period in custody started."
+          },
+          "concludedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "The date and time when the period in custody ended, null if current."
+          },
+          "stays" : {
+            "type" : "array",
+            "description" : "A list of all the prisons stayed at in chronological order.",
+            "items" : {
+              "$ref" : "#/components/schemas/TimelineStay"
+            }
+          }
+        },
+        "required" : [ "commencedAt", "stays" ]
+      },
+      "TimelinePrison" : {
+        "type" : "object",
+        "description" : "The prison where the person was resident for the period.",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "The unique code identifier of the prison."
+          }
+        },
+        "required" : [ "code" ]
+      },
+      "TimelineStay" : {
+        "type" : "object",
+        "description" : "Represents a period of time at a given prison.",
+        "properties" : {
+          "prison" : {
+            "$ref" : "#/components/schemas/TimelinePrison",
+            "description" : "The prison where the person was resident for the period."
+          },
+          "arrival" : {
+            "$ref" : "#/components/schemas/TimeLineActivity",
+            "description" : "Information about the arrival."
+          },
+          "departure" : {
+            "description" : "Information about the departure. Null if this is where the person is currently in custody.",
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/TimeLineActivity"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "arrival", "prison" ]
+      },
       "CodedDescription" : {
         "type" : "object",
         "properties" : {
@@ -960,16 +1138,6 @@
           }
         },
         "required" : [ "concludedAt" ]
-      }
-    },
-    "securitySchemes" : {
-      "ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO" : {
-        "type" : "http",
-        "description" : "A HMPPS Auth access token with the `ROLE_PERSON_LOCATION__PERIOD_OF_CUSTODY__RO` role.",
-        "name" : "Authorization",
-        "in" : "header",
-        "scheme" : "bearer",
-        "bearerFormat" : "JWT"
       }
     }
   }
