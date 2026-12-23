@@ -3,14 +3,18 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff
 import com.github.tomakehurst.wiremock.client.WireMock.anyUrl
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpStatus
+import org.springframework.web.reactive.function.client.WebClientResponseException
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.helpers.SpringAPIServiceTest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.IdRange
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.RetryApiService
@@ -196,6 +200,42 @@ class StaffNomisApiServiceTest {
           .withHeader("Authorization", equalTo("Bearer ABCDE")),
 
       )
+    }
+  }
+
+  @Nested
+  inner class UpdateEmail {
+    @Test
+    internal fun `will pass oath2 token to endpoint`() = runTest {
+      mockServer.stubUpdateEmail(staffId = 1234)
+
+      apiService.updateEmail(staffId = 1234, emailAddress = "fred.smith@justice.gov.uk")
+
+      mockServer.verify(
+        putRequestedFor(anyUrl())
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+      )
+    }
+
+    @Test
+    fun `will call the update email endpoint with the email address`() = runTest {
+      mockServer.stubUpdateEmail(staffId = 1234)
+
+      apiService.updateEmail(staffId = 1234, emailAddress = "fred.smith@justice.gov.uk")
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/staff/id/1234/email"))
+          .withRequestBody(matchingJsonPath("emailAddress", equalTo("fred.smith@justice.gov.uk"))),
+      )
+    }
+
+    @Test
+    fun `will throw an exception when the endpoint returns an error`() = runTest {
+      mockServer.stubUpdateEmail(staffId = 1234, status = HttpStatus.NOT_FOUND)
+
+      assertThrows<WebClientResponseException.NotFound> {
+        apiService.updateEmail(staffId = 1234, emailAddress = "fred.smith@justice.gov.uk")
+      }
     }
   }
 }

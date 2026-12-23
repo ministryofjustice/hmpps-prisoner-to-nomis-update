@@ -26,7 +26,17 @@ class StaffSynchronisationService(
 
   suspend fun usernameUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-username-updated")
 
-  suspend fun emailUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-email-updated")
+  suspend fun emailUpdated(event: StaffEvent) {
+    val nomisStaffId = event.additionalInformation.legacyStaffId
+
+    track("staff-email-updated", event.additionalInformation.toTelemetry()) {
+      val dpsStaff = dpsApiService.getStaffOrNull(nomisStaffId)
+        ?: throw IllegalStateException("Staff with nomisStaffId=$nomisStaffId not found in DPS")
+      // TODO Check with DPS if the primary email is only ever  - so we are not
+      // expecting another email (as nomis-prisoner-api only supports one email address per staff member)
+      nomisApiService.updateEmail(nomisStaffId, dpsStaff.emails[0].email)
+    }
+  }
 
   suspend fun activeCaseloadUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-active-caseload-updated")
 
@@ -40,29 +50,15 @@ class StaffSynchronisationService(
   }
 
   suspend fun accountLocked(event: StaffEvent) {
-    val staffId = event.additionalInformation.legacyStaffId
-    val dpsStaffId = event.additionalInformation.userId
-    val username = event.additionalInformation.username
-    val telemetry = mutableMapOf(
-      "nomisStaffId" to staffId.toString(),
-      "dpsStaffId" to dpsStaffId.toString(),
-      "username" to username!!,
-    )
-    track("staff-account-locked", telemetry) {
+    val username = event.additionalInformation.username!!
+    track("staff-account-locked", event.additionalInformation.toTelemetry()) {
       nomisApiService.lockStaffUser(username)
     }
   }
 
   suspend fun accountUnlocked(event: StaffEvent) {
-    val staffId = event.additionalInformation.legacyStaffId
-    val dpsStaffId = event.additionalInformation.userId
-    val username = event.additionalInformation.username
-    val telemetry = mutableMapOf(
-      "nomisStaffId" to staffId.toString(),
-      "dpsStaffId" to dpsStaffId.toString(),
-      "username" to username!!,
-    )
-    track("staff-account-unlocked", telemetry) {
+    val username = event.additionalInformation.username!!
+    track("staff-account-unlocked", event.additionalInformation.toTelemetry()) {
       nomisApiService.unlockStaffUser(username)
     }
   }
@@ -75,11 +71,11 @@ data class StaffAdditionalInformation(
   val userId: UUID,
   val username: String? = null,
 )
-private fun StaffAdditionalInformation.toTelemetry() = listOfNotNull(
+
+private fun StaffAdditionalInformation.toTelemetry() = mutableMapOf(
   "nomisStaffId" to legacyStaffId.toString(),
   "dpsStaffId" to userId.toString(),
-  username?.let { "username" to it },
-).toMap()
+).apply { username?.let { put("username", it) } }
 
 data class StaffEvent(
   val eventType: String,

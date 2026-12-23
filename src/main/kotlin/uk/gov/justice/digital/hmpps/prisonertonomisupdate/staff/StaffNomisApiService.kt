@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.api.StaffResourceApi
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.StaffResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.UpdateStaffEmailAddressRequest
 
 @Service
 class StaffNomisApiService(@Qualifier("nomisApiWebClient") private val webClient: WebClient) {
@@ -29,5 +30,9 @@ class StaffNomisApiService(@Qualifier("nomisApiWebClient") private val webClient
 
   suspend fun unlockStaffUser(username: String) {
     api.unlockUser(username).awaitSingleOrNull()
+  }
+
+  suspend fun updateEmail(staffId: Long, emailAddress: String) {
+    api.updateStaffEmailAddress(staffId, UpdateStaffEmailAddressRequest(emailAddress)).awaitSingleOrNull()
   }
 }

@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-21.2532.52d7872"
+    "version" : "2026-12-23.2538.9f4dcfc"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -517,6 +517,82 @@
           },
           "404" : {
             "description" : "Staff user does not exist",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/id/{staffId}/email" : {
+      "put" : {
+        "tags" : [ "staff-resource" ],
+        "summary" : "Updates the staff email address",
+        "description" : "Replaces any existing email addresses for the staff member with the single email address supplied. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "updateStaffEmailAddress",
+        "parameters" : [ {
+          "name" : "staffId",
+          "in" : "path",
+          "description" : "Staff id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Staff id",
+            "example" : 1234
+          },
+          "example" : 1234
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateStaffEmailAddressRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Staff email address updated"
+          },
+          "400" : {
+            "description" : "Invalid request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Staff does not exist",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -32300,6 +32376,19 @@
         },
         "required" : [ "effectiveDate", "endTime", "startTime" ]
       },
+      "UpdateStaffEmailAddressRequest" : {
+        "type" : "object",
+        "description" : "A request to replace the email address for a staff member",
+        "properties" : {
+          "emailAddress" : {
+            "type" : "string",
+            "description" : "The email address to hold against the staff member, replacing any existing ones",
+            "example" : "john.smith@internet.co.uk",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "emailAddress" ]
+      },
       "UpdateSentenceAdjustmentRequest" : {
         "type" : "object",
         "description" : "Sentence adjustment update request",
@@ -50397,10 +50486,6 @@
       "PrisonerHoldProjection" : {
         "type" : "object",
         "properties" : {
-          "txnId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
           "clientUniqueRef" : {
             "type" : [ "string", "null" ]
           },
@@ -50411,6 +50496,10 @@
           "txnEntrySeq" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "txnId" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "txnEntryDate" : {
             "type" : "string",
