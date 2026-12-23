@@ -32,6 +32,14 @@ class StaffNomisApiService(@Qualifier("nomisApiWebClient") private val webClient
     api.unlockUser(username).awaitSingleOrNull()
   }
 
+  suspend fun updateActiveCaseload(username: String, caseloadId: String) {
+    api.updateActiveCaseload(username, caseloadId).awaitSingleOrNull()
+  }
+
+  suspend fun updateLastLogonDate(username: String) {
+    api.updateLastLogonDate(username).awaitSingleOrNull()
+  }
+
   suspend fun updateEmail(staffId: Long, emailAddress: String) {
     api.updateStaffEmailAddress(staffId, UpdateStaffEmailAddressRequest(emailAddress)).awaitSingleOrNull()
   }
