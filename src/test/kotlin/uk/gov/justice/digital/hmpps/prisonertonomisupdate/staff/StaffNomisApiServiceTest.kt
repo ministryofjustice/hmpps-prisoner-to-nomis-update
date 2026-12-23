@@ -50,7 +50,7 @@ class StaffNomisApiServiceTest {
       apiService.getStaffDetails(staffId = 1234)
 
       mockServer.verify(
-        getRequestedFor(urlPathEqualTo("/staff/id/1234")),
+        getRequestedFor(urlPathEqualTo("/staff/1234")),
       )
     }
   }
@@ -204,6 +204,76 @@ class StaffNomisApiServiceTest {
   }
 
   @Nested
+  inner class UpdateActiveCaseload {
+    @Test
+    internal fun `will pass oath2 token to endpoint`() = runTest {
+      mockServer.stubUpdateActiveCaseload(username = "FRED_SMITH", caseloadId = "LEI")
+
+      apiService.updateActiveCaseload(username = "FRED_SMITH", caseloadId = "LEI")
+
+      mockServer.verify(
+        putRequestedFor(anyUrl())
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+      )
+    }
+
+    @Test
+    fun `will call the active caseload endpoint`() = runTest {
+      mockServer.stubUpdateActiveCaseload(username = "FRED_SMITH", caseloadId = "LEI")
+
+      apiService.updateActiveCaseload(username = "FRED_SMITH", caseloadId = "LEI")
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/staff/username/FRED_SMITH/active-caseload/LEI")),
+      )
+    }
+
+    @Test
+    fun `will throw an exception when the endpoint returns an error`() = runTest {
+      mockServer.stubUpdateActiveCaseload(username = "FRED_SMITH", caseloadId = "LEI", status = HttpStatus.NOT_FOUND)
+
+      assertThrows<WebClientResponseException.NotFound> {
+        apiService.updateActiveCaseload(username = "FRED_SMITH", caseloadId = "LEI")
+      }
+    }
+  }
+
+  @Nested
+  inner class UpdateLastLogonDate {
+    @Test
+    internal fun `will pass oath2 token to endpoint`() = runTest {
+      mockServer.stubUpdateLastLogonDate(username = "FRED_SMITH")
+
+      apiService.updateLastLogonDate(username = "FRED_SMITH")
+
+      mockServer.verify(
+        putRequestedFor(anyUrl())
+          .withHeader("Authorization", equalTo("Bearer ABCDE")),
+      )
+    }
+
+    @Test
+    fun `will call the logon date endpoint`() = runTest {
+      mockServer.stubUpdateLastLogonDate(username = "FRED_SMITH")
+
+      apiService.updateLastLogonDate(username = "FRED_SMITH")
+
+      mockServer.verify(
+        putRequestedFor(urlPathEqualTo("/staff/username/FRED_SMITH/logon-date")),
+      )
+    }
+
+    @Test
+    fun `will throw an exception when the endpoint returns an error`() = runTest {
+      mockServer.stubUpdateLastLogonDate(username = "FRED_SMITH", status = HttpStatus.NOT_FOUND)
+
+      assertThrows<WebClientResponseException.NotFound> {
+        apiService.updateLastLogonDate(username = "FRED_SMITH")
+      }
+    }
+  }
+
+  @Nested
   inner class UpdateEmail {
     @Test
     internal fun `will pass oath2 token to endpoint`() = runTest {
@@ -224,7 +294,7 @@ class StaffNomisApiServiceTest {
       apiService.updateEmail(staffId = 1234, emailAddress = "fred.smith@justice.gov.uk")
 
       mockServer.verify(
-        putRequestedFor(urlPathEqualTo("/staff/id/1234/email"))
+        putRequestedFor(urlPathEqualTo("/staff/1234/email"))
           .withRequestBody(matchingJsonPath("emailAddress", equalTo("fred.smith@justice.gov.uk"))),
       )
     }

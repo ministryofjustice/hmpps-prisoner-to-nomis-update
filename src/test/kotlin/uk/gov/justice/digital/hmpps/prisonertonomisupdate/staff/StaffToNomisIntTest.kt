@@ -5,6 +5,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.kotlin.await
 import org.awaitility.kotlin.untilAsserted
@@ -101,7 +102,7 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
       @Test
       fun `will call NOMIS to update the email address`() {
         nomisApi.verify(
-          putRequestedFor(urlPathEqualTo("/staff/id/$staffId/email"))
+          putRequestedFor(urlPathEqualTo("/staff/$staffId/email"))
             .withRequestBody(matchingJsonPath("emailAddress", equalTo("john.smith@justice.gov.uk"))),
         )
       }
@@ -133,7 +134,7 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
 
       @Test
       fun `will not call NOMIS`() {
-        nomisApi.verify(0, putRequestedFor(urlPathEqualTo("/staff/id/$staffId/email")))
+        nomisApi.verify(0, putRequestedFor(urlPathEqualTo("/staff/$staffId/email")))
       }
 
       @Test
@@ -178,23 +179,127 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
   @Nested
   @DisplayName("prison-users.user.active.caseload.updated")
   inner class ActiveCaseloadUpdated {
-    @BeforeEach
-    fun setUp() {
-      publishStaffDomainEvent("prison-users.user.active.caseload.updated", username)
-      waitForAnyProcessingToComplete("staff-active-caseload-updated-not-implemented")
+    private fun dpsStaffWithActiveCaseload(activeCaseloadId: String?) = dpsStaffDetails(staffId).copy(
+      accounts = listOf(prisonUserAccount().copy(username = username, activeCaseloadId = activeCaseloadId)),
+    )
+
+    @Nested
+    inner class HappyPath {
+      @BeforeEach
+      fun setUp() {
+        dpsStaffServer.stubGetStaff(nomisStaffId = staffId, response = dpsStaffWithActiveCaseload("LEI"))
+        nomisApi.stubUpdateActiveCaseload(username, "LEI")
+        publishStaffDomainEvent("prison-users.user.active.caseload.updated", username)
+        waitForAnyProcessingToComplete("staff-active-caseload-updated-success")
+      }
+
+      @Test
+      fun `will retrieve the staff details from DPS`() {
+        dpsStaffServer.verify(getRequestedFor(urlPathEqualTo("/reconciliation/user/$staffId")))
+      }
+
+      @Test
+      fun `will call NOMIS to set the active caseload`() {
+        nomisApi.verify(putRequestedFor(urlPathEqualTo("/staff/username/$username/active-caseload/LEI")))
+      }
+
+      @Test
+      fun `will send success telemetry`() {
+        verify(telemetryClient).trackEvent(
+          eq("staff-active-caseload-updated-success"),
+          check {
+            assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+            assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+            assertThat(it).containsEntry("username", username)
+            assertThat(it).containsEntry("activeCaseloadId", "LEI")
+          },
+          isNull(),
+        )
+      }
     }
 
-    @Test
-    fun `will send telemetry showing the event was received`() {
-      verify(telemetryClient).trackEvent(
-        eq("staff-active-caseload-updated-not-implemented"),
-        check {
-          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
-          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
-          assertThat(it).containsEntry("username", username)
-        },
-        isNull(),
-      )
+    @Nested
+    inner class WhenStaffNotFoundInDps {
+      @BeforeEach
+      fun setUp() {
+        dpsStaffServer.stubGetStaff(nomisStaffId = staffId, response = null)
+        publishStaffDomainEvent("prison-users.user.active.caseload.updated", username)
+        await untilAsserted {
+          assertThat(staffQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
+        }
+      }
+
+      @Test
+      fun `will not call NOMIS`() {
+        nomisApi.verify(0, putRequestedFor(urlPathMatching("/staff/username/.*/active-caseload/.*")))
+      }
+
+      @Test
+      fun `will send error telemetry`() {
+        verify(telemetryClient, atLeastOnce()).trackEvent(
+          eq("staff-active-caseload-updated-error"),
+          check {
+            assertThat(it).containsEntry("username", username)
+            assertThat(it).containsEntry("error", "Staff with nomisStaffId=$staffId not found in DPS")
+          },
+          isNull(),
+        )
+      }
+    }
+
+    @Nested
+    inner class WhenNoActiveCaseloadInDps {
+      @BeforeEach
+      fun setUp() {
+        dpsStaffServer.stubGetStaff(nomisStaffId = staffId, response = dpsStaffWithActiveCaseload(null))
+        publishStaffDomainEvent("prison-users.user.active.caseload.updated", username)
+        await untilAsserted {
+          assertThat(staffQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
+        }
+      }
+
+      @Test
+      fun `will not call NOMIS`() {
+        nomisApi.verify(0, putRequestedFor(urlPathMatching("/staff/username/.*/active-caseload/.*")))
+      }
+
+      @Test
+      fun `will send error telemetry`() {
+        verify(telemetryClient, atLeastOnce()).trackEvent(
+          eq("staff-active-caseload-updated-error"),
+          check {
+            assertThat(it).containsEntry("username", username)
+            assertThat(it).containsEntry("error", "No active caseload set in DPS for account $username")
+          },
+          isNull(),
+        )
+      }
+    }
+
+    @Nested
+    inner class WhenNomisFails {
+      @BeforeEach
+      fun setUp() {
+        dpsStaffServer.stubGetStaff(nomisStaffId = staffId, response = dpsStaffWithActiveCaseload("LEI"))
+        nomisApi.stubUpdateActiveCaseload(username, "LEI", HttpStatus.INTERNAL_SERVER_ERROR)
+        publishStaffDomainEvent("prison-users.user.active.caseload.updated", username)
+        await untilAsserted {
+          assertThat(staffQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
+        }
+      }
+
+      @Test
+      fun `will send error telemetry`() {
+        verify(telemetryClient, atLeastOnce()).trackEvent(
+          eq("staff-active-caseload-updated-error"),
+          check {
+            assertThat(it).containsEntry("username", username)
+            assertThat(it).containsEntry("activeCaseloadId", "LEI")
+            assertThat(it).containsKey("error")
+          },
+          isNull(),
+        )
+      }
     }
   }
 
@@ -224,23 +329,56 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
   @Nested
   @DisplayName("prison-users.user.logon.date.recorded")
   inner class LogonDateRecorded {
-    @BeforeEach
-    fun setUp() {
-      publishStaffDomainEvent("prison-users.user.logon.date.recorded", username)
-      waitForAnyProcessingToComplete("staff-logon-date-recorded-not-implemented")
+    @Nested
+    inner class HappyPath {
+      @BeforeEach
+      fun setUp() {
+        nomisApi.stubUpdateLastLogonDate(username)
+        publishStaffDomainEvent("prison-users.user.logon.date.recorded", username)
+        waitForAnyProcessingToComplete("staff-logon-date-recorded-success")
+      }
+
+      @Test
+      fun `will call NOMIS to record the logon date`() {
+        nomisApi.verify(putRequestedFor(urlPathEqualTo("/staff/username/$username/logon-date")))
+      }
+
+      @Test
+      fun `will send success telemetry`() {
+        verify(telemetryClient).trackEvent(
+          eq("staff-logon-date-recorded-success"),
+          check {
+            assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+            assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+            assertThat(it).containsEntry("username", username)
+          },
+          isNull(),
+        )
+      }
     }
 
-    @Test
-    fun `will send telemetry showing the event was received`() {
-      verify(telemetryClient).trackEvent(
-        eq("staff-logon-date-recorded-not-implemented"),
-        check {
-          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
-          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
-          assertThat(it).containsEntry("username", username)
-        },
-        isNull(),
-      )
+    @Nested
+    inner class WhenNomisFails {
+      @BeforeEach
+      fun setUp() {
+        nomisApi.stubUpdateLastLogonDate(username, HttpStatus.INTERNAL_SERVER_ERROR)
+        publishStaffDomainEvent("prison-users.user.logon.date.recorded", username)
+        await untilAsserted {
+          assertThat(staffQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
+        }
+      }
+
+      @Test
+      fun `will send error telemetry`() {
+        verify(telemetryClient, atLeastOnce()).trackEvent(
+          eq("staff-logon-date-recorded-error"),
+          check {
+            assertThat(it).containsEntry("username", username)
+            assertThat(it).containsKey("error")
+          },
+          isNull(),
+        )
+      }
     }
   }
 

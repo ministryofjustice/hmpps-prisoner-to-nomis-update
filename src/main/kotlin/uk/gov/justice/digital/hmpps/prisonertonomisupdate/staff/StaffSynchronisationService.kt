@@ -4,8 +4,6 @@ import com.microsoft.applicationinsights.TelemetryClient
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
-import tools.jackson.databind.json.JsonMapper
-import tools.jackson.module.kotlin.readValue
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.config.trackEvent
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.TelemetryEnabled
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.services.track
@@ -16,7 +14,6 @@ class StaffSynchronisationService(
   override val telemetryClient: TelemetryClient,
   private val dpsApiService: StaffDpsApiService,
   private val nomisApiService: StaffNomisApiService,
-  private val jsonMapper: JsonMapper,
 ) : TelemetryEnabled {
   companion object {
     val log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -38,11 +35,33 @@ class StaffSynchronisationService(
     }
   }
 
-  suspend fun activeCaseloadUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-active-caseload-updated")
+  suspend fun activeCaseloadUpdated(event: StaffEvent) {
+    val nomisStaffId = event.additionalInformation.legacyStaffId
+    val username = event.additionalInformation.username!!
+    val telemetry = event.additionalInformation.toTelemetry()
+
+    track("staff-active-caseload-updated", telemetry) {
+      val dpsStaff = dpsApiService.getStaffOrNull(nomisStaffId)
+        ?: throw IllegalStateException("Staff with nomisStaffId=$nomisStaffId not found in DPS")
+      val account = dpsStaff.accounts.find { it.username == username }
+        ?: throw IllegalStateException("Account $username not found in DPS for nomisStaffId=$nomisStaffId")
+      // TODO confirm whether DPS can clear the active caseload - nomis-user-roles endpoint requires one to be set
+      val activeCaseloadId = account.activeCaseloadId
+        ?: throw IllegalStateException("No active caseload set in DPS for account $username")
+
+      telemetry["activeCaseloadId"] = activeCaseloadId
+      nomisApiService.updateActiveCaseload(username, activeCaseloadId)
+    }
+  }
 
   suspend fun accessibleCaseloadsUpdated(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-accessible-caseloads-updated")
 
-  suspend fun logonDateRecorded(event: StaffEvent) = notImplemented(event.additionalInformation.toTelemetry(), "staff-logon-date-recorded")
+  suspend fun logonDateRecorded(event: StaffEvent) {
+    val username = event.additionalInformation.username!!
+    track("staff-logon-date-recorded", event.additionalInformation.toTelemetry()) {
+      nomisApiService.updateLastLogonDate(username)
+    }
+  }
 
   private fun notImplemented(telemetry: Map<String, String>, telemetryName: String) {
     log.debug("Not yet implemented - {} - {}", telemetryName, telemetry)
@@ -62,8 +81,6 @@ class StaffSynchronisationService(
       nomisApiService.unlockStaffUser(username)
     }
   }
-
-  private inline fun <reified T> String.fromJson(): T = jsonMapper.readValue(this)
 }
 
 data class StaffAdditionalInformation(

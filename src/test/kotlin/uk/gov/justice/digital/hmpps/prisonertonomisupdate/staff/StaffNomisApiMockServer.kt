@@ -66,7 +66,7 @@ class StaffNomisApiMockServer(private val jsonMapper: JsonMapper) {
     response: StaffResponse = nomisStaffDetails(staffId),
   ) {
     nomisApi.stubFor(
-      get(urlPathEqualTo("/staff/id/$staffId")).willReturn(
+      get(urlPathEqualTo("/staff/$staffId")).willReturn(
         aResponse()
           .withHeader("Content-Type", "application/json")
           .withStatus(HttpStatus.OK.value())
@@ -89,9 +89,23 @@ class StaffNomisApiMockServer(private val jsonMapper: JsonMapper) {
     )
   }
 
+  fun stubUpdateActiveCaseload(username: String = "TEST_USER", caseloadId: String = "MDI", status: HttpStatus = HttpStatus.OK) {
+    nomisApi.stubFor(
+      put(urlPathEqualTo("/staff/username/$username/active-caseload/$caseloadId"))
+        .willReturn(aResponse().withStatus(status.value())),
+    )
+  }
+
+  fun stubUpdateLastLogonDate(username: String = "TEST_USER", status: HttpStatus = HttpStatus.OK) {
+    nomisApi.stubFor(
+      put(urlPathEqualTo("/staff/username/$username/logon-date"))
+        .willReturn(aResponse().withStatus(status.value())),
+    )
+  }
+
   fun stubUpdateEmail(staffId: Long = 1234, status: HttpStatus = HttpStatus.OK) {
     nomisApi.stubFor(
-      put(urlPathEqualTo("/staff/id/$staffId/email"))
+      put(urlPathEqualTo("/staff/$staffId/email"))
         .willReturn(aResponse().withStatus(status.value())),
     )
   }
