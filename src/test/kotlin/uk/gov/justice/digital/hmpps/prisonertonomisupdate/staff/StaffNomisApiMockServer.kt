@@ -89,6 +89,13 @@ class StaffNomisApiMockServer(private val jsonMapper: JsonMapper) {
     )
   }
 
+  fun stubUpdateEmail(staffId: Long = 1234, status: HttpStatus = HttpStatus.OK) {
+    nomisApi.stubFor(
+      put(urlPathEqualTo("/staff/id/$staffId/email"))
+        .willReturn(aResponse().withStatus(status.value())),
+    )
+  }
+
   fun verify(pattern: RequestPatternBuilder) = nomisApi.verify(pattern)
   fun verify(count: Int, pattern: RequestPatternBuilder) = nomisApi.verify(count, pattern)
 }

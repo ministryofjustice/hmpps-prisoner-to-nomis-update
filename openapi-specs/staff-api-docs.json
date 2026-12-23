@@ -6,7 +6,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-21.487.2039f0c"
+    "version" : "2026-12-22.492.262d698"
   },
   "servers" : [ {
     "url" : "https://prison-users-api-dev.prison.service.justice.gov.uk",
@@ -1332,6 +1332,86 @@
         },
         "security" : [ {
           "MAINTAIN_ACCESS_ROLES" : [ ]
+        } ]
+      }
+    },
+    "/users/staff/{staffId}" : {
+      "get" : {
+        "tags" : [ "user-resource" ],
+        "summary" : "Get staff details by legacy staff ID",
+        "description" : "Returns staff details and any general and admin accounts. Requires role ROLE_MAINTAIN_ACCESS_ROLES_ADMIN, ROLE_MAINTAIN_ACCESS_ROLES or ROLE_VIEW_NOMIS_STAFF_DETAILS",
+        "operationId" : "getUserDetailsByStaffId",
+        "parameters" : [ {
+          "name" : "staffId",
+          "in" : "path",
+          "description" : "Legacy staff ID",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Legacy staff ID",
+            "example" : 234232
+          },
+          "example" : 234232
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Staff information returned",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserDetails"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid staff ID",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Staff not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "MAINTAIN_ACCESS_ROLES_ADMIN" : [ ]
+        }, {
+          "MAINTAIN_ACCESS_ROLES" : [ ]
+        }, {
+          "VIEW_NOMIS_STAFF_DETAILS" : [ ]
         } ]
       }
     },

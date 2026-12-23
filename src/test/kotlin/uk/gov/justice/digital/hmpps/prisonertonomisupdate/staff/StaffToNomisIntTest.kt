@@ -1,5 +1,8 @@
 package uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff
 
+import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import org.assertj.core.api.Assertions.assertThat
@@ -20,6 +23,7 @@ import software.amazon.awssdk.services.sns.model.MessageAttributeValue
 import software.amazon.awssdk.services.sns.model.PublishRequest
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.SqsIntegrationTestBase
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.integration.countAllMessagesOnDLQQueue
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.staff.StaffDpsApiExtension.Companion.dpsStaffServer
 import java.util.UUID
 
 class StaffToNomisIntTest : SqsIntegrationTestBase() {
@@ -79,23 +83,95 @@ class StaffToNomisIntTest : SqsIntegrationTestBase() {
   @Nested
   @DisplayName("prison-users.user.email.updated")
   inner class EmailUpdated {
-    @BeforeEach
-    fun setUp() {
-      publishStaffDomainEvent("prison-users.user.email.updated")
-      waitForAnyProcessingToComplete("staff-email-updated-not-implemented")
+    @Nested
+    inner class HappyPath {
+      @BeforeEach
+      fun setUp() {
+        dpsStaffServer.stubGetStaff(nomisStaffId = staffId)
+        nomisApi.stubUpdateEmail(staffId)
+        publishStaffDomainEvent("prison-users.user.email.updated")
+        waitForAnyProcessingToComplete("staff-email-updated-success")
+      }
+
+      @Test
+      fun `will retrieve the staff details from DPS`() {
+        dpsStaffServer.verify(getRequestedFor(urlPathEqualTo("/reconciliation/user/$staffId")))
+      }
+
+      @Test
+      fun `will call NOMIS to update the email address`() {
+        nomisApi.verify(
+          putRequestedFor(urlPathEqualTo("/staff/id/$staffId/email"))
+            .withRequestBody(matchingJsonPath("emailAddress", equalTo("john.smith@justice.gov.uk"))),
+        )
+      }
+
+      @Test
+      fun `will send success telemetry`() {
+        verify(telemetryClient).trackEvent(
+          eq("staff-email-updated-success"),
+          check {
+            assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+            assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
+            assertThat(it).doesNotContainKey("username")
+          },
+          isNull(),
+        )
+      }
     }
 
-    @Test
-    fun `will send telemetry showing the event was received`() {
-      verify(telemetryClient).trackEvent(
-        eq("staff-email-updated-not-implemented"),
-        check {
-          assertThat(it).containsEntry("nomisStaffId", staffId.toString())
-          assertThat(it).containsEntry("dpsStaffId", dpsStaffId.toString())
-          assertThat(it).doesNotContainKey("username")
-        },
-        isNull(),
-      )
+    @Nested
+    inner class WhenStaffNotFoundInDps {
+      @BeforeEach
+      fun setUp() {
+        dpsStaffServer.stubGetStaff(nomisStaffId = staffId, response = null)
+        publishStaffDomainEvent("prison-users.user.email.updated")
+        await untilAsserted {
+          assertThat(staffQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
+        }
+      }
+
+      @Test
+      fun `will not call NOMIS`() {
+        nomisApi.verify(0, putRequestedFor(urlPathEqualTo("/staff/id/$staffId/email")))
+      }
+
+      @Test
+      fun `will send error telemetry`() {
+        verify(telemetryClient, atLeastOnce()).trackEvent(
+          eq("staff-email-updated-error"),
+          check {
+            assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+            assertThat(it).containsEntry("error", "Staff with nomisStaffId=$staffId not found in DPS")
+          },
+          isNull(),
+        )
+      }
+    }
+
+    @Nested
+    inner class WhenNomisFails {
+      @BeforeEach
+      fun setUp() {
+        dpsStaffServer.stubGetStaff(nomisStaffId = staffId)
+        nomisApi.stubUpdateEmail(staffId, HttpStatus.INTERNAL_SERVER_ERROR)
+        publishStaffDomainEvent("prison-users.user.email.updated")
+        await untilAsserted {
+          assertThat(staffQueue.countAllMessagesOnDLQQueue()).isEqualTo(1)
+        }
+      }
+
+      @Test
+      fun `will send error telemetry`() {
+        verify(telemetryClient, atLeastOnce()).trackEvent(
+          eq("staff-email-updated-error"),
+          check {
+            assertThat(it).containsEntry("nomisStaffId", staffId.toString())
+            assertThat(it).containsKey("error")
+          },
+          isNull(),
+        )
+      }
     }
   }
 
