@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-23.2543.605dff7"
+    "version" : "2026-12-23.2545.bc9500c"
   },
   "servers" : [ {
     "url" : "https://nomis-prisoner-api-dev.prison.service.justice.gov.uk",
@@ -492,7 +492,7 @@
     },
     "/staff/username/{username}/unlock-user" : {
       "put" : {
-        "tags" : [ "staff-resource" ],
+        "tags" : [ "staff-user-account-resource" ],
         "summary" : "Unlock user account",
         "description" : "Unlocks the user account. Requires ROLE_MANAGE_NOMIS_USER_ACCOUNT",
         "operationId" : "unlockUser",
@@ -559,7 +559,7 @@
     },
     "/staff/username/{username}/logon-date" : {
       "put" : {
-        "tags" : [ "staff-resource" ],
+        "tags" : [ "staff-user-account-resource" ],
         "summary" : "Records the last logon date for a staff user account",
         "description" : "Sets the last logon date of the staff user account to the current date and time. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
         "operationId" : "updateLastLogonDate",
@@ -626,7 +626,7 @@
     },
     "/staff/username/{username}/lock-user" : {
       "put" : {
-        "tags" : [ "staff-resource" ],
+        "tags" : [ "staff-user-account-resource" ],
         "summary" : "Lock user account",
         "description" : "Locks the user account. Requires ROLE_MANAGE_NOMIS_USER_ACCOUNT",
         "operationId" : "lockUser",
@@ -693,7 +693,7 @@
     },
     "/staff/username/{username}/active-caseload/{caseloadId}" : {
       "put" : {
-        "tags" : [ "staff-resource" ],
+        "tags" : [ "staff-user-account-resource" ],
         "summary" : "Sets the active caseload for a staff user account",
         "description" : "Sets the active (working) caseload of the staff user account. The caseload must already be one of the user's accessible caseloads. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
         "operationId" : "updateActiveCaseload",
@@ -19480,6 +19480,71 @@
           },
           "404" : {
             "description" : "Not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized to access this endpoint",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing required role. Requires the ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW role",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "staff-user-account-resource" ],
+        "summary" : "Delete staff user account",
+        "description" : "Deletes the staff user account (along with its caseloads and roles) and drops the database user. The staff record itself is retained. Requires ROLE_NOMIS_PRISONER_API__SYNCHRONISATION__RW",
+        "operationId" : "deleteUser",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "description" : "Username",
+            "example" : "user1",
+            "maxLength" : 30,
+            "minLength" : 1
+          },
+          "example" : "user1"
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Staff user account deleted"
+          },
+          "400" : {
+            "description" : "Invalid username for staff user",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Staff user account does not exist",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -50633,15 +50698,15 @@
       "PrisonerHoldProjection" : {
         "type" : "object",
         "properties" : {
+          "txnId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "clientUniqueRef" : {
             "type" : [ "string", "null" ]
           },
           "holdNumber" : {
             "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "txnId" : {
-            "type" : "integer",
             "format" : "int64"
           },
           "txnEntrySeq" : {
