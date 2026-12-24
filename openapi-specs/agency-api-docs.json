@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-25.764.66ce52c",
+    "version" : "2026-12-23.809.8f4de34",
     "summary" : "HMPPS Prison, Court and other agency information"
   },
   "servers" : [ {
@@ -11787,14 +11787,14 @@
           },
           "phones" : {
             "type" : "array",
-            "description" : "Phone numbers",
+            "description" : "Phone numbers. For a prison, only its main phone number, not those of departments such as the offender management unit",
             "items" : {
               "$ref" : "#/components/schemas/AgencyPhoneDto"
             }
           },
           "emails" : {
             "type" : "array",
-            "description" : "Email addresses",
+            "description" : "Email addresses. For a prison, only its main email address, not those of departments such as the offender management unit",
             "items" : {
               "$ref" : "#/components/schemas/AgencyEmailDto"
             }
