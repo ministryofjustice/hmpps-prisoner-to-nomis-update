@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-12-18.6892.6c949b4"
+    "version" : "2026-12-23.6920.158e1ec"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -1811,7 +1811,7 @@
       },
       "post" : {
         "tags" : [ "Prison" ],
-        "description" : "Create a new alias for the prisoner by Prison Number. Role required is **ROLE_CORE_PERSON_RECORD_API__PRISON_RW**. ",
+        "description" : "Create a new alias for the prisoner by Prison Number. Setting nameType to PRIMARY makes this the primary name and sets any other primary name to ALIAS. Role required is **ROLE_CORE_PERSON_RECORD_API__PRISON_RW**. ",
         "operationId" : "createAliasByPrisonNumber",
         "parameters" : [ {
           "name" : "prisonNumber",
@@ -1833,8 +1833,8 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK",
+          "201" : {
+            "description" : "Created",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -4726,6 +4726,11 @@
             "type" : [ "string", "null" ],
             "description" : "The address sub building name. Previously `flat` in Prison API",
             "example" : "3B"
+          },
+          "buildingNumber" : {
+            "type" : [ "string", "null" ],
+            "description" : "The address building number. Previously part of `premise` in Prison API",
+            "example" : "102"
           },
           "buildingName" : {
             "type" : [ "string", "null" ],
