@@ -6,7 +6,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-11-26.729.9359752"
+    "version" : "2026-12-23.761.aba6148"
   },
   "servers" : [ {
     "url" : "https://court-appearance-scheduler-api-dev.hmpps.service.justice.gov.uk",
@@ -29,7 +29,7 @@
     "description" : "UI endpoints - not to be use by any other client"
   }, {
     "name" : "Schedule Replication",
-    "description" : "Endpoints for schedule replication - not to be use by any other client"
+    "description" : "Endpoints for schedule replication - not to be used by any other client"
   }, {
     "name" : "Sync",
     "description" : "Legacy sync endpoints - not to be use by any other client"
@@ -38,7 +38,7 @@
     "/sync/court-appearances/{personIdentifier}" : {
       "put" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "syncCourtAppearance",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -78,7 +78,7 @@
     "/sync/court-appearance-movements/{personIdentifier}" : {
       "put" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "syncCourtAppearanceMovement",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -118,7 +118,7 @@
     "/resync/court-appearances/{personIdentifier}" : {
       "put" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "resyncCourtAppearances",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -158,7 +158,7 @@
     "/move/court-appearances" : {
       "put" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "moveCourtAppearances",
         "requestBody" : {
           "content" : {
@@ -183,7 +183,7 @@
     "/court-appearances/{id}" : {
       "get" : {
         "tags" : [ "UI" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
         "operationId" : "getCourtAppearance",
         "parameters" : [ {
           "name" : "id",
@@ -212,7 +212,7 @@
       },
       "put" : {
         "tags" : [ "UI" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
         "operationId" : "applyActions",
         "parameters" : [ {
           "name" : "id",
@@ -264,7 +264,7 @@
     "/search/prisons/{prisonCode}/court-appearances" : {
       "post" : {
         "tags" : [ "UI" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
         "operationId" : "findAppearancesForPrison",
         "parameters" : [ {
           "name" : "prisonCode",
@@ -304,7 +304,7 @@
     "/search/prisons/{prisonCode}/court-appearances/schedules" : {
       "post" : {
         "tags" : [ "UI" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RO\n* ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RO\n* ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RW",
         "operationId" : "findAppearanceSchedules",
         "parameters" : [ {
           "name" : "prisonCode",
@@ -346,7 +346,7 @@
     "/search/people/{personIdentifier}/court-appearances" : {
       "post" : {
         "tags" : [ "UI" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
         "operationId" : "findAppearancesForPerson",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -386,7 +386,7 @@
     "/search/people/clashes" : {
       "post" : {
         "tags" : [ "Integrations" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_SCHEDULES__CLASHES__RO",
+        "description" : "        Requires one of the following roles:\n        * ROLE_SCHEDULES__CLASHES__RO",
         "operationId" : "findTapClashes",
         "requestBody" : {
           "content" : {
@@ -418,7 +418,7 @@
     "/court-appearances/{personIdentifier}" : {
       "post" : {
         "tags" : [ "UI" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
         "operationId" : "scheduleCourtAppearance",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -469,7 +469,7 @@
     "/sync/court-appearances/{id}" : {
       "get" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "findCourtAppearance",
         "parameters" : [ {
           "name" : "id",
@@ -498,7 +498,7 @@
       },
       "delete" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "deleteCourtAppearance",
         "parameters" : [ {
           "name" : "id",
@@ -522,7 +522,7 @@
     "/sync/court-appearance-movements/{id}" : {
       "get" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "getCourtAppearanceMovement",
         "parameters" : [ {
           "name" : "id",
@@ -551,7 +551,7 @@
       },
       "delete" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "deleteCourtAppearanceMovement",
         "parameters" : [ {
           "name" : "id",
@@ -575,8 +575,8 @@
     "/schedule-replication/court-appearance-ids" : {
       "get" : {
         "tags" : [ "Schedule Replication" ],
-        "summary" : "Finds the ids of scheduled court appearances for the provided parameters",
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCE__REPLICATION__RO",
+        "summary" : "Finds the ids of scheduled court appearances for the provided parameters.",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCE__REPLICATION__RO",
         "operationId" : "schedulerIdSearch",
         "parameters" : [ {
           "name" : "start",
@@ -616,33 +616,10 @@
             "type" : "string"
           },
           "example" : "A1234BC"
-        }, {
-          "name" : "page",
-          "in" : "query",
-          "description" : "The page to request, starting at 1.",
-          "required" : true,
-          "schema" : {
-            "minimum" : 1,
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "example" : 1
-        }, {
-          "name" : "size",
-          "in" : "query",
-          "description" : "The page size to request. If not provided a default of 1000 is used.",
-          "required" : false,
-          "schema" : {
-            "maximum" : 10000,
-            "minimum" : 1,
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "example" : 1000
         } ],
         "responses" : {
           "400" : {
-            "description" : "Bad request, client error. The response will contain information about the error.",
+            "description" : "\nBad request, client error. The response will contain information about the error.\nThese are usually validation exceptions such as end must be after start.\n",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -672,7 +649,7 @@
             }
           },
           "429" : {
-            "description" : "Too many requests. Concurrent requests not permitted on this version, pages must be requested sequentially.",
+            "description" : "Too many requests. Limited to 4 concurrent requests per pod.",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -700,7 +677,7 @@
     "/reconciliation/court-appearances/{personIdentifier}" : {
       "get" : {
         "tags" : [ "Sync" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__SYNC__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__SYNC__RW",
         "operationId" : "getCourtAppearances",
         "parameters" : [ {
           "name" : "personIdentifier",
@@ -730,7 +707,7 @@
     "/integrations/court-appearances/{id}" : {
       "get" : {
         "tags" : [ "Integrations" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RO\n* ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RO\n* ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RW",
         "operationId" : "appearance",
         "parameters" : [ {
           "name" : "id",
@@ -763,7 +740,7 @@
     "/integrations/court-appearances/{id}/movements" : {
       "get" : {
         "tags" : [ "Integrations" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RO\n* ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RO\n* ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RW",
         "operationId" : "appearanceMovements",
         "parameters" : [ {
           "name" : "id",
@@ -796,7 +773,7 @@
     "/integrations/court-appearance-movements/{id}" : {
       "get" : {
         "tags" : [ "Integrations" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RO\n* ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RW",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RO\n* ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER__RW",
         "operationId" : "movement",
         "parameters" : [ {
           "name" : "id",
@@ -829,7 +806,7 @@
     "/court-appearances/{id}/history" : {
       "get" : {
         "tags" : [ "UI" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
         "operationId" : "getAppearanceHistory",
         "parameters" : [ {
           "name" : "id",
@@ -860,7 +837,7 @@
     "/court-appearance-reasons" : {
       "get" : {
         "tags" : [ "UI" ],
-        "description" : "            Requires one of the following roles:\n            * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
+        "description" : "        Requires one of the following roles:\n        * ROLE_COURT_APPEARANCES__COURT_APPEARANCE_SCHEDULER_UI",
         "operationId" : "getCourtAppearanceReasons",
         "responses" : {
           "200" : {
@@ -902,7 +879,7 @@
           "start" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "courtEventType" : {
             "type" : "string"
@@ -934,13 +911,13 @@
           "occurredAt" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "user" : {
             "$ref" : "#/components/schemas/SyncUser"
           },
           "courtEvent" : {
-            "$ref" : "#/components/schemas/CourtEvent"
+            "$ref" : "#/components/schemas/CourtEventRequest"
           }
         }
       },
@@ -998,7 +975,7 @@
           "occurredAt" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "movementReasonCode" : {
             "type" : "string"
@@ -1025,7 +1002,7 @@
           "occurredAt" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "user" : {
             "$ref" : "#/components/schemas/SyncUser"
@@ -1042,7 +1019,7 @@
           "at" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "by" : {
             "type" : "string"
@@ -1054,7 +1031,7 @@
         "type" : "object",
         "properties" : {
           "courtEvent" : {
-            "$ref" : "#/components/schemas/CourtEvent"
+            "$ref" : "#/components/schemas/CourtEventRequest"
           },
           "created" : {
             "$ref" : "#/components/schemas/AtAndBy"
@@ -1377,7 +1354,7 @@
           "occurredAt" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "domainEvents" : {
             "type" : "array",
@@ -1449,7 +1426,7 @@
         }
       },
       "CourtAppearanceSearchRequest" : {
-        "required" : [ "end", "page", "size", "sort", "start" ],
+        "required" : [ "end", "start" ],
         "type" : "object",
         "properties" : {
           "start" : {
@@ -1568,12 +1545,12 @@
           "start" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "end" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "comments" : {
             "type" : "string",
@@ -1633,7 +1610,7 @@
         }
       },
       "AppearanceScheduleSearchRequest" : {
-        "required" : [ "courtCodes", "end", "page", "personIdentifiers", "reason", "size", "sort", "start", "status" ],
+        "required" : [ "end", "personIdentifiers", "start" ],
         "type" : "object",
         "properties" : {
           "personIdentifiers" : {
@@ -1715,13 +1692,13 @@
           "start" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "end" : {
             "type" : "string",
             "format" : "date-time",
             "nullable" : true,
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "status" : {
             "$ref" : "#/components/schemas/AppearanceStatus"
@@ -1763,7 +1740,6 @@
         }
       },
       "PersonAppearanceSearchRequest" : {
-        "required" : [ "courtCodes", "page", "reason", "size", "sort", "status" ],
         "type" : "object",
         "properties" : {
           "start" : {
@@ -1837,12 +1813,12 @@
           "start" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "end" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           }
         }
       },
@@ -1884,12 +1860,12 @@
           "start" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "end" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "description" : {
             "$ref" : "#/components/schemas/Description"
@@ -1987,13 +1963,13 @@
           "start" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "end" : {
             "type" : "string",
             "format" : "date-time",
             "nullable" : true,
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "comments" : {
             "type" : "string",
@@ -2038,7 +2014,7 @@
         }
       },
       "IdSearchResponse" : {
-        "required" : [ "content", "metadata" ],
+        "required" : [ "content" ],
         "type" : "object",
         "properties" : {
           "content" : {
@@ -2046,9 +2022,6 @@
             "items" : {
               "$ref" : "#/components/schemas/IdResponse"
             }
-          },
-          "metadata" : {
-            "$ref" : "#/components/schemas/PageMetadata"
           }
         }
       },
@@ -2086,7 +2059,7 @@
         }
       },
       "IntegrationAppearance" : {
-        "required" : [ "courtCode", "id", "personIdentifier", "reason", "start" ],
+        "required" : [ "courtCode", "id", "personIdentifier", "prisonCode", "reason", "start" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -2094,6 +2067,9 @@
             "format" : "uuid"
           },
           "personIdentifier" : {
+            "type" : "string"
+          },
+          "prisonCode" : {
             "type" : "string"
           },
           "courtCode" : {
@@ -2105,13 +2081,13 @@
           "start" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "end" : {
             "type" : "string",
             "format" : "date-time",
             "nullable" : true,
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "comments" : {
             "type" : "string",
@@ -2180,7 +2156,7 @@
           "occurredAt" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "comments" : {
             "type" : "string",
@@ -2244,12 +2220,12 @@
           "start" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "end" : {
             "type" : "string",
             "format" : "date-time",
-            "example" : "2026-11-27T07:27:33"
+            "example" : "2026-12-25T07:25:55"
           },
           "comments" : {
             "type" : "string",
@@ -2303,6 +2279,51 @@
             "items" : {
               "$ref" : "#/components/schemas/AppearanceReason"
             }
+          }
+        }
+      },
+      "CourtEventRequest" : {
+        "required" : [ "agyLocId", "courtEventType", "eventStatus", "start" ],
+        "type" : "object",
+        "properties" : {
+          "dpsId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "nullable" : true
+          },
+          "agyLocId" : {
+            "type" : "string"
+          },
+          "eventId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "nullable" : true
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-12-25T07:25:55"
+          },
+          "courtEventType" : {
+            "type" : "string"
+          },
+          "eventStatus" : {
+            "type" : "string"
+          },
+          "commentText" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "externalReferenceUrn" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "externalCourtEventType" : {
+            "type" : "boolean",
+            "nullable" : true
+          },
+          "currentTerm" : {
+            "type" : "boolean"
           }
         }
       }
