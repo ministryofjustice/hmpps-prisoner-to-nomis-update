@@ -7,7 +7,7 @@
       "name" : "HMPPS Digital Studio",
       "email" : "feedback@digital.justice.gov.uk"
     },
-    "version" : "2026-12-18.1416.b9a71bc"
+    "version" : "2026-12-24.1427.44e5918"
   },
   "servers" : [ {
     "url" : "/",
@@ -4822,8 +4822,8 @@
     "/cell-certificates/prison/{prisonId}/baseline" : {
       "post" : {
         "tags" : [ "Cell Certificates" ],
-        "summary" : "Baselines a certificate for a prison based on the current location setup",
-        "description" : "Requires LOCATION_CERTIFICATION role and write scope",
+        "summary" : "Creates a new current cell certificate for a prison from its current locations",
+        "description" : "If the prison already has a certificate, cells already on it keep their certified figures, even if their capacity has since changed. Cells that are not on it are added with their current capacity, and archived locations are left out. If the prison has no certificate, all cells use their current capacity. Wing, landing and prison totals are always added up from the cells. To change the certified figures of existing cells, use the cell certificate upload. Requires LOCATION_CERTIFICATION role and write scope",
         "operationId" : "baselineCellCertificateForPrison",
         "parameters" : [ {
           "name" : "prisonId",
@@ -5940,7 +5940,7 @@
       "get" : {
         "tags" : [ "Prison Configuration" ],
         "summary" : "Get prison configuration",
-        "description" : "Requires role LOCATION_CONFIG_ADMIN",
+        "description" : "Requires role LOCATION_CONFIG_ADMIN or ESTABLISHMENT_ROLL",
         "operationId" : "getPrisonConfiguration",
         "parameters" : [ {
           "name" : "prisonId",
@@ -5979,7 +5979,7 @@
             }
           },
           "403" : {
-            "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN role",
+            "description" : "Missing required role. Requires the LOCATION_CONFIG_ADMIN or ESTABLISHMENT_ROLL role",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -9787,9 +9787,9 @@
           "maxCapacity" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "Max capacity of the cell",
+            "description" : "Max capacity of the location. Up to 99 for a cell, or 999 for a virtual location (RECP, COURT, TAP or CSWAP)",
             "example" : 2,
-            "maximum" : 99,
+            "maximum" : 999,
             "minimum" : 0
           },
           "workingCapacity" : {
@@ -10706,9 +10706,9 @@
           "maxCapacity" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "Max capacity of the cell",
+            "description" : "Max capacity of the location. Up to 99 for a cell, or 999 for a virtual location (RECP, COURT, TAP or CSWAP)",
             "example" : 2,
-            "maximum" : 99,
+            "maximum" : 999,
             "minimum" : 0
           },
           "workingCapacity" : {

@@ -7,7 +7,7 @@
       "name" : "HMPPS Person Record",
       "email" : "hmpps-person-record@digital.justice.gov.uk"
     },
-    "version" : "2026-12-23.6920.158e1ec"
+    "version" : "2026-12-24.6923.1f9f697"
   },
   "servers" : [ {
     "url" : "https://hmpps-person-record-dev.hmpps.service.justice.gov.uk",
@@ -1539,6 +1539,46 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ExactMatchSearchResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "api-role" : [ ]
+        } ]
+      }
+    },
+    "/person/probation/{crn}/delius-address" : {
+      "post" : {
+        "tags" : [ "Probation" ],
+        "description" : "Create a delius address for the given CRN person record. DeliusAddressId must be supplied. Role required is **ROLE_CORE_PERSON_RECORD_API__PROBATION_RW**.",
+        "operationId" : "createDeliusAddress",
+        "parameters" : [ {
+          "name" : "crn",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProbationCreateAddress"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Address created in CPR",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProbationCreateAddressResponse"
                 }
               }
             }
@@ -4534,6 +4574,12 @@
             "items" : {
               "$ref" : "#/components/schemas/ProbationCreateAddressContact"
             }
+          },
+          "deliusAddressId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Delius Address Id",
+            "example" : 135567
           }
         },
         "required" : [ "contacts", "noFixedAbode", "startDate", "statusCode", "typeVerified" ]
