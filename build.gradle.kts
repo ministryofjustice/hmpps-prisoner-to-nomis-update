@@ -11,7 +11,7 @@ import kotlin.io.path.pathString
 import kotlin.io.path.Path as KotlinPath
 
 plugins {
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.7"
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.2.0"
   kotlin("plugin.spring") version "2.5.0"
   id("org.openapi.generator") version "7.28.0"
 }
