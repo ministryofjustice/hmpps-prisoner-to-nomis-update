@@ -8,6 +8,7 @@ import org.openapitools.client.infrastructure.RequestConfig
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.core.ParameterizedTypeReference
+import org.springframework.core.ResolvableType
 import org.springframework.http.HttpStatus
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.WebClientResponseException
@@ -227,7 +228,7 @@ suspend fun <T> tryUpdate(message: String = "Expected dependent state not yet co
 suspend inline fun <reified T : Any, reified E : Any> WebClient.ResponseSpec.awaitSuccessOrDuplicate(): SuccessOrDuplicate<T, E> = this.bodyToMono<T>()
   .map { SuccessOrDuplicate<T, E>(successResponse = it) }
   .onErrorResume(WebClientResponseException.Conflict::class.java) {
-    Mono.just(SuccessOrDuplicate(duplicateResponse = it.getResponseBodyAs(object : ParameterizedTypeReference<DuplicateError<E>>() {})))
+    Mono.just(SuccessOrDuplicate(duplicateResponse = it.getResponseBodyAs(duplicateErrorTypeOf<E>())))
   }
   .awaitFirst()
 
@@ -245,3 +246,5 @@ class DuplicateError<E>(
   val moreInfo: E,
   val developerMessage: String? = null,
 )
+
+inline fun <reified E : Any> duplicateErrorTypeOf(): ParameterizedTypeReference<DuplicateError<E>> = ParameterizedTypeReference.forType(ResolvableType.forClassWithGenerics(DuplicateError::class.java, E::class.java).type)
