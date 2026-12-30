@@ -391,8 +391,7 @@ class PropertyToNomisIntTest : SqsIntegrationTestBase() {
                       "containerCode": "VALU",
                       "active": true,
                       "sealMark": "SEAL1234",
-                      "proposedDisposalDate": "2026-03-04",
-                      "expiryDate": null
+                      "proposedDisposalDate": "2026-03-04"
                     }""",
                 ),
               ),
@@ -474,7 +473,6 @@ class PropertyToNomisIntTest : SqsIntegrationTestBase() {
                 equalToJson(
                   """{
                      "prisonId": "MDI",
-                     "internalLocationId": null,
                      "containerCode": "VALU",
                      "active":false,
                      "sealMark":"SEAL1234",

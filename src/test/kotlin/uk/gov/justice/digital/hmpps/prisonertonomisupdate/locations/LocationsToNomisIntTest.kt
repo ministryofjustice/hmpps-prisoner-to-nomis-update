@@ -172,7 +172,6 @@ class LocationsToNomisIntTest : SqsIntegrationTestBase() {
                   "operationalCapacity" : 2,
                   "cnaCapacity" : 1,
                   "userDescription" : "Wing A",
-                  "unitType" : null,
                   "capacity" : 2,
                   "listSequence" : 1,
                   "comment" : "Not to be used",
@@ -188,8 +187,8 @@ class LocationsToNomisIntTest : SqsIntegrationTestBase() {
                   "usages" : [
                     { "internalLocationUsageType": "APP",      "capacity": 3, "sequence": 1 },
                     { "internalLocationUsageType": "VISIT",    "capacity": 3, "sequence": 2 },
-                    { "internalLocationUsageType": "MOVEMENT", "capacity" : null, "sequence": 3 },
-                    { "internalLocationUsageType": "OCCUR",    "capacity" : null, "sequence": 4 }
+                    { "internalLocationUsageType": "MOVEMENT", "sequence": 3 },
+                    { "internalLocationUsageType": "OCCUR",    "sequence": 4 }
                   ]
                 }
                 """.trimIndent(),

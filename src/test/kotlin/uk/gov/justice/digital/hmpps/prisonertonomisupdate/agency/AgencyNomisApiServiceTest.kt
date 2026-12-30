@@ -369,7 +369,7 @@ class AgencyNomisApiServiceTest {
 
       mockServer.verify(
         putRequestedFor(urlPathEqualTo("/agency/SHEFCC/addresses"))
-          .withRequestBody(equalToJson("""{"addresses":[{"flat":null,"premise":"Sheffield Combined Crt Centre","street":"The Law Courts","locality":"50 West Bar","postcode":"S3 8PH","city":"Sheffield","county":"South Yorkshire","country":"England"}]}""")),
+          .withRequestBody(equalToJson("""{"addresses":[{"premise":"Sheffield Combined Crt Centre","street":"The Law Courts","locality":"50 West Bar","postcode":"S3 8PH","city":"Sheffield","county":"South Yorkshire","country":"England"}]}""")),
       )
     }
 
@@ -427,7 +427,7 @@ class AgencyNomisApiServiceTest {
 
       mockServer.verify(
         postRequestedFor(urlPathEqualTo("/agency/SHEFCC/addresses"))
-          .withRequestBody(equalToJson("""{"flat":null,"premise":"Sheffield Combined Crt Centre","street":"The Law Courts","locality":"50 West Bar","postcode":"S3 8PH","city":"Sheffield","county":"South Yorkshire","country":"England"}""")),
+          .withRequestBody(equalToJson("""{"premise":"Sheffield Combined Crt Centre","street":"The Law Courts","locality":"50 West Bar","postcode":"S3 8PH","city":"Sheffield","county":"South Yorkshire","country":"England"}""")),
       )
     }
 
