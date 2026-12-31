@@ -477,6 +477,7 @@ class AppointmentsReconciliationServiceTest {
     endTime = "11:20:00",
     internalLocationId = 12345678,
     extraInformation = comment,
+    isCancelled = false,
   )
 }
 

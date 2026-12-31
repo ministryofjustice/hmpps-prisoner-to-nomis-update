@@ -16,6 +16,7 @@
 !**/CourtEvent.kt
 !**/CourtEventMapping.kt
 !**/CourtEventMovement.kt
+!**/CourtEventRequest.kt
 !**/CourtMovementMapping.kt
 !**/MoveCourtEventRequest.kt
 !**/ReconciliationCourtEvent.kt

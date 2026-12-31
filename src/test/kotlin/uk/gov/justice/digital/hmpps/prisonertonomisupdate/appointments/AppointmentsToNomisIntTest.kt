@@ -63,7 +63,7 @@ class AppointmentsToNomisIntTest : SqsIntegrationTestBase() {
       "prisonCode": "SKI",
       "inCell": false,
       "prisonerNumber": "A1234BC",
-      "cancelled": false,
+      "isCancelled": false,
       "extraInformation": "Sensitive notes",
       "prisonerExtraInformation": "Some comment",
       "createdTime": "2021-03-14T10:15:00",
