@@ -166,7 +166,7 @@ class AppointmentsServiceTest {
     createdBy = "user1",
     customName = customName,
     extraInformation = "staff information",
-
+    isCancelled = false,
     prisonerExtraInformation = extraInformation,
   )
 }
