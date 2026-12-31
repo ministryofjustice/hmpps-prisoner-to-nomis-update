@@ -41,6 +41,14 @@ class ReleaseScheduleReconciliationService(
   @param:Value($$"${reports.release-schedule.reconciliation.page-size}") private val pageSize: Int = 100,
   @param:Value($$"${reports.release-schedule.reconciliation.thread-count}") private val threadCount: Int = 15,
 ) {
+  companion object {
+    /**
+     * Latest bookings whose mismatches are known bad data and not reported. Only excluded while still the latest booking.
+     * 182123: a 2013 data import left a 2010 release only in the booking's history, so DPS treats it as current.
+     */
+    val EXCLUDED_LATEST_BOOKING_IDS = setOf(182123L)
+  }
+
   private val names = ReconciliationNames("release-schedule-reconciliation", "Release schedule")
 
   suspend fun generateReport(selection: PrisonerSelection) = PrisonerReconciliationReport(telemetryClient, nomisPrisonerApi, names, selection, pageSize, threadCount) { checkPrisonersMatch(it) }.run()
@@ -64,6 +72,16 @@ class ReleaseScheduleReconciliationService(
   ): List<MismatchedPrisonerReleases> {
     val mismatchedEntities = findMismatchedEntities(offenderNo, nomisReleases, dpsReleases, mappings)
     val mismatchedMappings = findMissingMappings(offenderNo, nomisReleases, dpsReleases, mappings)
+    val mismatchedDetails = findMismatchedDetails(offenderNo, nomisReleases, dpsReleases, mappings)
+
+    nomisReleases.latestBooking()?.bookingId
+      ?.takeIf { it in EXCLUDED_LATEST_BOOKING_IDS }
+      ?.also { latestBookingId ->
+        val mismatched = mismatchedEntities.isNotEmpty() || mismatchedMappings.isNotEmpty() || mismatchedDetails.isNotEmpty()
+        reportMismatchExclusions(mismatched, suppressTelemetry, offenderNo, latestBookingId)
+        return emptyList()
+      }
+
     if (!suppressTelemetry) {
       (mismatchedEntities + mismatchedMappings).forEach {
         telemetryClient.trackEvent(
@@ -81,7 +99,6 @@ class ReleaseScheduleReconciliationService(
       }
     }
 
-    val mismatchedDetails = findMismatchedDetails(offenderNo, nomisReleases, dpsReleases, mappings)
     if (!suppressTelemetry) {
       mismatchedDetails.forEach {
         telemetryClient.trackEvent(
@@ -101,6 +118,28 @@ class ReleaseScheduleReconciliationService(
       addAll(mismatchedEntities)
       addAll(mismatchedMappings)
       addAll(mismatchedDetails)
+    }
+  }
+
+  private fun reportMismatchExclusions(
+    mismatched: Boolean,
+    suppressTelemetry: Boolean,
+    offenderNo: String,
+    latestBookingId: Long,
+  ) {
+    if (!suppressTelemetry) {
+      telemetryClient.trackEvent(
+        if (mismatched) "${names.telemetryPrefix}-excluded-booking" else "${names.telemetryPrefix}-mismatch-excluded-booking-resolved",
+        mapOf(
+          "offenderNo" to offenderNo,
+          "bookingId" to "$latestBookingId",
+          "reason" to if (mismatched) {
+            "Excluding reconciliation mismatches for booking id $latestBookingId"
+          } else {
+            "No reconciliation mismatches found for excluded booking id $latestBookingId. Remove from EXCLUDED_LATEST_BOOKING_IDS."
+          },
+        ),
+      )
     }
   }
 
