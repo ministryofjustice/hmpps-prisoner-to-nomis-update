@@ -26,6 +26,7 @@ import uk.gov.justice.digital.hmpps.prisonertonomisupdate.movements.release.Rele
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomismappings.model.ReleaseDetailsBookingMappingDto
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.BookingReleaseResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.nomisprisoner.model.ReleaseDetailsHistoryResponse
+import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.ReconciliationResponse
 import uk.gov.justice.digital.hmpps.prisonertonomisupdate.releaseschedule.model.SyncRelease
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -205,6 +206,82 @@ class ReleaseScheduleReconciliationIntTest(
         assertThat(type).isEqualTo("RELEASE_HISTORY")
         assertThat(nomisCount).isEqualTo(0)
         assertThat(dpsCount).isEqualTo(1)
+      }
+    }
+  }
+
+  @Nested
+  inner class ExcludedLatestBooking {
+    private val offenderNo = "A1234AB"
+    private val excludedBookingId = 182123L
+    private val releaseId = UUID.randomUUID()
+
+    @BeforeEach
+    fun setUp() {
+      reset(telemetryClient)
+      mappingApi.stubGetReleaseDetailsMappings(response = listOf())
+    }
+
+    @Nested
+    inner class WhenMismatched {
+      @BeforeEach
+      fun setUp() {
+        // The latest booking's only release is in its history, which DPS treats as current
+        nomisApi.stubGetOffenderRelease(offenderNo, offenderReleaseResponse(offenderNo, listOf(bookingReleaseResponse(excludedBookingId, releaseDetails = null, history = listOf(historyResponse(1, excludedBookingId))))))
+        dpsApi.stubReconciliation(offenderNo, reconciliationResponse(syncRelease(excludedBookingId, 1, releaseId)))
+      }
+
+      @Test
+      fun `should not report mismatches`() = runTest {
+        assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+        verify(telemetryClient, never()).trackEvent(eq("release-schedule-reconciliation-mismatch"), any(), isNull())
+      }
+
+      @Test
+      fun `should report the booking was excluded`() = runTest {
+        reconciliationService.checkPrisonersMatch(offenderNo)
+
+        verify(telemetryClient).trackEvent(
+          eq("release-schedule-reconciliation-excluded-booking"),
+          check { assertThat(it).containsEntry("offenderNo", offenderNo).containsEntry("bookingId", "$excludedBookingId") },
+          isNull(),
+        )
+      }
+    }
+
+    @Nested
+    inner class WhenMatched {
+      @Test
+      fun `should report the exclusion can be removed`() = runTest {
+        nomisApi.stubGetOffenderRelease(offenderNo, offenderReleaseResponse(offenderNo, listOf(bookingReleaseResponse(excludedBookingId, releaseDetails = null, history = listOf()))))
+        dpsApi.stubReconciliation(offenderNo, ReconciliationResponse(releases = listOf()))
+
+        assertThat(reconciliationService.checkPrisonersMatch(offenderNo)).isEmpty()
+        verify(telemetryClient).trackEvent(
+          eq("release-schedule-reconciliation-mismatch-excluded-booking-resolved"),
+          check { assertThat(it).containsEntry("offenderNo", offenderNo).containsEntry("bookingId", "$excludedBookingId") },
+          isNull(),
+        )
+      }
+    }
+
+    @Nested
+    inner class WhenNoLongerLatestBooking {
+      @Test
+      fun `should report mismatches`() = runTest {
+        nomisApi.stubGetOffenderRelease(
+          offenderNo,
+          offenderReleaseResponse(
+            offenderNo,
+            listOf(
+              bookingReleaseResponse(excludedBookingId, releaseDetails = null, history = listOf(historyResponse(1, excludedBookingId)), latestBooking = false),
+              bookingReleaseResponse(1L, releaseDetails = null, history = listOf()),
+            ),
+          ),
+        )
+        dpsApi.stubReconciliation(offenderNo, ReconciliationResponse(releases = listOf()))
+
+        assertThat(reconciliationService.checkPrisonersMatch(offenderNo).map { it.type }).containsExactly("RELEASE_HISTORY")
       }
     }
   }
