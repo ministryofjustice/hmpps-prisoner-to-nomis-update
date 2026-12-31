@@ -202,7 +202,7 @@ class CSIPMappingApiServiceTest {
           .withRequestBodyJsonPath("nomisCSIPReportId", "123456")
           .withRequestBodyJsonPath("dpsCSIPReportId", dpsCSIPId)
           .withRequestBodyJsonPath("mappingType", "DPS_CREATED")
-          .withRequestBodyJsonPath("factorMappings", "{nomisId=432, dpsId=111, dpsCSIPReportId=123, mappingType=DPS_CREATED, label=null, whenCreated=null}"),
+          .withRequestBodyJsonPath("factorMappings", "{nomisId=432, dpsId=111, dpsCSIPReportId=123, mappingType=DPS_CREATED}"),
       )
     }
   }

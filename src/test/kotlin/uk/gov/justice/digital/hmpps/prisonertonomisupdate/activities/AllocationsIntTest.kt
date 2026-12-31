@@ -3,6 +3,7 @@ package uk.gov.justice.digital.hmpps.prisonertonomisupdate.activities
 import com.github.tomakehurst.wiremock.client.WireMock.absent
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
+import com.github.tomakehurst.wiremock.client.WireMock.not
 import com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import org.awaitility.kotlin.await
@@ -208,7 +209,8 @@ class AllocationsIntTest : SqsIntegrationTestBase() {
         putRequestedFor(urlEqualTo("/activities/$NOMIS_CRS_ACTY_ID/allocation"))
           .withRequestBody(matchingJsonPath("exclusions[*][?(@.day == 'MON' && @.slot == 'AM')]"))
           .withRequestBody(matchingJsonPath("exclusions[*][?(@.day == 'TUE' && @.slot == 'AM')]"))
-          .withRequestBody(matchingJsonPath("exclusions[*][?(@.day == 'FRI' && @.slot == null)]")),
+          .withRequestBody(matchingJsonPath("exclusions[*][?(@.day == 'FRI')]"))
+          .withRequestBody(not(matchingJsonPath("exclusions[*][?(@.day == 'FRI' && @.slot)]"))),
       )
     }
   }
