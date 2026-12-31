@@ -41,7 +41,7 @@ internal class AppointmentApiServiceTest {
     "prisonCode": "SKI",
     "inCell": false,
     "prisonerNumber": "A1234BC",
-    "cancelled": false,
+    "isCancelled": false,
     "createdTime": "2021-03-14T10:15:00",
     "createdBy": "user1"
   }
